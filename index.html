@@ -31,6 +31,9 @@
                     <button class="nav-btn" data-view="view-add-item">
                         <i class="ph ph-plus-circle"></i> Új Tárgy
                     </button>
+                    <button class="nav-btn" data-view="view-admin" id="navAdminBtn" style="display: none;">
+                        <i class="ph ph-shield-check"></i> Admin
+                    </button>
                     <a href="/api/auth/login" id="loginBtn" class="nav-btn" style="color: var(--primary-color);">
                         <i class="ph ph-sign-in"></i> Belépés
                     </a>
@@ -305,7 +308,53 @@
                         </button>
                     </form>
                 </section>
+
+                <section id="view-admin" class="view-section">
+                    <h2>
+                        <i class="ph ph-shield-check"></i> Adminisztrációs Panel
+                    </h2>
+                    <p style="margin-bottom: 20px; color: var(--text-muted);">
+                        Itt kezelheted a menedzsereket és az adminokat. A "user" szerepkörűek (alapértelmezett) csak megtekinteni tudják a szertárt. A "manager" szerepkörűek mindent szerkeszthetnek.
+                    </p>
+                    
+                    <div class="add-form" style="margin-bottom: 30px;">
+                        <h3><i class="ph ph-user-plus"></i> Új jogosultság hozzáadása</h3>
+                        <form id="adminRoleForm">
+                            <div class="form-group">
+                                <label for="adminEcsetKod">Ecset Kód (vagy felhasználónév):</label>
+                                <input type="text" id="adminEcsetKod" required placeholder="Pl. AA1234-5">
+                            </div>
+                            <div class="form-group">
+                                <label for="adminRoleSelect">Szerepkör:</label>
+                                <select id="adminRoleSelect" class="status-filter" style="width: 100%; margin-top: 5px;">
+                                    <option value="manager">Menedzser (Manager)</option>
+                                    <option value="admin">Adminisztrátor (Admin)</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn-primary" style="margin-top: 10px;">
+                                <i class="ph ph-floppy-disk"></i> Mentés
+                            </button>
+                        </form>
+                    </div>
+
+                    <h3><i class="ph ph-users"></i> Jelenlegi jogosultak</h3>
+                    <div id="adminRolesList" class="active-loans-list">
+                        <!-- Betöltés alatt... -->
+                    </div>
+                </section>
             </main>
+        </div>
+
+        <!-- Login Overlay -->
+        <div id="loginOverlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-color); z-index: 9999; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+            <div style="background: var(--card-bg); padding: 40px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); text-align: center; max-width: 400px; border: 1px solid var(--container-border);">
+                <i class="ph-bold ph-package" style="font-size: 4rem; color: var(--primary-color); margin-bottom: 20px;"></i>
+                <h1 style="color: var(--text-main); margin-bottom: 10px;">Szertár App</h1>
+                <p style="color: var(--text-muted); margin-bottom: 30px;">A folytatáshoz bejelentkezés szükséges.</p>
+                <a href="/api/auth/login" class="btn-primary" style="text-decoration: none; display: inline-flex; justify-content: center; width: 100%;">
+                    <i class="ph ph-sign-in"></i> Bejelentkezés Ecsettel
+                </a>
+            </div>
         </div>
 
         <!-- Dynamic Modal -->

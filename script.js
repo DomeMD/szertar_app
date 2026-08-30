@@ -9,25 +9,61 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Check Auth Status
     window.loggedInUser = null;
+    window.userRole = null;
     async function checkAuth() {
         try {
             const res = await fetch("/api/auth/me");
             const data = await res.json();
             if (data.loggedIn) {
                 window.loggedInUser = data.user;
+                window.userRole = data.role || "user";
                 document.getElementById("loginBtn").style.display = "none";
                 document.getElementById("logoutBtn").style.display = "inline-flex";
                 document.getElementById("userNameSpan").innerText = data.user.name || data.user.preferred_username;
+                document.getElementById("loginOverlay").style.display = "none";
+                
+                enforceRoleUI();
             } else {
                 window.loggedInUser = null;
+                window.userRole = null;
                 document.getElementById("loginBtn").style.display = "inline-flex";
                 document.getElementById("logoutBtn").style.display = "none";
+                document.getElementById("loginOverlay").style.display = "flex";
             }
         } catch (e) {
             console.error("Auth check failed:", e);
+            document.getElementById("loginOverlay").style.display = "flex";
         }
     }
     checkAuth();
+
+    function enforceRoleUI() {
+        const role = window.userRole;
+        const btnBulk = document.querySelector('.nav-btn[data-view="view-bulk-loan"]');
+        const btnLoans = document.querySelector('.nav-btn[data-view="view-manage-loans"]');
+        const btnAdd = document.querySelector('.nav-btn[data-view="view-add-item"]');
+        const btnAdmin = document.getElementById("navAdminBtn");
+        
+        if (role === "user") {
+            if(btnBulk) btnBulk.style.display = "none";
+            if(btnLoans) btnLoans.style.display = "none";
+            if(btnAdd) btnAdd.style.display = "none";
+            if(btnAdmin) btnAdmin.style.display = "none";
+        } else if (role === "manager") {
+            if(btnBulk) btnBulk.style.display = "inline-flex";
+            if(btnLoans) btnLoans.style.display = "inline-flex";
+            if(btnAdd) btnAdd.style.display = "inline-flex";
+            if(btnAdmin) btnAdmin.style.display = "none";
+        } else if (role === "admin") {
+            if(btnBulk) btnBulk.style.display = "inline-flex";
+            if(btnLoans) btnLoans.style.display = "inline-flex";
+            if(btnAdd) btnAdd.style.display = "inline-flex";
+            if(btnAdmin) btnAdmin.style.display = "inline-flex";
+            
+            // Load admin data
+            loadAdminData();
+        }
+    }
 
     // Check local storage for theme
     if (localStorage.getItem("theme") === "dark") {
@@ -658,6 +694,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const header = document.createElement("div");
             header.className = "group-header";
+            
+            let groupActions = "";
+            if (window.userRole !== "user") {
+                groupActions = `<button class="action-btn group-edit-btn" style="padding: 4px 8px; font-size: 0.8em;"><i class="ph ph-pencil-simple"></i> Szerkesztés</button>`;
+            }
+            
             header.innerHTML = `
                 <h3 style="margin: 0; font-size: 1.25rem; transition: color 0.2s; display:flex; align-items:center; gap:8px;">
                     <i class="ph ph-folder" style="color: var(--primary-color);"></i>
@@ -665,7 +707,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     <span style="color: var(--text-muted); font-size: 0.8em; background: var(--nav-bg); padding: 2px 8px; border-radius: 12px; margin-left: 5px;">${group.length} db</span>
                 </h3>
                 <div style="display:flex; align-items:center; gap:10px;">
-                    <button class="action-btn group-edit-btn" style="padding: 4px 8px; font-size: 0.8em;"><i class="ph ph-pencil-simple"></i> Szerkesztés</button>
+                    ${groupActions}
                     <i class="ph-bold ph-caret-down dropdown-icon" style="font-size: 1.2em; transition: transform 0.3s; color: var(--text-muted);"></i>
                 </div>
             `;
@@ -701,6 +743,19 @@ document.addEventListener("DOMContentLoaded", () => {
                              <i class="ph ph-user"></i> ${item.elvitte}, ${item.datum ? new Date(item.datum).toLocaleDateString() : ""} - ${item.datum_ig ? new Date(item.datum_ig).toLocaleDateString() : "Végtelenségig"}
                            </span>`
                         : "";
+                        
+                let subItemActions = "";
+                if (window.userRole !== "user") {
+                    subItemActions = `
+                    <div class="actions" style="margin-top: 0; align-items: center; display: flex; flex-wrap: wrap; gap: 8px;">
+                        <button class="action-btn toggle-status-btn" data-id="${item.id}">
+                            <i class="ph ${isSzertar ? "ph-export" : "ph-download-simple"}"></i>
+                            ${isSzertar ? "Kiadás" : "Visszavétel"}
+                        </button>
+                        <button class="action-btn edit-btn" data-id="${item.id}"><i class="ph ph-pencil-simple"></i> Szerkesztés</button>
+                        <button class="action-btn delete-btn" data-id="${item.id}"><i class="ph ph-trash"></i> Törlés</button>
+                    </div>`;
+                }
 
                 subItem.innerHTML = `
                     <div style="flex: 1;">
@@ -715,20 +770,14 @@ document.addEventListener("DOMContentLoaded", () => {
                         </div>
                         ${item.leiras && item.leiras !== "NULL" ? `<p style="margin: 8px 0 0 0; font-size: 0.85em; color: var(--text-muted); font-style: italic;"><i class="ph ph-note"></i> ${item.leiras}</p>` : ""}
                     </div>
-                    <div class="actions" style="margin-top: 0; align-items: center; display: flex; flex-wrap: wrap; gap: 8px;">
-                        <button class="action-btn toggle-status-btn" data-id="${item.id}">
-                            <i class="ph ${isSzertar ? "ph-export" : "ph-download-simple"}"></i>
-                            ${isSzertar ? "Kiadás" : "Visszavétel"}
-                        </button>
-                        <button class="action-btn edit-btn" data-id="${item.id}"><i class="ph ph-pencil-simple"></i> Szerkesztés</button>
-                        <button class="action-btn delete-btn" data-id="${item.id}"><i class="ph ph-trash"></i> Törlés</button>
-                    </div>
+                    ${subItemActions}
                 `;
 
                 // Add Event Listeners for the actions
-                const toggleBtn = subItem.querySelector(".toggle-status-btn");
-                toggleBtn.addEventListener("click", (e) => {
-                    e.stopPropagation();
+                if (window.userRole !== "user") {
+                    const toggleBtn = subItem.querySelector(".toggle-status-btn");
+                    toggleBtn.addEventListener("click", (e) => {
+                        e.stopPropagation();
                     if (isSzertar) {
                         openCheckoutModal(item);
                     } else {
@@ -761,6 +810,7 @@ document.addEventListener("DOMContentLoaded", () => {
                             "var(--danger-color)",
                         );
                     });
+                }
 
                 subItemsContainer.appendChild(subItem);
             });
@@ -1196,4 +1246,79 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Boot up the main view on load
     switchView("view-inventory");
+
+    // --- ADMIN LOGIC ---
+    async function loadAdminData() {
+        if (window.userRole !== "admin") return;
+        const listDiv = document.getElementById("adminRolesList");
+        if (!listDiv) return;
+        
+        listDiv.innerHTML = "<p>Töltés...</p>";
+        try {
+            const res = await fetch("/api/roles");
+            if (!res.ok) throw new Error(await res.text());
+            const data = await res.json();
+            
+            if (data.length === 0) {
+                listDiv.innerHTML = "<p>Nincs regisztrált menedzser.</p>";
+                return;
+            }
+            
+            listDiv.innerHTML = data.map(r => `
+                <div class="active-loan-card" style="display: flex; justify-content: space-between; align-items: center; padding: 10px; margin-bottom: 10px; border: 1px solid var(--container-border); border-radius: 8px; background: var(--card-bg);">
+                    <div>
+                        <strong>${r.ecset_kod}</strong>
+                        <span class="status ${r.role === 'admin' ? 'elvitt' : 'szertarban'}" style="margin-left: 10px;">${r.role}</span>
+                    </div>
+                    ${r.ecset_kod !== 'AA5368-9' ? `<button class="btn-secondary" onclick="deleteRole('${r.ecset_kod}')" style="padding: 4px 8px; font-size: 0.8em; color: var(--danger-color); border-color: var(--danger-color);"><i class="ph ph-trash"></i> Törlés</button>` : '<span style="font-size: 0.8em; color: var(--text-muted);">Fő Admin</span>'}
+                </div>
+            `).join("");
+        } catch (e) {
+            listDiv.innerHTML = `<p style="color:var(--danger-color)">Hiba: ${e.message}</p>`;
+        }
+    }
+    
+    window.deleteRole = async function(ecset_kod) {
+        if (!confirm(`Biztos törlöd a jogosultságot: ${ecset_kod}?`)) return;
+        try {
+            const res = await fetch("/api/roles", {
+                method: "DELETE",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ targetEcsetKod: ecset_kod })
+            });
+            if (!res.ok) throw new Error(await res.text());
+            loadAdminData();
+        } catch(e) {
+            alert("Hiba: " + e.message);
+        }
+    };
+    
+    const adminRoleForm = document.getElementById("adminRoleForm");
+    if (adminRoleForm) {
+        adminRoleForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const btn = adminRoleForm.querySelector('button[type="submit"]');
+            btn.disabled = true;
+            btn.innerHTML = "Mentés...";
+            try {
+                const res = await fetch("/api/roles", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ 
+                        targetEcsetKod: document.getElementById("adminEcsetKod").value.trim(),
+                        targetRole: document.getElementById("adminRoleSelect").value
+                    })
+                });
+                if (!res.ok) throw new Error(await res.text());
+                document.getElementById("adminEcsetKod").value = "";
+                loadAdminData();
+            } catch(e) {
+                alert("Hiba: " + e.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="ph ph-floppy-disk"></i> Mentés`;
+            }
+        });
+    }
+
 });
