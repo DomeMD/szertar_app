@@ -45,26 +45,26 @@ document.addEventListener("DOMContentLoaded", () => {
         const btnAdmin = document.getElementById("navAdminBtn");
         
         if (role === "user") {
-            if(btnBulk) btnBulk.style.display = "none";
-            if(btnLoans) btnLoans.style.display = "none";
-            if(btnAdd) btnAdd.style.display = "none";
-            if(btnAdmin) btnAdmin.style.display = "none";
+            if (btnBulk) btnBulk.remove();
+            if (btnLoans) btnLoans.remove();
+            if (btnAdd) btnAdd.remove();
+            if (btnAdmin) btnAdmin.remove();
             
             // Hard erase the HTML from the DOM so it cannot be inspected
             const viewsToErase = ["view-bulk-loan", "view-manage-loans", "view-add-item", "view-admin"];
             viewsToErase.forEach(id => {
                 const el = document.getElementById(id);
-                if (el) el.innerHTML = "";
+                if (el) el.remove();
             });
         } else if (role === "manager") {
             if(btnBulk) btnBulk.style.display = "inline-flex";
             if(btnLoans) btnLoans.style.display = "inline-flex";
             if(btnAdd) btnAdd.style.display = "inline-flex";
-            if(btnAdmin) btnAdmin.style.display = "none";
+            if(btnAdmin) btnAdmin.remove();
             
             // Hard erase admin HTML
             const adminEl = document.getElementById("view-admin");
-            if (adminEl) adminEl.innerHTML = "";
+            if (adminEl) adminEl.remove();
         } else if (role === "admin") {
             if(btnBulk) btnBulk.style.display = "inline-flex";
             if(btnLoans) btnLoans.style.display = "inline-flex";
@@ -224,15 +224,15 @@ document.addEventListener("DOMContentLoaded", () => {
             .querySelectorAll(".view-section")
             .forEach((sec) => sec.classList.remove("active"));
         // Show target view
-        document.getElementById(viewId).classList.add("active");
+        const targetView = document.getElementById(viewId);
+        if (targetView) targetView.classList.add("active");
 
         // Update Nav Button Colors
         document
             .querySelectorAll(".nav-btn")
             .forEach((btn) => btn.classList.remove("active"));
-        document
-            .querySelector(`.nav-btn[data-view="${viewId}"]`)
-            .classList.add("active");
+        const activeBtn = document.querySelector(`.nav-btn[data-view="${viewId}"]`);
+        if (activeBtn) activeBtn.classList.add("active");
 
         // Trigger Data Refreshes based on view
         if (viewId === "view-inventory") renderItems();
