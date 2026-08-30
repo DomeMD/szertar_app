@@ -31,6 +31,12 @@
                     <button class="nav-btn" data-view="view-add-item">
                         <i class="ph ph-plus-circle"></i> Új Tárgy
                     </button>
+                    <a href="/api/auth/login" id="loginBtn" class="nav-btn" style="color: var(--primary-color);">
+                        <i class="ph ph-sign-in"></i> Belépés
+                    </a>
+                    <a href="/api/auth/logout" id="logoutBtn" class="nav-btn" style="display: none; color: var(--danger-color);">
+                        <i class="ph ph-sign-out"></i> Kilépés (<span id="userNameSpan"></span>)
+                    </a>
                     <button
                         id="themeToggle"
                         class="theme-toggle"

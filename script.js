@@ -7,6 +7,28 @@ document.addEventListener("DOMContentLoaded", () => {
     const themeToggleBtn = document.getElementById("themeToggle");
     const themeIcon = themeToggleBtn.querySelector("i");
 
+    // Check Auth Status
+    window.loggedInUser = null;
+    async function checkAuth() {
+        try {
+            const res = await fetch("/api/auth/me");
+            const data = await res.json();
+            if (data.loggedIn) {
+                window.loggedInUser = data.user;
+                document.getElementById("loginBtn").style.display = "none";
+                document.getElementById("logoutBtn").style.display = "inline-flex";
+                document.getElementById("userNameSpan").innerText = data.user.name || data.user.preferred_username;
+            } else {
+                window.loggedInUser = null;
+                document.getElementById("loginBtn").style.display = "inline-flex";
+                document.getElementById("logoutBtn").style.display = "none";
+            }
+        } catch (e) {
+            console.error("Auth check failed:", e);
+        }
+    }
+    checkAuth();
+
     // Check local storage for theme
     if (localStorage.getItem("theme") === "dark") {
         document.body.classList.add("dark-mode");
@@ -24,12 +46,8 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    // --- NEON DIRECT HTTP CONNECTION ---
-    const NEON_CONNECTION_STRING =
-        "postgresql://DB_USER:DB_PASSWORD@DB_HOST/neondb?sslmode=require"; // UPDATE THIS
-
-    const urlObj = new URL(NEON_CONNECTION_STRING);
-    const NEON_SQL_URL = `https://${urlObj.hostname}/sql`;
+    // --- BACKEND API ENDPOINT ---
+    // (A backend biztonságosan végzi a kapcsolódást az /api/sql végponton keresztül)
 
     // --- EMAILJS SETUP ---
     // Ide írd be az EmailJS adataidat!
@@ -88,14 +106,16 @@ document.addEventListener("DOMContentLoaded", () => {
     async function executeSQL(query, params = []) {
         try {
             const uniqueQuery = `/* ${Date.now()} */ ${query}`;
-            const response = await fetch(NEON_SQL_URL, {
+            const response = await fetch("/api/sql", {
                 method: "POST",
-                cache: "no-store",
-                headers: {
-                    "Neon-Connection-String": NEON_CONNECTION_STRING,
-                },
+                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ query: uniqueQuery, params }),
             });
+            
+            if (response.status === 401) {
+                alert("Nincs jogosultságod a módosításhoz! Kérjük jelentkezz be.");
+                throw new Error("Unauthorized");
+            }
 
             if (!response.ok) {
                 const errText = await response.text();
