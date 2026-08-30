@@ -4,7 +4,10 @@
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>Szertár Kezelő</title>
-        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📦</text></svg>">
+        <link
+            rel="icon"
+            href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📦</text></svg>"
+        />
         <!-- Phosphor Icons -->
         <script src="https://unpkg.com/@phosphor-icons/web"></script>
         <link rel="stylesheet" href="style.css" />
@@ -29,15 +32,41 @@
                     <button class="nav-btn" data-view="view-add-item">
                         <i class="ph ph-plus-circle"></i> Új Tárgy
                     </button>
-                    <button class="nav-btn" data-view="view-admin" id="navAdminBtn" style="display: none;">
+                    <button
+                        class="nav-btn"
+                        data-view="view-admin"
+                        id="navAdminBtn"
+                        style="display: none"
+                    >
                         <i class="ph ph-shield-check"></i> Admin
                     </button>
-                    <a href="/api/auth/login" id="loginBtn" class="nav-btn" style="color: var(--primary-color);">
+                    <a
+                        href="/api/auth/login"
+                        id="loginBtn"
+                        class="nav-btn"
+                        style="color: var(--primary-color)"
+                    >
                         <i class="ph ph-sign-in"></i> Belépés
                     </a>
-                    <a href="/api/auth/logout" id="logoutBtn" class="nav-btn" style="display: none; color: var(--danger-color); max-width: 250px;">
-                        <i class="ph ph-sign-out" style="flex-shrink: 0;"></i> 
-                        <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Kilépés (<span id="userNameSpan"></span>)</span>
+                    <a
+                        href="/api/auth/logout"
+                        id="logoutBtn"
+                        class="nav-btn"
+                        style="
+                            display: none;
+                            color: var(--danger-color);
+                            max-width: 250px;
+                        "
+                    >
+                        <i class="ph ph-sign-out" style="flex-shrink: 0"></i>
+                        <span
+                            style="
+                                white-space: nowrap;
+                                overflow: hidden;
+                                text-overflow: ellipsis;
+                            "
+                            >Kilépés (<span id="userNameSpan"></span>)</span
+                        >
                     </a>
                     <button
                         id="themeToggle"
@@ -73,9 +102,31 @@
                             </div>
                         </div>
                     </div>
-                    <div style="display: flex; justify-content: flex-end; margin-bottom: 15px; width: 100%;">
-                        <button id="toggleAllGroupsBtn" class="btn-secondary" style="padding: 8px 16px; font-size: 0.9em; display: flex; align-items: center; gap: 8px; width: auto; background-color: var(--card-bg);">
-                            <i class="ph ph-arrows-out-line-vertical"></i> <span id="toggleAllGroupsText">Összes kinyitása</span>
+                    <div
+                        style="
+                            display: flex;
+                            justify-content: flex-end;
+                            margin-bottom: 15px;
+                            width: 100%;
+                        "
+                    >
+                        <button
+                            id="toggleAllGroupsBtn"
+                            class="btn-secondary"
+                            style="
+                                padding: 8px 16px;
+                                font-size: 0.9em;
+                                display: flex;
+                                align-items: center;
+                                gap: 8px;
+                                width: auto;
+                                background-color: var(--card-bg);
+                            "
+                        >
+                            <i class="ph ph-arrows-out-line-vertical"></i>
+                            <span id="toggleAllGroupsText"
+                                >Összes kinyitása</span
+                            >
                         </button>
                     </div>
                     <p
@@ -110,14 +161,58 @@
                             >
                                 Válaszd ki a kiadandó tételeket:
                             </h3>
-                            <div id="bulkLocationTabs" class="tabs-container" style="margin-bottom: 10px;"></div>
-                            <div class="list-controls" style="margin-bottom: 15px; display: flex; gap: 10px; flex-wrap: wrap;">
-                                <input type="text" id="bulkSearchInput" placeholder="Keresés név vagy kód alapján..." style="flex: 1; padding: 8px; border: 1px solid var(--container-border); border-radius: 8px; background: var(--input-bg); color: var(--text-main);" />
-                                <select id="bulkSortSelect" class="status-filter" style="padding: 8px; border: 1px solid var(--container-border); border-radius: 8px; background: var(--input-bg); color: var(--text-main);">
+                            <div
+                                id="bulkLocationTabs"
+                                class="tabs-container"
+                                style="margin-bottom: 10px"
+                            ></div>
+                            <div
+                                class="list-controls"
+                                style="
+                                    margin-bottom: 15px;
+                                    display: flex;
+                                    gap: 10px;
+                                    flex-wrap: wrap;
+                                "
+                            >
+                                <input
+                                    type="text"
+                                    id="bulkSearchInput"
+                                    placeholder="Keresés név vagy kód alapján..."
+                                    style="
+                                        flex: 1;
+                                        padding: 8px;
+                                        border: 1px solid
+                                            var(--container-border);
+                                        border-radius: 8px;
+                                        background: var(--input-bg);
+                                        color: var(--text-main);
+                                    "
+                                />
+                                <select
+                                    id="bulkSortSelect"
+                                    class="status-filter"
+                                    style="
+                                        padding: 8px;
+                                        border: 1px solid
+                                            var(--container-border);
+                                        border-radius: 8px;
+                                        background: var(--input-bg);
+                                        color: var(--text-main);
+                                    "
+                                >
                                     <option value="name_asc">Név (A-Z)</option>
                                     <option value="name_desc">Név (Z-A)</option>
                                 </select>
-                                <button type="button" class="btn-secondary" id="bulkClearSelectionBtn" style="padding: 8px 12px;"><i class="ph ph-trash"></i> Kijelölések törlése</button>
+                                <button
+                                    type="button"
+                                    class="btn-secondary"
+                                    id="bulkClearSelectionBtn"
+                                    style="padding: 8px 12px"
+                                >
+                                    <i class="ph ph-trash"></i> Kijelölések
+                                    törlése
+                                </button>
                             </div>
                             <div
                                 id="bulkLoanList"
@@ -145,7 +240,8 @@
 
                                     <div class="form-group">
                                         <label for="bulkBorrowedDate"
-                                            >Kiadás Dátuma (Kezdete - Kötelező):</label
+                                            >Kiadás Dátuma (Kezdete -
+                                            Kötelező):</label
                                         >
                                         <input
                                             type="date"
@@ -155,7 +251,8 @@
                                     </div>
                                     <div class="form-group">
                                         <label for="bulkBorrowedEndDate"
-                                            >Kiadás Dátuma (Vége - Kötelező):</label
+                                            >Kiadás Dátuma (Vége -
+                                            Kötelező):</label
                                         >
                                         <input
                                             type="date"
@@ -302,31 +399,53 @@
                     <h2>
                         <i class="ph ph-shield-check"></i> Adminisztrációs Panel
                     </h2>
-                    <p style="margin-bottom: 20px; color: var(--text-muted);">
-                        Itt kezelheted a menedzsereket és az adminokat. A "user" szerepkörűek (alapértelmezett) csak megtekinteni tudják a szertárt. A "manager" szerepkörűek mindent szerkeszthetnek.
+                    <p style="margin-bottom: 20px; color: var(--text-muted)">
+                        Itt kezelheted a menedzsereket és az adminokat. A "user"
+                        szerepkörűek (alapértelmezett) csak megtekinteni tudják
+                        a szertárt. A "manager" szerepkörűek mindent
+                        szerkeszthetnek.
                     </p>
-                    
-                    <div class="add-form" style="margin-bottom: 30px;">
-                        <h3><i class="ph ph-user-plus"></i> Új jogosultság hozzáadása</h3>
+
+                    <div class="add-form" style="margin-bottom: 30px">
+                        <h3>
+                            <i class="ph ph-user-plus"></i> Új jogosultság
+                            hozzáadása
+                        </h3>
                         <form id="adminRoleForm">
                             <div class="form-group">
-                                <label for="adminEcsetKod">Ecset Kód (vagy felhasználónév):</label>
-                                <input type="text" id="adminEcsetKod" required placeholder="Pl. AA1234-5">
+                                <label for="adminEcsetKod">Ecset Kód:</label>
+                                <input
+                                    type="text"
+                                    id="adminEcsetKod"
+                                    required
+                                    placeholder="Pl. AA1234-5"
+                                />
                             </div>
+                            <br />
                             <div class="form-group">
                                 <label for="adminRoleSelect">Szerepkör:</label>
-                                <select id="adminRoleSelect" class="status-filter" style="width: 100%; margin-top: 5px;">
-                                    <option value="manager">Menedzser (Manager)</option>
-                                    <option value="admin">Adminisztrátor (Admin)</option>
+                                <select
+                                    id="adminRoleSelect"
+                                    class="status-filter"
+                                    style="width: 100%; margin-top: 5px"
+                                >
+                                    <option value="manager">Manager</option>
+                                    <option value="admin">Admin</option>
                                 </select>
                             </div>
-                            <button type="submit" class="btn-primary" style="margin-top: 10px;">
+                            <br />
+                            <button
+                                type="submit"
+                                class="btn-primary"
+                                style="margin-top: 10px"
+                            >
                                 <i class="ph ph-floppy-disk"></i> Mentés
                             </button>
                         </form>
                     </div>
 
                     <h3><i class="ph ph-users"></i> Jelenlegi jogosultak</h3>
+                    <br />
                     <div id="adminRolesList" class="active-loans-list">
                         <!-- Betöltés alatt... -->
                     </div>
@@ -335,12 +454,58 @@
         </div>
 
         <!-- Login Overlay -->
-        <div id="loginOverlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-color); z-index: 9999; display: flex; flex-direction: column; justify-content: center; align-items: center;">
-            <div style="background: var(--card-bg); padding: 40px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); text-align: center; max-width: 400px; border: 1px solid var(--container-border);">
-                <i class="ph-bold ph-package" style="font-size: 4rem; color: var(--primary-color); margin-bottom: 20px;"></i>
-                <h1 style="color: var(--text-main); margin-bottom: 10px;">Szertár App</h1>
-                <p style="color: var(--text-muted); margin-bottom: 30px;">A folytatáshoz bejelentkezés szükséges.</p>
-                <a href="/api/auth/login" class="btn-primary" style="text-decoration: none; display: inline-flex; justify-content: center; width: 100%;">
+        <div
+            id="loginOverlay"
+            style="
+                display: none;
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: var(--bg-color);
+                z-index: 9999;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                align-items: center;
+            "
+        >
+            <div
+                style="
+                    background: var(--card-bg);
+                    padding: 40px;
+                    border-radius: 12px;
+                    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+                    text-align: center;
+                    max-width: 400px;
+                    border: 1px solid var(--container-border);
+                "
+            >
+                <i
+                    class="ph-bold ph-package"
+                    style="
+                        font-size: 4rem;
+                        color: var(--primary-color);
+                        margin-bottom: 20px;
+                    "
+                ></i>
+                <h1 style="color: var(--text-main); margin-bottom: 10px">
+                    Szertár App
+                </h1>
+                <p style="color: var(--text-muted); margin-bottom: 30px">
+                    A folytatáshoz bejelentkezés szükséges.
+                </p>
+                <a
+                    href="/api/auth/login"
+                    class="btn-primary"
+                    style="
+                        text-decoration: none;
+                        display: inline-flex;
+                        justify-content: center;
+                        width: 100%;
+                    "
+                >
                     <i class="ph ph-sign-in"></i> Bejelentkezés Ecsettel
                 </a>
             </div>
@@ -349,18 +514,39 @@
         <!-- Dynamic Modal -->
         <div id="appModal" class="modal-overlay">
             <div class="modal-content">
-                <h2 id="modalTitle"><i class="ph ph-pencil-simple"></i> Szerkesztés</h2>
+                <h2 id="modalTitle">
+                    <i class="ph ph-pencil-simple"></i> Szerkesztés
+                </h2>
                 <form id="modalForm" class="add-form">
                     <div id="modalDynamicFields">
                         <!-- Fields injected via JS based on action -->
                     </div>
-                    <div class="modal-actions" style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
-                        <button type="button" class="btn-secondary" id="modalCancelBtn">Mégsem</button>
-                        <button type="submit" class="btn-primary" id="modalSubmitBtn">Mentés</button>
+                    <div
+                        class="modal-actions"
+                        style="
+                            display: flex;
+                            justify-content: flex-end;
+                            gap: 10px;
+                            margin-top: 20px;
+                        "
+                    >
+                        <button
+                            type="button"
+                            class="btn-secondary"
+                            id="modalCancelBtn"
+                        >
+                            Mégsem
+                        </button>
+                        <button
+                            type="submit"
+                            class="btn-primary"
+                            id="modalSubmitBtn"
+                        >
+                            Mentés
+                        </button>
                     </div>
                 </form>
             </div>
         </div>
-
     </body>
 </html>
