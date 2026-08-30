@@ -49,11 +49,22 @@ document.addEventListener("DOMContentLoaded", () => {
             if(btnLoans) btnLoans.style.display = "none";
             if(btnAdd) btnAdd.style.display = "none";
             if(btnAdmin) btnAdmin.style.display = "none";
+            
+            // Hard erase the HTML from the DOM so it cannot be inspected
+            const viewsToErase = ["view-bulk-loan", "view-manage-loans", "view-add-item", "view-admin"];
+            viewsToErase.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.innerHTML = "";
+            });
         } else if (role === "manager") {
             if(btnBulk) btnBulk.style.display = "inline-flex";
             if(btnLoans) btnLoans.style.display = "inline-flex";
             if(btnAdd) btnAdd.style.display = "inline-flex";
             if(btnAdmin) btnAdmin.style.display = "none";
+            
+            // Hard erase admin HTML
+            const adminEl = document.getElementById("view-admin");
+            if (adminEl) adminEl.innerHTML = "";
         } else if (role === "admin") {
             if(btnBulk) btnBulk.style.display = "inline-flex";
             if(btnLoans) btnLoans.style.display = "inline-flex";
@@ -89,33 +100,25 @@ document.addEventListener("DOMContentLoaded", () => {
     // --- BACKEND API ENDPOINT ---
     // (A backend biztonságosan végzi a kapcsolódást az /api/sql végponton keresztül)
 
-    // --- EMAILJS SETUP ---
-    // Ide írd be az EmailJS adataidat!
-    const EMAILJS_PUBLIC_KEY = "REDACTED_EMAILJS_PUBLIC_KEY";
-    const EMAILJS_SERVICE_ID = "REDACTED_EMAILJS_SERVICE_ID";
-    const EMAILJS_TEMPLATE_ID = "REDACTED_EMAILJS_TEMPLATE_ID";
-
-    // Inicializáljuk az EmailJS-t, ha megadtad a kulcsot
-    if (typeof emailjs !== "undefined" && EMAILJS_PUBLIC_KEY) {
-        emailjs.init(EMAILJS_PUBLIC_KEY);
-    }
-
+    // --- EMAIL SETUP ---
     async function sendEmailNotification(items, borrower, reason, duration) {
-        // Ha nincsenek beállítva a kulcsok, ne próbáljunk küldeni
-        if (!EMAILJS_PUBLIC_KEY) return;
-
         const itemsListHtml = items.map((name) => `<li>${name}</li>`).join("");
 
         try {
-            await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
-                borrower: borrower || "Ismeretlen",
-                reason: reason || "Nincs megadva",
-                duration: duration || "Ismeretlen",
-                itemsListHtml: itemsListHtml,
+            const res = await fetch("/api/email", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    borrower: borrower || "Ismeretlen",
+                    reason: reason || "Nincs megadva",
+                    duration: duration || "Ismeretlen",
+                    itemsListHtml: itemsListHtml,
+                })
             });
-            console.log("EmailJS: Sikeres email küldés!");
+            if (!res.ok) throw new Error(await res.text());
+            console.log("Email: Sikeres email küldés!");
         } catch (err) {
-            console.error("EmailJS hiba:", err);
+            console.error("Email hiba:", err);
         }
     }
 
@@ -170,7 +173,7 @@ document.addEventListener("DOMContentLoaded", () => {
             return result.rows || [];
         } catch (error) {
             console.error("SQL Execution Error:", error);
-            return [];
+            throw error;
         }
     }
 
@@ -883,6 +886,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         const bulkGrid = document.getElementById("bulkLoanList");
+        if (!bulkGrid) return;
         bulkGrid.innerHTML = "";
         
         // Ensure counter is accurate based on current selection
@@ -1067,6 +1071,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const loanedItems = items.filter((i) => i.allapot === "elvitt");
 
         const listContainer = document.getElementById("activeLoansList");
+        if (!listContainer) return;
         listContainer.innerHTML = "";
 
         if (loanedItems.length === 0) {

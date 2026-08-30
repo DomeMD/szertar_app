@@ -4,9 +4,8 @@ export default async function handler(req, res) {
     const { query, params = [] } = req.body;
     if (!query) return res.status(400).json({ error: "No query provided" });
     
-    // Ignore leading comments to find the actual SQL command
-    const cleanQuery = query.replace(/\/\*[\s\S]*?\*\//g, "").trim().toUpperCase();
-    const isSelect = cleanQuery.startsWith("SELECT");
+    // Variables will be declared later
+
     
     const cookies = req.headers.cookie || "";
     const tokenCookie = cookies.split("; ").find(c => c.startsWith("ecset_token="));
@@ -54,23 +53,37 @@ export default async function handler(req, res) {
             }
         }
 
-        // 3. Enforce RBAC
-        if (role === "user") {
-            if (!isSelect) {
-                return res.status(403).json({ error: "Csak olvasási jogosultságod van." });
-            }
-            // Prevent stacked queries (SQL Injection) by forbidding semicolons 
-            // except possibly at the very end of the string
-            const checkQuery = cleanQuery.replace(/;$/, "");
-            if (checkQuery.includes(";")) {
-                return res.status(403).json({ error: "Érvénytelen lekérdezés." });
-            }
+        // Clean up the query string to prevent comment tricks
+        const cleanQuery = query.replace(/\/\*[\s\S]*?\*\//g, "").replace(/--.*$/gm, "").trim().toUpperCase();
+        const checkQuery = cleanQuery.replace(/;$/, ""); // Remove trailing semicolon
+
+        // Prevent stacked queries (SQL Injection) for non-admins
+        if (role !== "admin" && checkQuery.includes(";")) {
+            return res.status(403).json({ error: "Érvénytelen lekérdezés. (Többszörös parancs nem engedélyezett)" });
         }
 
-        // Prevent users from accessing other tables directly via SQL injection or custom queries, 
-        // though we rely on the frontend, let's just make sure they don't query user_roles
+        // Strictly forbid querying user_roles for non-admins
         if (role !== "admin" && cleanQuery.includes("USER_ROLES")) {
             return res.status(403).json({ error: "Nincs jogosultságod ehhez a táblához." });
+        }
+
+        // Enforce RBAC rules
+        if (role === "user") {
+            if (!cleanQuery.startsWith("SELECT")) {
+                return res.status(403).json({ error: "Csak olvasási jogosultságod van." });
+            }
+            if (!cleanQuery.includes("FROM SZERTAR")) {
+                return res.status(403).json({ error: "Érvénytelen tábla lekérdezés." });
+            }
+        } else if (role === "manager") {
+            const allowedPrefixes = ["SELECT", "INSERT", "UPDATE", "DELETE"];
+            const isAllowed = allowedPrefixes.some(prefix => cleanQuery.startsWith(prefix));
+            if (!isAllowed) {
+                return res.status(403).json({ error: "Nincs jogosultságod ehhez a parancshoz." });
+            }
+            if (!cleanQuery.includes("SZERTAR")) {
+                return res.status(403).json({ error: "Csak a szertár táblához van hozzáférésed." });
+            }
         }
 
         // 4. Execute actual query
