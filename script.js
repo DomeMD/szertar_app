@@ -65,8 +65,12 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    // Check local storage for theme
-    if (localStorage.getItem("theme") === "dark") {
+    // Check local storage for theme (default to dark)
+    const storedTheme = localStorage.getItem("theme");
+    if (storedTheme === "light") {
+        document.body.classList.remove("dark-mode");
+        themeIcon.classList.replace("ph-sun", "ph-moon");
+    } else {
         document.body.classList.add("dark-mode");
         themeIcon.classList.replace("ph-moon", "ph-sun");
     }
@@ -149,8 +153,12 @@ document.addEventListener("DOMContentLoaded", () => {
             });
             
             if (response.status === 401) {
-                alert("Nincs jogosultságod a módosításhoz! Kérjük jelentkezz be.");
+                // Not logged in, handled by checkAuth overlay
                 throw new Error("Unauthorized");
+            }
+            if (response.status === 403) {
+                alert("Nincs megfelelő jogosultságod ehhez a művelethez!");
+                throw new Error("Forbidden");
             }
 
             if (!response.ok) {
@@ -1201,7 +1209,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const name = document.getElementById("itemName").value;
             const code = document.getElementById("itemCode").value;
-            const serial = document.getElementById("itemSerial").value;
             const description =
                 document.getElementById("itemDescription").value;
             const location = document.getElementById("itemLocation").value;
@@ -1220,11 +1227,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
             await executeSQL(
                 `INSERT INTO szertar (nev, kod, sorszam, helyszin, allapot, elvitel, elvitte, datum, datum_ig, leiras, kategoria)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+             VALUES ($1, $2, (SELECT COALESCE(MAX(sorszam), 0) + 1 FROM szertar), $3, $4, $5, $6, $7, $8, $9, $10)`,
                 [
                     name,
                     code,
-                    serial ? parseInt(serial) : null,
                     location,
                     status,
                     elvitel,

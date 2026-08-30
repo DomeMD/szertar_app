@@ -37,8 +37,9 @@
                     <a href="/api/auth/login" id="loginBtn" class="nav-btn" style="color: var(--primary-color);">
                         <i class="ph ph-sign-in"></i> Belépés
                     </a>
-                    <a href="/api/auth/logout" id="logoutBtn" class="nav-btn" style="display: none; color: var(--danger-color);">
-                        <i class="ph ph-sign-out"></i> Kilépés (<span id="userNameSpan"></span>)
+                    <a href="/api/auth/logout" id="logoutBtn" class="nav-btn" style="display: none; color: var(--danger-color); max-width: 250px;">
+                        <i class="ph ph-sign-out" style="flex-shrink: 0;"></i> 
+                        <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Kilépés (<span id="userNameSpan"></span>)</span>
                     </a>
                     <button
                         id="themeToggle"
@@ -220,23 +221,13 @@
                             />
                         </div>
 
-                        <div class="split-row">
-                            <div class="split-col form-group">
-                                <label for="itemCode">Kód:</label>
-                                <input
-                                    type="text"
-                                    id="itemCode"
-                                    placeholder="pl. ASO 1"
-                                />
-                            </div>
-                            <div class="split-col form-group">
-                                <label for="itemSerial">Sorszám:</label>
-                                <input
-                                    type="number"
-                                    id="itemSerial"
-                                    placeholder="pl. 1"
-                                />
-                            </div>
+                        <div class="form-group">
+                            <label for="itemCode">Kód:</label>
+                            <input
+                                type="text"
+                                id="itemCode"
+                                placeholder="pl. ASO 1"
+                            />
                         </div>
 
                         <div class="form-group">
