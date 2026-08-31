@@ -1395,7 +1395,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // --- ADMIN LOGIC ---
     window.allAdminData = [];
 
-    async function loadAdminData() {
+    window.loadAdminData = async function() {
         if (window.userRole !== "admin") return;
         const tbody = document.getElementById("adminRolesListBody");
         if (!tbody) return;
