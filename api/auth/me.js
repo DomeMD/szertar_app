@@ -3,7 +3,7 @@ export default async function handler(req, res) {
     const tokenCookie = cookies.split("; ").find(c => c.startsWith("ecset_token="));
     
     if (!tokenCookie) {
-        return res.status(401).json({ loggedIn: false });
+        return res.status(200).json({ loggedIn: false });
     }
     
     const token = tokenCookie.split("=")[1];
@@ -13,7 +13,7 @@ export default async function handler(req, res) {
         });
         
         if (!userResponse.ok) {
-            return res.status(401).json({ loggedIn: false });
+            return res.status(200).json({ loggedIn: false });
         }
         
         const userData = await userResponse.json();

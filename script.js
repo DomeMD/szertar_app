@@ -18,15 +18,19 @@ document.addEventListener("DOMContentLoaded", () => {
                 window.loggedInUser = data.user;
                 window.userRole = data.role || "user";
                 document.getElementById("loginBtn").style.display = "none";
-                document.getElementById("logoutBtn").style.display = "inline-flex";
-                document.getElementById("userNameSpan").innerText = data.user.name || data.user.preferred_username;
+                document.getElementById("logoutBtn").style.display =
+                    "inline-flex";
+                document.getElementById("userNameSpan").innerText =
+                    data.user.name || data.user.preferred_username;
                 document.getElementById("loginOverlay").style.display = "none";
-                
+
                 enforceRoleUI();
+                switchView("view-inventory");
             } else {
                 window.loggedInUser = null;
                 window.userRole = null;
-                document.getElementById("loginBtn").style.display = "inline-flex";
+                document.getElementById("loginBtn").style.display =
+                    "inline-flex";
                 document.getElementById("logoutBtn").style.display = "none";
                 document.getElementById("loginOverlay").style.display = "flex";
             }
@@ -39,38 +43,49 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function enforceRoleUI() {
         const role = window.userRole;
-        const btnBulk = document.querySelector('.nav-btn[data-view="view-bulk-loan"]');
-        const btnLoans = document.querySelector('.nav-btn[data-view="view-manage-loans"]');
-        const btnAdd = document.querySelector('.nav-btn[data-view="view-add-item"]');
+        const btnBulk = document.querySelector(
+            '.nav-btn[data-view="view-bulk-loan"]',
+        );
+        const btnLoans = document.querySelector(
+            '.nav-btn[data-view="view-manage-loans"]',
+        );
+        const btnAdd = document.querySelector(
+            '.nav-btn[data-view="view-add-item"]',
+        );
         const btnAdmin = document.getElementById("navAdminBtn");
-        
+
         if (role === "user") {
             if (btnBulk) btnBulk.remove();
             if (btnLoans) btnLoans.remove();
             if (btnAdd) btnAdd.remove();
             if (btnAdmin) btnAdmin.remove();
-            
+
             // Hard erase the HTML from the DOM so it cannot be inspected
-            const viewsToErase = ["view-bulk-loan", "view-manage-loans", "view-add-item", "view-admin"];
-            viewsToErase.forEach(id => {
+            const viewsToErase = [
+                "view-bulk-loan",
+                "view-manage-loans",
+                "view-add-item",
+                "view-admin",
+            ];
+            viewsToErase.forEach((id) => {
                 const el = document.getElementById(id);
                 if (el) el.remove();
             });
         } else if (role === "manager") {
-            if(btnBulk) btnBulk.style.display = "inline-flex";
-            if(btnLoans) btnLoans.style.display = "inline-flex";
-            if(btnAdd) btnAdd.style.display = "inline-flex";
-            if(btnAdmin) btnAdmin.remove();
-            
+            if (btnBulk) btnBulk.style.display = "inline-flex";
+            if (btnLoans) btnLoans.style.display = "inline-flex";
+            if (btnAdd) btnAdd.style.display = "inline-flex";
+            if (btnAdmin) btnAdmin.remove();
+
             // Hard erase admin HTML
             const adminEl = document.getElementById("view-admin");
             if (adminEl) adminEl.remove();
         } else if (role === "admin") {
-            if(btnBulk) btnBulk.style.display = "inline-flex";
-            if(btnLoans) btnLoans.style.display = "inline-flex";
-            if(btnAdd) btnAdd.style.display = "inline-flex";
-            if(btnAdmin) btnAdmin.style.display = "inline-flex";
-            
+            if (btnBulk) btnBulk.style.display = "inline-flex";
+            if (btnLoans) btnLoans.style.display = "inline-flex";
+            if (btnAdd) btnAdd.style.display = "inline-flex";
+            if (btnAdmin) btnAdmin.style.display = "inline-flex";
+
             // Load admin data
             loadAdminData();
         }
@@ -113,7 +128,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     reason: reason || "Nincs megadva",
                     duration: duration || "Ismeretlen",
                     itemsListHtml: itemsListHtml,
-                })
+                }),
             });
             if (!res.ok) throw new Error(await res.text());
             console.log("Email: Sikeres email küldés!");
@@ -126,10 +141,10 @@ document.addEventListener("DOMContentLoaded", () => {
     function formatLocation(loc) {
         if (!loc) return "";
         const map = {
-            "folyoso": "Folyosó",
+            folyoso: "Folyosó",
             "1. arkad": "1. árkád",
             "2. arkad": "2. árkád",
-            "3. arkad": "3. árkád"
+            "3. arkad": "3. árkád",
         };
         return map[loc] || loc;
     }
@@ -154,7 +169,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ query: uniqueQuery, params }),
             });
-            
+
             if (response.status === 401) {
                 // Not logged in, handled by checkAuth overlay
                 throw new Error("Unauthorized");
@@ -231,7 +246,9 @@ document.addEventListener("DOMContentLoaded", () => {
         document
             .querySelectorAll(".nav-btn")
             .forEach((btn) => btn.classList.remove("active"));
-        const activeBtn = document.querySelector(`.nav-btn[data-view="${viewId}"]`);
+        const activeBtn = document.querySelector(
+            `.nav-btn[data-view="${viewId}"]`,
+        );
         if (activeBtn) activeBtn.classList.add("active");
 
         // Trigger Data Refreshes based on view
@@ -241,8 +258,8 @@ document.addEventListener("DOMContentLoaded", () => {
             if (dateInput && !dateInput.value) {
                 const today = new Date();
                 const yyyy = today.getFullYear();
-                const mm = String(today.getMonth() + 1).padStart(2, '0');
-                const dd = String(today.getDate()).padStart(2, '0');
+                const mm = String(today.getMonth() + 1).padStart(2, "0");
+                const dd = String(today.getDate()).padStart(2, "0");
                 dateInput.value = `${yyyy}-${mm}-${dd}`;
             }
             renderBulkLoanItems();
@@ -257,12 +274,18 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
-    document.getElementById("bulkSearchInput")?.addEventListener("input", renderBulkLoanItems);
-    document.getElementById("bulkSortSelect")?.addEventListener("change", renderBulkLoanItems);
-    document.getElementById("bulkClearSelectionBtn")?.addEventListener("click", () => {
-        bulkSelectedIds.clear();
-        renderBulkLoanItems();
-    });
+    document
+        .getElementById("bulkSearchInput")
+        ?.addEventListener("input", renderBulkLoanItems);
+    document
+        .getElementById("bulkSortSelect")
+        ?.addEventListener("change", renderBulkLoanItems);
+    document
+        .getElementById("bulkClearSelectionBtn")
+        ?.addEventListener("click", () => {
+            bulkSelectedIds.clear();
+            renderBulkLoanItems();
+        });
 
     // --- MODAL LOGIC ---
     const appModal = document.getElementById("appModal");
@@ -303,8 +326,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (currentModalAction === "checkout") {
                     const borrower =
                         document.getElementById("modalBorrower").value;
-                    const dateVal = document.getElementById("modalBorrowDate").value;
-                    const endDateVal = document.getElementById("modalBorrowEndDate").value;
+                    const dateVal =
+                        document.getElementById("modalBorrowDate").value;
+                    const endDateVal =
+                        document.getElementById("modalBorrowEndDate").value;
                     const updatedFields = {
                         name: currentModalItem.nev,
                         code: currentModalItem.kod,
@@ -320,11 +345,12 @@ document.addEventListener("DOMContentLoaded", () => {
                     await dbUpdateItem(currentModalItem.id, updatedFields);
 
                     // Send Email for single checkout
+                    const formattedItemForEmail = `${currentModalItem.nev} 1 db, (${currentModalItem.kod || "-"})`;
                     await sendEmailNotification(
-                        [currentModalItem.nev],
+                        [formattedItemForEmail],
                         borrower,
                         currentModalItem.leiras,
-                        `${dateVal} - ${endDateVal}`
+                        `${dateVal} - ${endDateVal}`,
                     );
                 } else if (currentModalAction === "edit") {
                     const updatedFields = {
@@ -332,7 +358,9 @@ document.addEventListener("DOMContentLoaded", () => {
                         code: document.getElementById("modalCode").value,
                         serial: currentModalItem.sorszam,
                         description: document.getElementById("modalDesc").value,
-                        location: document.getElementById("modalLocation") ? document.getElementById("modalLocation").value : currentModalItem.helyszin,
+                        location: document.getElementById("modalLocation")
+                            ? document.getElementById("modalLocation").value
+                            : currentModalItem.helyszin,
                         category: currentModalItem.kategoria,
                         status: currentModalItem.allapot,
                         borrowedBy: currentModalItem.elvitte,
@@ -341,16 +369,21 @@ document.addEventListener("DOMContentLoaded", () => {
                     };
                     await dbUpdateItem(currentModalItem.id, updatedFields);
                 } else if (currentModalAction === "edit_group") {
-                    const newName = document.getElementById("modalGroupName").value;
-                    const newDesc = document.getElementById("modalGroupDesc").value;
-                    const newLoc = document.getElementById("modalGroupLocation") ? document.getElementById("modalGroupLocation").value : currentModalItem[0].helyszin;
+                    const newName =
+                        document.getElementById("modalGroupName").value;
+                    const newDesc =
+                        document.getElementById("modalGroupDesc").value;
+                    const newLoc = document.getElementById("modalGroupLocation")
+                        ? document.getElementById("modalGroupLocation").value
+                        : currentModalItem[0].helyszin;
 
                     const updatePromises = currentModalItem.map((item) => {
                         const updatedFields = {
                             name: newName,
                             code: item.kod,
                             serial: item.sorszam,
-                            description: newDesc.trim() === "" ? item.leiras : newDesc,
+                            description:
+                                newDesc.trim() === "" ? item.leiras : newDesc,
                             location: newLoc,
                             category: item.kategoria,
                             status: item.allapot,
@@ -366,7 +399,9 @@ document.addEventListener("DOMContentLoaded", () => {
                         name: currentModalItem.nev,
                         code: currentModalItem.kod,
                         serial: currentModalItem.sorszam,
-                        description: cleanCheckoutNotes(currentModalItem.leiras),
+                        description: cleanCheckoutNotes(
+                            currentModalItem.leiras,
+                        ),
                         location: currentModalItem.helyszin,
                         category: currentModalItem.kategoria,
                         status: "szertarban",
@@ -402,7 +437,11 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
 
                 closeModal();
-                if (document.getElementById("view-manage-loans").classList.contains("active")) {
+                if (
+                    document
+                        .getElementById("view-manage-loans")
+                        .classList.contains("active")
+                ) {
                     renderManageLoans();
                 } else {
                     renderItems();
@@ -461,13 +500,13 @@ document.addEventListener("DOMContentLoaded", () => {
             <div class="form-group">
                 <label>Helyszín:</label>
                 <div class="location-grid" id="editLocationGrid">
-                    <div class="loc-card ${item.helyszin === '1. arkad' ? 'selected' : ''}" data-val="1. arkad">1. árkád</div>
-                    <div class="loc-card ${item.helyszin === '2. arkad' ? 'selected' : ''}" data-val="2. arkad">2. árkád</div>
-                    <div class="loc-card ${item.helyszin === '3. arkad' ? 'selected' : ''}" data-val="3. arkad">3. árkád</div>
-                    <div class="loc-card ${item.helyszin === 'folyoso' ? 'selected' : ''}" data-val="folyoso">Folyosó</div>
-                    <div class="loc-card ${!['1. arkad', '2. arkad', '3. arkad', 'folyoso'].includes(item.helyszin) ? 'selected' : ''}" data-val="custom">Egyéb...</div>
+                    <div class="loc-card ${item.helyszin === "1. arkad" ? "selected" : ""}" data-val="1. arkad">1. árkád</div>
+                    <div class="loc-card ${item.helyszin === "2. arkad" ? "selected" : ""}" data-val="2. arkad">2. árkád</div>
+                    <div class="loc-card ${item.helyszin === "3. arkad" ? "selected" : ""}" data-val="3. arkad">3. árkád</div>
+                    <div class="loc-card ${item.helyszin === "folyoso" ? "selected" : ""}" data-val="folyoso">Folyosó</div>
+                    <div class="loc-card ${!["1. arkad", "2. arkad", "3. arkad", "folyoso"].includes(item.helyszin) ? "selected" : ""}" data-val="custom">Egyéb...</div>
                 </div>
-                <input type="text" id="modalLocation" value="${item.helyszin || ''}" style="${!['1. arkad', '2. arkad', '3. arkad', 'folyoso'].includes(item.helyszin) ? 'display: block;' : 'display: none;'}" />
+                <input type="text" id="modalLocation" value="${item.helyszin || ""}" style="${!["1. arkad", "2. arkad", "3. arkad", "folyoso"].includes(item.helyszin) ? "display: block;" : "display: none;"}" />
             </div>
         `;
         appModal.classList.add("show");
@@ -478,10 +517,10 @@ document.addEventListener("DOMContentLoaded", () => {
     function openGroupEditModal(nev, group) {
         resetModalButtons();
         currentModalAction = "edit_group";
-        currentModalItem = group; 
-        
+        currentModalItem = group;
+
         const firstItem = group[0];
-        
+
         modalTitle.innerHTML = `<i class="ph ph-pencil-simple" style="color: var(--warning-color);"></i> Csoport Szerkesztése (${group.length} db)`;
         modalDynamicFields.innerHTML = `
             <div class="form-group">
@@ -495,21 +534,31 @@ document.addEventListener("DOMContentLoaded", () => {
             <div class="form-group">
                 <label>Helyszín (minden elemre felülíródik):</label>
                 <div class="location-grid" id="groupEditLocationGrid">
-                    <div class="loc-card ${firstItem.helyszin === '1. arkad' ? 'selected' : ''}" data-val="1. arkad">1. árkád</div>
-                    <div class="loc-card ${firstItem.helyszin === '2. arkad' ? 'selected' : ''}" data-val="2. arkad">2. árkád</div>
-                    <div class="loc-card ${firstItem.helyszin === '3. arkad' ? 'selected' : ''}" data-val="3. arkad">3. árkád</div>
-                    <div class="loc-card ${firstItem.helyszin === 'folyoso' ? 'selected' : ''}" data-val="folyoso">Folyosó</div>
-                    <div class="loc-card ${!['1. arkad', '2. arkad', '3. arkad', 'folyoso'].includes(firstItem.helyszin) ? 'selected' : ''}" data-val="custom">Egyéb...</div>
+                    <div class="loc-card ${firstItem.helyszin === "1. arkad" ? "selected" : ""}" data-val="1. arkad">1. árkád</div>
+                    <div class="loc-card ${firstItem.helyszin === "2. arkad" ? "selected" : ""}" data-val="2. arkad">2. árkád</div>
+                    <div class="loc-card ${firstItem.helyszin === "3. arkad" ? "selected" : ""}" data-val="3. arkad">3. árkád</div>
+                    <div class="loc-card ${firstItem.helyszin === "folyoso" ? "selected" : ""}" data-val="folyoso">Folyosó</div>
+                    <div class="loc-card ${!["1. arkad", "2. arkad", "3. arkad", "folyoso"].includes(firstItem.helyszin) ? "selected" : ""}" data-val="custom">Egyéb...</div>
                 </div>
-                <input type="text" id="modalGroupLocation" value="${firstItem.helyszin || ''}" style="${!['1. arkad', '2. arkad', '3. arkad', 'folyoso'].includes(firstItem.helyszin) ? 'display: block;' : 'display: none;'}" />
+                <input type="text" id="modalGroupLocation" value="${firstItem.helyszin || ""}" style="${!["1. arkad", "2. arkad", "3. arkad", "folyoso"].includes(firstItem.helyszin) ? "display: block;" : "display: none;"}" />
             </div>
         `;
         appModal.classList.add("show");
         setupLocationCards("groupEditLocationGrid", "modalGroupLocation");
-        setTimeout(() => document.getElementById("modalGroupName").focus(), 100);
+        setTimeout(
+            () => document.getElementById("modalGroupName").focus(),
+            100,
+        );
     }
 
-    function openConfirmModal(title, text, actionType, item, iconColor, submitText = "Mentés") {
+    function openConfirmModal(
+        title,
+        text,
+        actionType,
+        item,
+        iconColor,
+        submitText = "Mentés",
+    ) {
         resetModalButtons(submitText);
         currentModalAction = actionType;
         currentModalItem = item;
@@ -566,28 +615,40 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function updateToggleAllBtnState() {
         if (!toggleAllGroupsBtn || !toggleAllGroupsText) return;
-        const allGroups = document.querySelectorAll("#storageList .group-content");
+        const allGroups = document.querySelectorAll(
+            "#storageList .group-content",
+        );
         if (allGroups.length === 0) return;
-        const openGroups = document.querySelectorAll("#storageList .group-content.expanded");
-        
-        const shouldOpenAll = openGroups.length <= (allGroups.length / 2);
-        
-        toggleAllGroupsText.innerText = shouldOpenAll ? "Összes kinyitása" : "Összes bezárása";
+        const openGroups = document.querySelectorAll(
+            "#storageList .group-content.expanded",
+        );
+
+        const shouldOpenAll = openGroups.length <= allGroups.length / 2;
+
+        toggleAllGroupsText.innerText = shouldOpenAll
+            ? "Összes kinyitása"
+            : "Összes bezárása";
         const btnIcon = toggleAllGroupsBtn.querySelector("i");
         if (btnIcon) {
-            btnIcon.className = shouldOpenAll ? "ph ph-arrows-out-line-vertical" : "ph ph-arrows-in-line-vertical";
+            btnIcon.className = shouldOpenAll
+                ? "ph ph-arrows-out-line-vertical"
+                : "ph ph-arrows-in-line-vertical";
         }
     }
 
     if (toggleAllGroupsBtn) {
         toggleAllGroupsBtn.addEventListener("click", () => {
-            const allGroups = document.querySelectorAll("#storageList .group-content");
+            const allGroups = document.querySelectorAll(
+                "#storageList .group-content",
+            );
             if (allGroups.length === 0) return;
-            const openGroups = document.querySelectorAll("#storageList .group-content.expanded");
-            
-            const shouldOpenAll = openGroups.length <= (allGroups.length / 2);
-            
-            allGroups.forEach(group => {
+            const openGroups = document.querySelectorAll(
+                "#storageList .group-content.expanded",
+            );
+
+            const shouldOpenAll = openGroups.length <= allGroups.length / 2;
+
+            allGroups.forEach((group) => {
                 const header = group.previousElementSibling;
                 const icon = header.querySelector(".dropdown-icon");
                 if (shouldOpenAll) {
@@ -598,7 +659,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     if (icon) icon.style.transform = "rotate(0deg)";
                 }
             });
-            
+
             updateToggleAllBtnState();
         });
     }
@@ -679,7 +740,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         storageList.innerHTML = "";
-        
+
         if (toggleAllGroupsText) {
             toggleAllGroupsText.innerText = "Összes kinyitása";
             const btnIcon = toggleAllGroupsBtn.querySelector("i");
@@ -705,12 +766,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const header = document.createElement("div");
             header.className = "group-header";
-            
+
             let groupActions = "";
             if (window.userRole !== "user") {
                 groupActions = `<button class="action-btn group-edit-btn" style="padding: 4px 8px; font-size: 0.8em;"><i class="ph ph-pencil-simple"></i> Szerkesztés</button>`;
             }
-            
+
             header.innerHTML = `
                 <h3 style="margin: 0; font-size: 1.25rem; transition: color 0.2s; display:flex; align-items:center; gap:8px;">
                     <i class="ph ph-folder" style="color: var(--primary-color);"></i>
@@ -727,7 +788,7 @@ document.addEventListener("DOMContentLoaded", () => {
             subItemsContainer.className = "group-content"; // Default to closed
 
             header.addEventListener("click", (e) => {
-                if (e.target.closest('.group-edit-btn')) {
+                if (e.target.closest(".group-edit-btn")) {
                     e.stopPropagation();
                     openGroupEditModal(nev, group);
                     return;
@@ -754,7 +815,7 @@ document.addEventListener("DOMContentLoaded", () => {
                              <i class="ph ph-user"></i> ${item.elvitte}, ${item.datum ? new Date(item.datum).toLocaleDateString() : ""} - ${item.datum_ig ? new Date(item.datum_ig).toLocaleDateString() : "Végtelenségig"}
                            </span>`
                         : "";
-                        
+
                 let subItemActions = "";
                 if (window.userRole !== "user") {
                     subItemActions = `
@@ -786,41 +847,42 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 // Add Event Listeners for the actions
                 if (window.userRole !== "user") {
-                    const toggleBtn = subItem.querySelector(".toggle-status-btn");
+                    const toggleBtn =
+                        subItem.querySelector(".toggle-status-btn");
                     toggleBtn.addEventListener("click", (e) => {
                         e.stopPropagation();
-                    if (isSzertar) {
-                        openCheckoutModal(item);
-                    } else {
-                        openConfirmModal(
-                            "Visszavétel",
-                            `Biztosan visszaveszed ezt a tételt: <strong>${item.nev}</strong>?`,
-                            "return",
-                            item,
-                            "var(--primary-color)",
-                        );
-                    }
-                });
-
-                subItem
-                    .querySelector(".edit-btn")
-                    .addEventListener("click", (e) => {
-                        e.stopPropagation();
-                        openEditModal(item);
+                        if (isSzertar) {
+                            openCheckoutModal(item);
+                        } else {
+                            openConfirmModal(
+                                "Visszavétel",
+                                `Biztosan visszaveszed ezt a tételt: <strong>${item.nev}</strong>?`,
+                                "return",
+                                item,
+                                "var(--primary-color)",
+                            );
+                        }
                     });
 
-                subItem
-                    .querySelector(".delete-btn")
-                    .addEventListener("click", (e) => {
-                        e.stopPropagation();
-                        openConfirmModal(
-                            "Törlés",
-                            `Biztosan törlöd ezt a tételt: <strong>${item.nev}</strong>?`,
-                            "delete",
-                            item,
-                            "var(--danger-color)",
-                        );
-                    });
+                    subItem
+                        .querySelector(".edit-btn")
+                        .addEventListener("click", (e) => {
+                            e.stopPropagation();
+                            openEditModal(item);
+                        });
+
+                    subItem
+                        .querySelector(".delete-btn")
+                        .addEventListener("click", (e) => {
+                            e.stopPropagation();
+                            openConfirmModal(
+                                "Törlés",
+                                `Biztosan törlöd ezt a tételt: <strong>${item.nev}</strong>?`,
+                                "delete",
+                                item,
+                                "var(--danger-color)",
+                            );
+                        });
                 }
 
                 subItemsContainer.appendChild(subItem);
@@ -836,7 +898,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function renderBulkTabs(items) {
         const tabsContainer = document.getElementById("bulkLocationTabs");
         if (!tabsContainer) return;
-        
+
         const defaultLocations = [
             "folyoso",
             "1. arkad",
@@ -872,23 +934,29 @@ document.addEventListener("DOMContentLoaded", () => {
         renderBulkTabs(availableItems);
 
         if (currentBulkTab !== "All") {
-            availableItems = availableItems.filter((i) => i.helyszin === currentBulkTab);
+            availableItems = availableItems.filter(
+                (i) => i.helyszin === currentBulkTab,
+            );
         }
 
-        const searchVal = document.getElementById("bulkSearchInput")?.value.toLowerCase() || "";
-        const sortVal = document.getElementById("bulkSortSelect")?.value || "name_asc";
+        const searchVal =
+            document.getElementById("bulkSearchInput")?.value.toLowerCase() ||
+            "";
+        const sortVal =
+            document.getElementById("bulkSortSelect")?.value || "name_asc";
 
         if (searchVal) {
-            availableItems = availableItems.filter(item => 
-                (item.nev && item.nev.toLowerCase().includes(searchVal)) ||
-                (item.kod && item.kod.toLowerCase().includes(searchVal))
+            availableItems = availableItems.filter(
+                (item) =>
+                    (item.nev && item.nev.toLowerCase().includes(searchVal)) ||
+                    (item.kod && item.kod.toLowerCase().includes(searchVal)),
             );
         }
 
         const bulkGrid = document.getElementById("bulkLoanList");
         if (!bulkGrid) return;
         bulkGrid.innerHTML = "";
-        
+
         // Ensure counter is accurate based on current selection
         updateBulkCounter();
 
@@ -902,42 +970,47 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // Sort the groups
         const sortedKeys = Object.keys(grouped).sort((a, b) => {
-             if (sortVal === "name_desc") return b.localeCompare(a);
-             return a.localeCompare(b);
+            if (sortVal === "name_desc") return b.localeCompare(a);
+            return a.localeCompare(b);
         });
 
         for (const key of sortedKeys) {
             const group = grouped[key];
             const groupHeader = document.createElement("div");
             groupHeader.style.gridColumn = "1 / -1";
-            groupHeader.style.borderBottom = "2px solid var(--container-border)";
+            groupHeader.style.borderBottom =
+                "2px solid var(--container-border)";
             groupHeader.style.paddingBottom = "8px";
             groupHeader.style.marginTop = "10px";
             groupHeader.style.display = "flex";
             groupHeader.style.justifyContent = "space-between";
             groupHeader.style.alignItems = "center";
-            
+
             const title = document.createElement("h3");
             const icon = "ph-folder-open";
             title.innerHTML = `<i class="ph ${icon}" style="color: var(--primary-color);"></i> ${key}`;
             title.style.margin = "0";
-            
+
             const selectAllBtn = document.createElement("button");
             selectAllBtn.className = "btn-secondary";
             selectAllBtn.style.padding = "4px 8px";
             selectAllBtn.style.fontSize = "0.85em";
-            const allSelected = group.every(item => bulkSelectedIds.has(item.id));
+            const allSelected = group.every((item) =>
+                bulkSelectedIds.has(item.id),
+            );
             if (allSelected) {
-                selectAllBtn.innerHTML = "<i class='ph ph-x-square'></i> Csoport törlése";
+                selectAllBtn.innerHTML =
+                    "<i class='ph ph-x-square'></i> Csoport törlése";
             } else {
-                selectAllBtn.innerHTML = "<i class='ph ph-check-square'></i> Csoport kijelölése";
+                selectAllBtn.innerHTML =
+                    "<i class='ph ph-check-square'></i> Csoport kijelölése";
             }
-            
+
             selectAllBtn.onclick = () => {
                 if (allSelected) {
-                    group.forEach(item => bulkSelectedIds.delete(item.id));
+                    group.forEach((item) => bulkSelectedIds.delete(item.id));
                 } else {
-                    group.forEach(item => bulkSelectedIds.add(item.id));
+                    group.forEach((item) => bulkSelectedIds.add(item.id));
                 }
                 renderBulkLoanItems();
             };
@@ -989,13 +1062,18 @@ document.addEventListener("DOMContentLoaded", () => {
             const borrowedBy = document.getElementById("bulkBorrowedBy").value;
             const borrowedDate =
                 document.getElementById("bulkBorrowedDate").value;
-            const borrowedEndDate =
-                document.getElementById("bulkBorrowedEndDate").value;
+            const borrowedEndDate = document.getElementById(
+                "bulkBorrowedEndDate",
+            ).value;
             const descriptionNote =
                 document.getElementById("bulkDescription").value;
 
             if (bulkSelectedIds.size === 0) {
-                openAlertModal("Figyelem", "Válassz ki legalább egy elemet!", "var(--warning-color)");
+                openAlertModal(
+                    "Figyelem",
+                    "Válassz ki legalább egy elemet!",
+                    "var(--warning-color)",
+                );
                 return;
             }
 
@@ -1014,10 +1092,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 // Append new note to existing description, clearing old checkout notes
                 let cleanLeiras = cleanCheckoutNotes(item.leiras);
-                
+
                 let newDesc;
                 if (!cleanLeiras) {
-                    newDesc = descriptionNote ? `[Kiadás: ${descriptionNote}]` : "";
+                    newDesc = descriptionNote
+                        ? `[Kiadás: ${descriptionNote}]`
+                        : "";
                 } else if (descriptionNote) {
                     newDesc = cleanLeiras + ` [Kiadás: ${descriptionNote}]`;
                 } else {
@@ -1041,21 +1121,38 @@ document.addEventListener("DOMContentLoaded", () => {
 
             await Promise.all(updatePromises);
 
-            // Fetch item names for the email
-            const itemNamesForEmail = Array.from(bulkSelectedIds).map((id) => {
+            // Fetch and group items for the email
+            const groupedItemsForEmail = {};
+            Array.from(bulkSelectedIds).forEach((id) => {
                 const item = allItems.find((i) => i.id == id);
-                return item ? item.nev : "Ismeretlen tétel";
+                const nev = item ? item.nev : "Ismeretlen tétel";
+                const kod = item && item.kod ? item.kod : "-";
+
+                if (!groupedItemsForEmail[nev]) {
+                    groupedItemsForEmail[nev] = [];
+                }
+                groupedItemsForEmail[nev].push(kod);
             });
+
+            const itemNamesForEmail = Object.entries(groupedItemsForEmail).map(
+                ([nev, kodok]) => {
+                    return `${nev} ${kodok.length} db, (${kodok.join(", ")})`;
+                },
+            );
 
             // Send bulk email
             await sendEmailNotification(
                 itemNamesForEmail,
                 borrowedBy,
                 descriptionNote,
-                `${borrowedDate} - ${borrowedEndDate}`
+                `${borrowedDate} - ${borrowedEndDate}`,
             );
 
-            openAlertModal("Siker!", `${bulkSelectedIds.size} tétel sikeresen kiadva!`, "var(--success-color)");
+            openAlertModal(
+                "Siker!",
+                `${bulkSelectedIds.size} tétel sikeresen kiadva!`,
+                "var(--success-color)",
+            );
             document.getElementById("bulkLoanForm").reset();
 
             // Auto-switch to Manage Loans view to see result
@@ -1151,7 +1248,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     "return_all",
                     group.items,
                     "var(--primary-color)",
-                    "Visszavétel"
+                    "Visszavétel",
                 );
             });
 
@@ -1192,7 +1289,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         "return",
                         item,
                         "var(--primary-color)",
-                        "Visszavétel"
+                        "Visszavétel",
                     );
                 });
 
@@ -1248,62 +1345,69 @@ document.addEventListener("DOMContentLoaded", () => {
             );
 
             document.getElementById("addItemForm").reset();
-            openAlertModal("Siker!", "Új elem sikeresen hozzáadva!", "var(--success-color)");
+            openAlertModal(
+                "Siker!",
+                "Új elem sikeresen hozzáadva!",
+                "var(--success-color)",
+            );
             switchView("view-inventory");
 
             submitBtn.innerHTML = originalText;
             submitBtn.disabled = false;
         });
 
-    // Boot up the main view on load
-    switchView("view-inventory");
+    // Boot up the main view on load is now handled in checkAuth()
 
     // --- ADMIN LOGIC ---
     async function loadAdminData() {
         if (window.userRole !== "admin") return;
         const listDiv = document.getElementById("adminRolesList");
         if (!listDiv) return;
-        
+
         listDiv.innerHTML = "<p>Töltés...</p>";
         try {
             const res = await fetch("/api/roles");
             if (!res.ok) throw new Error(await res.text());
             const data = await res.json();
-            
+
             if (data.length === 0) {
                 listDiv.innerHTML = "<p>Nincs regisztrált menedzser.</p>";
                 return;
             }
-            
-            listDiv.innerHTML = data.map(r => `
+
+            listDiv.innerHTML = data
+                .map(
+                    (r) => `
                 <div class="active-loan-card" style="display: flex; justify-content: space-between; align-items: center; padding: 10px; margin-bottom: 10px; border: 1px solid var(--container-border); border-radius: 8px; background: var(--card-bg);">
                     <div>
                         <strong>${r.ecset_kod}</strong>
-                        <span class="status ${r.role === 'admin' ? 'elvitt' : 'szertarban'}" style="margin-left: 10px;">${r.role}</span>
+                        <span class="status ${r.role === "admin" ? "elvitt" : "szertarban"}" style="margin-left: 10px;">${r.role}</span>
                     </div>
-                    ${r.ecset_kod !== 'AA5368-9' ? `<button class="btn-secondary" onclick="deleteRole('${r.ecset_kod}')" style="padding: 4px 8px; font-size: 0.8em; color: var(--danger-color); border-color: var(--danger-color);"><i class="ph ph-trash"></i> Törlés</button>` : '<span style="font-size: 0.8em; color: var(--text-muted);">Fő Admin</span>'}
+                    ${r.ecset_kod !== "AA5368-9" ? `<button class="btn-secondary" onclick="deleteRole('${r.ecset_kod}')" style="padding: 4px 8px; font-size: 0.8em; color: var(--danger-color); border-color: var(--danger-color);"><i class="ph ph-trash"></i> Törlés</button>` : '<span style="font-size: 0.8em; color: var(--text-muted);">Fő Admin</span>'}
                 </div>
-            `).join("");
+            `,
+                )
+                .join("");
         } catch (e) {
             listDiv.innerHTML = `<p style="color:var(--danger-color)">Hiba: ${e.message}</p>`;
         }
     }
-    
-    window.deleteRole = async function(ecset_kod) {
+
+    window.deleteRole = async function (ecset_kod) {
         if (!confirm(`Biztos törlöd a jogosultságot: ${ecset_kod}?`)) return;
         try {
             const res = await fetch("/api/roles", {
                 method: "DELETE",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ targetEcsetKod: ecset_kod })
+                body: JSON.stringify({ targetEcsetKod: ecset_kod }),
             });
             if (!res.ok) throw new Error(await res.text());
             loadAdminData();
-        } catch(e) {
+        } catch (e) {
             alert("Hiba: " + e.message);
         }
     };
-    
+
     const adminRoleForm = document.getElementById("adminRoleForm");
     if (adminRoleForm) {
         adminRoleForm.addEventListener("submit", async (e) => {
@@ -1315,15 +1419,18 @@ document.addEventListener("DOMContentLoaded", () => {
                 const res = await fetch("/api/roles", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ 
-                        targetEcsetKod: document.getElementById("adminEcsetKod").value.trim(),
-                        targetRole: document.getElementById("adminRoleSelect").value
-                    })
+                    body: JSON.stringify({
+                        targetEcsetKod: document
+                            .getElementById("adminEcsetKod")
+                            .value.trim(),
+                        targetRole:
+                            document.getElementById("adminRoleSelect").value,
+                    }),
                 });
                 if (!res.ok) throw new Error(await res.text());
                 document.getElementById("adminEcsetKod").value = "";
                 loadAdminData();
-            } catch(e) {
+            } catch (e) {
                 alert("Hiba: " + e.message);
             } finally {
                 btn.disabled = false;
@@ -1331,5 +1438,4 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         });
     }
-
 });
