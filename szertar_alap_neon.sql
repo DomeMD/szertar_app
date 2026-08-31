@@ -11,6 +11,7 @@ CREATE TABLE szertar (
     elvitte VARCHAR(60),
     datum DATE,
     datum_ig DATE,
+    kiadta VARCHAR(100),
     leiras VARCHAR(100)
 );
 SELECT setval(
@@ -19,7 +20,6 @@ SELECT setval(
         false
     )
 FROM szertar;
-
 CREATE TABLE IF NOT EXISTS user_roles (
     ecset_kod VARCHAR(100) PRIMARY KEY,
     role VARCHAR(20) NOT NULL

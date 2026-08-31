@@ -49,6 +49,8 @@ export default async function handler(req, res) {
             return res.status(403).json({ error: "Nincs jogosultságod emailt küldeni." });
         }
 
+        const issuerName = userData.name || userData.preferred_username || "Ismeretlen";
+
         const { borrower, reason, duration, itemsListHtml } = req.body;
 
         const emailJsPayload = {
@@ -61,6 +63,7 @@ export default async function handler(req, res) {
                 reason: reason || "Nincs megadva",
                 duration: duration || "Ismeretlen",
                 itemsListHtml: itemsListHtml,
+                person: issuerName,
             }
         };
 

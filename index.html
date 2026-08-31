@@ -498,15 +498,16 @@
                 <h1 style="color: var(--text-main); margin-bottom: 10px">
                     Szertár App
                 </h1>
-                <p style="color: var(--text-muted); margin-bottom: 30px">
-                    A folytatáshoz bejelentkezés szükséges.
+                <p id="loginOverlayText" style="color: var(--text-muted); margin-bottom: 30px">
+                    <i class="ph ph-spinner ph-spin" style="font-size: 1.5rem; vertical-align: middle; margin-right: 8px;"></i>Hitelesítés folyamatban...
                 </p>
                 <a
                     href="/api/auth/login"
+                    id="loginOverlayBtn"
                     class="btn-primary"
                     style="
                         text-decoration: none;
-                        display: inline-flex;
+                        display: none;
                         justify-content: center;
                         width: 100%;
                     "

@@ -32,10 +32,18 @@ document.addEventListener("DOMContentLoaded", () => {
                 document.getElementById("loginBtn").style.display =
                     "inline-flex";
                 document.getElementById("logoutBtn").style.display = "none";
+                document.getElementById("loginOverlayText").innerHTML =
+                    "A folytatáshoz bejelentkezés szükséges.";
+                document.getElementById("loginOverlayBtn").style.display =
+                    "inline-flex";
                 document.getElementById("loginOverlay").style.display = "flex";
             }
         } catch (e) {
             console.error("Auth check failed:", e);
+            document.getElementById("loginOverlayText").innerHTML =
+                "Hiba történt a hitelesítés során.";
+            document.getElementById("loginOverlayBtn").style.display =
+                "inline-flex";
             document.getElementById("loginOverlay").style.display = "flex";
         }
     }
@@ -194,7 +202,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     async function dbGetAllItems() {
         return await executeSQL(
-            "SELECT id, nev, kod, sorszam, helyszin, kategoria, allapot, elvitel, elvitte, datum, datum_ig, leiras FROM szertar ORDER BY nev ASC, sorszam ASC",
+            "SELECT id, nev, kod, sorszam, helyszin, kategoria, allapot, elvitel, elvitte, datum, datum_ig, leiras, kiadta FROM szertar ORDER BY nev ASC, sorszam ASC",
         );
     }
 
@@ -210,11 +218,15 @@ document.addEventListener("DOMContentLoaded", () => {
             updatedFields.status === "elvitt"
                 ? updatedFields.borrowedEndDate
                 : null;
+        const kiadta = 
+            updatedFields.status === "elvitt" 
+                ? updatedFields.issuerName 
+                : null;
 
         return await executeSQL(
             `UPDATE szertar 
-             SET nev = $1, kod = $2, sorszam = $3, leiras = $4, helyszin = $5, kategoria = $6, allapot = $7, elvitel = $8, elvitte = $9, datum = $10, datum_ig = $11
-             WHERE id = $12`,
+             SET nev = $1, kod = $2, sorszam = $3, leiras = $4, helyszin = $5, kategoria = $6, allapot = $7, elvitel = $8, elvitte = $9, datum = $10, datum_ig = $11, kiadta = $12
+             WHERE id = $13`,
             [
                 updatedFields.name,
                 updatedFields.code,
@@ -227,6 +239,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 elvitte,
                 datum,
                 datum_ig,
+                kiadta,
                 id,
             ],
         );
@@ -330,6 +343,8 @@ document.addEventListener("DOMContentLoaded", () => {
                         document.getElementById("modalBorrowDate").value;
                     const endDateVal =
                         document.getElementById("modalBorrowEndDate").value;
+                    const issuerName = window.loggedInUser?.name || window.loggedInUser?.preferred_username || "Ismeretlen";
+
                     const updatedFields = {
                         name: currentModalItem.nev,
                         code: currentModalItem.kod,
@@ -341,6 +356,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         borrowedBy: borrower,
                         borrowedDate: dateVal,
                         borrowedEndDate: endDateVal,
+                        issuerName: issuerName,
                     };
                     await dbUpdateItem(currentModalItem.id, updatedFields);
 
@@ -350,7 +366,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         [formattedItemForEmail],
                         borrower,
                         currentModalItem.leiras,
-                        `${dateVal} - ${endDateVal}`,
+                        `${new Date(dateVal).toLocaleDateString()} - ${new Date(endDateVal).toLocaleDateString()}`,
                     );
                 } else if (currentModalAction === "edit") {
                     const updatedFields = {
@@ -366,6 +382,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         borrowedBy: currentModalItem.elvitte,
                         borrowedDate: currentModalItem.datum,
                         borrowedEndDate: currentModalItem.datum_ig,
+                        issuerName: currentModalItem.kiadta,
                     };
                     await dbUpdateItem(currentModalItem.id, updatedFields);
                 } else if (currentModalAction === "edit_group") {
@@ -390,6 +407,7 @@ document.addEventListener("DOMContentLoaded", () => {
                             borrowedBy: item.elvitte,
                             borrowedDate: item.datum,
                             borrowedEndDate: item.datum_ig,
+                            issuerName: item.kiadta,
                         };
                         return dbUpdateItem(item.id, updatedFields);
                     });
@@ -1092,6 +1110,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 // Append new note to existing description, clearing old checkout notes
                 let cleanLeiras = cleanCheckoutNotes(item.leiras);
+                const issuerName = window.loggedInUser?.name || window.loggedInUser?.preferred_username || "Ismeretlen";
 
                 let newDesc;
                 if (!cleanLeiras) {
@@ -1115,6 +1134,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     borrowedBy: borrowedBy,
                     borrowedDate: borrowedDate,
                     borrowedEndDate: borrowedEndDate,
+                    issuerName: issuerName,
                 };
                 return dbUpdateItem(id, updatedFields);
             });
@@ -1145,7 +1165,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 itemNamesForEmail,
                 borrowedBy,
                 descriptionNote,
-                `${borrowedDate} - ${borrowedEndDate}`,
+                `${new Date(borrowedDate).toLocaleDateString()} - ${new Date(borrowedEndDate).toLocaleDateString()}`,
             );
 
             openAlertModal(
@@ -1183,9 +1203,10 @@ document.addEventListener("DOMContentLoaded", () => {
             const borrower = item.elvitte || "Ismeretlen";
             const date = item.datum || "Nincs";
             const endDate = item.datum_ig || "Nincs";
+            const kiadta = item.kiadta || "Ismeretlen";
             const note =
                 item.leiras && item.leiras !== "NULL" ? item.leiras : "";
-            const key = `${borrower}_${date}_${endDate}_${note}`;
+            const key = `${borrower}_${date}_${endDate}_${note}_${kiadta}`;
 
             if (!groupedLoans[key]) {
                 groupedLoans[key] = {
@@ -1193,6 +1214,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     date: item.datum,
                     endDate: item.datum_ig,
                     note: note,
+                    kiadta: kiadta,
                     items: [],
                 };
             }
@@ -1221,7 +1243,8 @@ document.addEventListener("DOMContentLoaded", () => {
                         <i class="ph-fill ph-user"></i> ${group.borrower}
                     </h3>
                     <p><i class="ph-bold ph-calendar-blank" style="color:var(--text-muted);"></i> <strong>Kiadás Dátuma:</strong> ${group.date ? new Date(group.date).toLocaleDateString() : "Ismeretlen"} - ${group.endDate ? new Date(group.endDate).toLocaleDateString() : "Végtelenségig"}</p>
-                    ${group.note ? `<p style="color: var(--text-muted); font-style: italic; margin-top: 8px;"><i class="ph ph-note"></i> Megjegyzés: ${group.note}</p>` : ""}
+                    <p style="margin-top: 8px;"><i class="ph-bold ph-identification-card" style="color:var(--text-muted);"></i> <strong>Kiadta:</strong> ${group.kiadta}</p>
+                    ${group.note ? `<p style="color: var(--text-muted); font-style: italic; margin-top: 8px;"><i class="ph ph-note"></i> ${group.note}</p>` : ""}
                 </div>
                 <div>
                     <button class="return-all-btn return-btn" style="background: var(--nav-bg); color: var(--text-main); border: 1px solid var(--container-border); box-shadow: none;">
@@ -1272,7 +1295,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 itemRow.innerHTML = `
                     <div>
                         <strong style="color: var(--text-main); font-size: 1.05em;">${item.nev}</strong> 
-                        <span style="font-size: 0.85em; color: var(--text-muted); margin-left: 10px;">(Kód: ${item.kod || "-"} | Ssz: ${item.sorszam || "-"})</span>
+                        <span style="font-size: 0.85em; color: var(--text-muted); margin-left: 10px;">(Kód: ${item.kod || "-"})</span>
                     </div>
                     <button class="return-single-btn return-btn" data-id="${item.id}" style="padding: 8px 14px; font-size: 0.9em;">
                         <i class="ph-bold ph-download-simple"></i> Visszavétel
