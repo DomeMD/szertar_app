@@ -22,5 +22,7 @@ SELECT setval(
 FROM szertar;
 CREATE TABLE IF NOT EXISTS user_roles (
     ecset_kod VARCHAR(100) PRIMARY KEY,
-    role VARCHAR(20) NOT NULL
+    role VARCHAR(20) NOT NULL,
+    name VARCHAR(255),
+    last_login TIMESTAMP
 );

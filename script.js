@@ -169,13 +169,16 @@ document.addEventListener("DOMContentLoaded", () => {
     let bulkSelectedIds = new Set(); // Stores IDs selected for bulk loan
 
     // --- CORE DATABASE ENGINE ---
-    async function executeSQL(query, params = []) {
+    async function executeSQL(query, params = [], logMessage = null) {
         try {
             const uniqueQuery = `/* ${Date.now()} */ ${query}`;
+            const bodyData = { query: uniqueQuery, params };
+            if (logMessage) bodyData.logMessage = logMessage;
+
             const response = await fetch("/api/sql", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ query: uniqueQuery, params }),
+                body: JSON.stringify(bodyData),
             });
 
             if (response.status === 401) {
@@ -223,6 +226,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 ? updatedFields.issuerName 
                 : null;
 
+        let logMsg = `Módosította: ${updatedFields.name}`;
+        if (elvitel) logMsg = `Kiadta: ${updatedFields.name} -> ${elvitte}-nak`;
+        if (updatedFields.status === "szertarban" && updatedFields.oldStatus === "elvitt") logMsg = `Visszavette: ${updatedFields.name}`;
+
         return await executeSQL(
             `UPDATE szertar 
              SET nev = $1, kod = $2, sorszam = $3, leiras = $4, helyszin = $5, kategoria = $6, allapot = $7, elvitel = $8, elvitte = $9, datum = $10, datum_ig = $11, kiadta = $12
@@ -242,6 +249,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 kiadta,
                 id,
             ],
+            logMsg
         );
     }
 
@@ -423,6 +431,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         location: currentModalItem.helyszin,
                         category: currentModalItem.kategoria,
                         status: "szertarban",
+                        oldStatus: "elvitt",
                         borrowedBy: null,
                         borrowedDate: null,
                         borrowedEndDate: null,
@@ -431,7 +440,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 } else if (currentModalAction === "delete") {
                     await executeSQL("DELETE FROM szertar WHERE id = $1", [
                         currentModalItem.id,
-                    ]);
+                    ], `Törölte: ${currentModalItem.nev} (${currentModalItem.kod})`);
                 } else if (currentModalAction === "return_all") {
                     const updatePromises = currentModalItem.map((item) => {
                         const updatedFields = {
@@ -442,6 +451,7 @@ document.addEventListener("DOMContentLoaded", () => {
                             location: item.helyszin,
                             category: item.kategoria,
                             status: "szertarban",
+                            oldStatus: "elvitt",
                             borrowedBy: null,
                             borrowedDate: null,
                             borrowedEndDate: null,
@@ -1365,6 +1375,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     description,
                     category,
                 ],
+                `Létrehozta: ${name} (${code})`
             );
 
             document.getElementById("addItemForm").reset();
@@ -1382,39 +1393,121 @@ document.addEventListener("DOMContentLoaded", () => {
     // Boot up the main view on load is now handled in checkAuth()
 
     // --- ADMIN LOGIC ---
+    window.allAdminData = [];
+
     async function loadAdminData() {
         if (window.userRole !== "admin") return;
-        const listDiv = document.getElementById("adminRolesList");
-        if (!listDiv) return;
+        const tbody = document.getElementById("adminRolesListBody");
+        if (!tbody) return;
 
-        listDiv.innerHTML = "<p>Töltés...</p>";
+        tbody.innerHTML = `<tr><td colspan="5" style="padding: 15px; text-align: center;">Töltés...</td></tr>`;
         try {
             const res = await fetch("/api/roles");
             if (!res.ok) throw new Error(await res.text());
             const data = await res.json();
+            
+            window.allAdminData = data;
+
+            // Stats
+            const total = data.length;
+            const managers = data.filter(d => d.role === 'manager').length;
+            const admins = data.filter(d => d.role === 'admin').length;
+
+            document.getElementById('stat-total-users').innerText = total;
+            document.getElementById('stat-managers').innerText = managers;
+            document.getElementById('stat-admins').innerText = admins;
+
+            renderAdminTable();
+            loadActivityLogs(); // Also refresh logs
+        } catch (e) {
+            tbody.innerHTML = `<tr><td colspan="5" style="padding: 15px; text-align: center; color: var(--danger-color);">Hiba: ${e.message}</td></tr>`;
+        }
+    }
+
+    window.loadActivityLogs = async function() {
+        if (window.userRole !== "admin" && window.userRole !== "manager") return;
+        const tbody = document.getElementById("adminLogsListBody");
+        if (!tbody) return;
+
+        tbody.innerHTML = `<tr><td colspan="3" style="padding: 15px; text-align: center;">Töltés...</td></tr>`;
+        try {
+            const res = await fetch("/api/logs");
+            if (!res.ok) throw new Error(await res.text());
+            const data = await res.json();
 
             if (data.length === 0) {
-                listDiv.innerHTML = "<p>Nincs regisztrált menedzser.</p>";
+                tbody.innerHTML = `<tr><td colspan="3" style="padding: 15px; text-align: center;">Még nincs rögzített tevékenység.</td></tr>`;
                 return;
             }
 
-            listDiv.innerHTML = data
-                .map(
-                    (r) => `
-                <div class="active-loan-card" style="display: flex; justify-content: space-between; align-items: center; padding: 10px; margin-bottom: 10px; border: 1px solid var(--container-border); border-radius: 8px; background: var(--card-bg);">
-                    <div>
-                        <strong>${r.ecset_kod}</strong>
-                        <span class="status ${r.role === "admin" ? "elvitt" : "szertarban"}" style="margin-left: 10px;">${r.role}</span>
-                    </div>
-                    ${r.ecset_kod !== "AA5368-9" ? `<button class="btn-secondary" onclick="deleteRole('${r.ecset_kod}')" style="padding: 4px 8px; font-size: 0.8em; color: var(--danger-color); border-color: var(--danger-color);"><i class="ph ph-trash"></i> Törlés</button>` : '<span style="font-size: 0.8em; color: var(--text-muted);">Fő Admin</span>'}
-                </div>
-            `,
-                )
-                .join("");
+            tbody.innerHTML = data.map(log => {
+                const dateStr = log.timestamp ? new Date(log.timestamp).toLocaleString('hu-HU') : '-';
+                const nameStr = log.name || log.ecset_kod || 'Ismeretlen';
+                
+                return `
+                <tr style="border-bottom: 1px solid var(--container-border);">
+                    <td style="padding: 12px; color: var(--text-muted); font-size: 0.9em; white-space: nowrap;">${dateStr}</td>
+                    <td style="padding: 12px;"><strong>${nameStr}</strong></td>
+                    <td style="padding: 12px;">${log.action}</td>
+                </tr>
+                `;
+            }).join('');
         } catch (e) {
-            listDiv.innerHTML = `<p style="color:var(--danger-color)">Hiba: ${e.message}</p>`;
+            tbody.innerHTML = `<tr><td colspan="3" style="padding: 15px; text-align: center; color: var(--danger-color);">Hiba: ${e.message}</td></tr>`;
         }
+    };
+
+    function renderAdminTable() {
+        const tbody = document.getElementById("adminRolesListBody");
+        const searchInput = document.getElementById("adminSearchInput");
+        if (!tbody || !window.allAdminData) return;
+        
+        const term = (searchInput ? searchInput.value.toLowerCase() : "");
+
+        const filtered = window.allAdminData.filter(user => {
+            return (user.ecset_kod && user.ecset_kod.toLowerCase().includes(term)) || 
+                   (user.name && user.name.toLowerCase().includes(term)) ||
+                   (user.role && user.role.toLowerCase().includes(term));
+        });
+
+        if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" style="padding: 15px; text-align: center;">Nincs találat.</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = filtered.map(r => {
+            const dateStr = r.last_login ? new Date(r.last_login).toLocaleString('hu-HU') : 'Még nem lépett be';
+            const nameStr = r.name || 'Ismeretlen';
+            const isAdmin = r.ecset_kod === "AA5368-9";
+            
+            let roleBadgeClass = 'szertarban';
+            if (r.role === 'admin') roleBadgeClass = 'elvitt';
+            if (r.role === 'manager') roleBadgeClass = 'manager-badge'; // We might need to add this CSS or just use inline
+
+            const roleStyle = r.role === 'manager' ? 'background: #ff9800; color: #fff;' : '';
+
+            return `
+            <tr style="border-bottom: 1px solid var(--container-border);">
+                <td style="padding: 12px;"><strong>${nameStr}</strong></td>
+                <td style="padding: 12px;">${r.ecset_kod}</td>
+                <td style="padding: 12px;"><span class="status ${roleBadgeClass}" style="${roleStyle}">${r.role}</span></td>
+                <td style="padding: 12px; color: var(--text-muted); font-size: 0.9em;">${dateStr}</td>
+                <td style="padding: 12px; text-align: right;">
+                    ${isAdmin ? 
+                        '<span style="font-size: 0.8em; color: var(--text-muted);">Fő Admin</span>' : 
+                        `<button class="btn-secondary" onclick="deleteRole('${r.ecset_kod}')" style="padding: 4px 8px; font-size: 0.8em; color: var(--danger-color); border-color: var(--danger-color);"><i class="ph ph-trash"></i></button>`
+                    }
+                </td>
+            </tr>
+            `;
+        }).join('');
     }
+
+    const searchInputElem = document.getElementById("adminSearchInput");
+    if(searchInputElem) {
+        searchInputElem.addEventListener('input', renderAdminTable);
+    }
+
 
     window.deleteRole = async function (ecset_kod) {
         if (!confirm(`Biztos törlöd a jogosultságot: ${ecset_kod}?`)) return;

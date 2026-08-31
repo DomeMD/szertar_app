@@ -401,58 +401,91 @@
                 </section>
 
                 <section id="view-admin" class="view-section">
-                    <h2>
-                        <i class="ph ph-shield-check"></i> Adminisztrációs Panel
-                    </h2>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+                        <h2><i class="ph ph-shield-check"></i> Adminisztrációs Panel</h2>
+                        <button class="btn-secondary" onclick="loadAdminData()"><i class="ph ph-arrows-clockwise"></i> Frissítés</button>
+                    </div>
+
                     <p style="margin-bottom: 20px; color: var(--text-muted)">
-                        Itt kezelheted a menedzsereket és az adminokat. A "user"
-                        szerepkörűek (alapértelmezett) csak megtekinteni tudják
-                        a szertárt. A "manager" szerepkörűek mindent
-                        szerkeszthetnek.
+                        Itt kezelheted a felhasználókat, menedzsereket és az adminokat. Láthatod a legutóbbi belépéseket is. A "user" alapértelmezett.
                     </p>
 
+                    <div class="stats-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 30px;">
+                        <div class="stat-card" style="background: var(--card-bg); padding: 15px; border-radius: 8px; border: 1px solid var(--container-border); text-align: center;">
+                            <h3 style="font-size: 2em; margin: 0; color: var(--primary-color);" id="stat-total-users">-</h3>
+                            <p style="margin: 5px 0 0; color: var(--text-muted);"><i class="ph ph-users"></i> Összes felhasználó</p>
+                        </div>
+                        <div class="stat-card" style="background: var(--card-bg); padding: 15px; border-radius: 8px; border: 1px solid var(--container-border); text-align: center;">
+                            <h3 style="font-size: 2em; margin: 0; color: #ff9800;" id="stat-managers">-</h3>
+                            <p style="margin: 5px 0 0; color: var(--text-muted);"><i class="ph ph-star"></i> Menedzserek</p>
+                        </div>
+                        <div class="stat-card" style="background: var(--card-bg); padding: 15px; border-radius: 8px; border: 1px solid var(--container-border); text-align: center;">
+                            <h3 style="font-size: 2em; margin: 0; color: var(--danger-color);" id="stat-admins">-</h3>
+                            <p style="margin: 5px 0 0; color: var(--text-muted);"><i class="ph ph-shield-star"></i> Adminok</p>
+                        </div>
+                    </div>
+
                     <div class="add-form" style="margin-bottom: 30px">
-                        <h3>
-                            <i class="ph ph-user-plus"></i> Új jogosultság
-                            hozzáadása
-                        </h3>
-                        <form id="adminRoleForm">
-                            <div class="form-group">
+                        <h3><i class="ph ph-user-plus"></i> Jogosultság módosítása / Új hozzáadása</h3>
+                        <form id="adminRoleForm" style="display: flex; gap: 15px; align-items: flex-end; flex-wrap: wrap;">
+                            <div class="form-group" style="flex: 1; min-width: 200px;">
                                 <label for="adminEcsetKod">Ecset Kód:</label>
-                                <input
-                                    type="text"
-                                    id="adminEcsetKod"
-                                    required
-                                    placeholder="Pl. AA1234-5"
-                                />
+                                <input type="text" id="adminEcsetKod" required placeholder="Pl. AA1234-5" />
                             </div>
-                            <br />
-                            <div class="form-group">
+                            <div class="form-group" style="flex: 1; min-width: 200px;">
                                 <label for="adminRoleSelect">Szerepkör:</label>
-                                <select
-                                    id="adminRoleSelect"
-                                    class="status-filter"
-                                    style="width: 100%; margin-top: 5px"
-                                >
+                                <select id="adminRoleSelect" class="status-filter" style="width: 100%; margin-top: 5px">
+                                    <option value="user">User</option>
                                     <option value="manager">Manager</option>
                                     <option value="admin">Admin</option>
                                 </select>
                             </div>
-                            <br />
-                            <button
-                                type="submit"
-                                class="btn-primary"
-                                style="margin-top: 10px"
-                            >
+                            <button type="submit" class="btn-primary" style="margin-top: 10px; height: 42px;">
                                 <i class="ph ph-floppy-disk"></i> Mentés
                             </button>
                         </form>
                     </div>
 
-                    <h3><i class="ph ph-users"></i> Jelenlegi jogosultak</h3>
-                    <br />
-                    <div id="adminRolesList" class="active-loans-list">
-                        <!-- Betöltés alatt... -->
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
+                        <h3><i class="ph ph-users-three"></i> Rendszer Felhasználók és Logok</h3>
+                        <input type="text" id="adminSearchInput" placeholder="Keresés..." style="padding: 8px 12px; border-radius: 5px; border: 1px solid var(--container-border); background: var(--input-bg); color: var(--text-color);">
+                    </div>
+                    
+                    <div style="overflow-x: auto; border: 1px solid var(--container-border); border-radius: 8px; margin-bottom: 40px;">
+                        <table style="width: 100%; border-collapse: collapse; text-align: left;" id="adminUsersTable">
+                            <thead style="background: var(--card-bg); border-bottom: 1px solid var(--container-border);">
+                                <tr>
+                                    <th style="padding: 12px; font-weight: 600; border-bottom: 1px solid var(--container-border);">Név</th>
+                                    <th style="padding: 12px; font-weight: 600; border-bottom: 1px solid var(--container-border);">Ecset Kód</th>
+                                    <th style="padding: 12px; font-weight: 600; border-bottom: 1px solid var(--container-border);">Jogosultság</th>
+                                    <th style="padding: 12px; font-weight: 600; border-bottom: 1px solid var(--container-border);">Utolsó belépés</th>
+                                    <th style="padding: 12px; font-weight: 600; border-bottom: 1px solid var(--container-border); text-align: right;">Műveletek</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminRolesListBody">
+                                <tr><td colspan="5" style="padding: 15px; text-align: center;">Töltés...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
+                        <h3><i class="ph ph-clock-counter-clockwise"></i> Tevékenységnapló (Logok)</h3>
+                        <button class="btn-secondary" onclick="loadActivityLogs()"><i class="ph ph-arrows-clockwise"></i> Frissítés</button>
+                    </div>
+
+                    <div style="overflow-x: auto; border: 1px solid var(--container-border); border-radius: 8px; margin-bottom: 40px; max-height: 400px;">
+                        <table style="width: 100%; border-collapse: collapse; text-align: left;" id="adminLogsTable">
+                            <thead style="background: var(--card-bg); border-bottom: 1px solid var(--container-border); position: sticky; top: 0; z-index: 1;">
+                                <tr>
+                                    <th style="padding: 12px; font-weight: 600; border-bottom: 1px solid var(--container-border);">Időpont</th>
+                                    <th style="padding: 12px; font-weight: 600; border-bottom: 1px solid var(--container-border);">Felhasználó</th>
+                                    <th style="padding: 12px; font-weight: 600; border-bottom: 1px solid var(--container-border);">Művelet</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminLogsListBody">
+                                <tr><td colspan="3" style="padding: 15px; text-align: center;">Töltés...</td></tr>
+                            </tbody>
+                        </table>
                     </div>
                 </section>
             </main>

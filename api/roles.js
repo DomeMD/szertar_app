@@ -54,7 +54,7 @@ export default async function handler(req, res) {
             const response = await fetch(neonSqlUrl, {
                 method: "POST",
                 headers: { "Neon-Connection-String": neonUrl, "Content-Type": "application/json" },
-                body: JSON.stringify({ query: "SELECT * FROM user_roles ORDER BY role, ecset_kod" })
+                body: JSON.stringify({ query: "SELECT ecset_kod, role, name, last_login FROM user_roles ORDER BY last_login DESC NULLS LAST, ecset_kod" })
             });
             const data = await response.json();
             return res.status(200).json(data.rows || []);
@@ -78,6 +78,20 @@ export default async function handler(req, res) {
                  const err = await response.text();
                  return res.status(400).json({ error: err });
             }
+
+            // Log activity
+            try {
+                const userName = userData.name || userData.given_name || ecsetKod;
+                await fetch(neonSqlUrl, {
+                    method: "POST",
+                    headers: { "Neon-Connection-String": neonUrl, "Content-Type": "application/json" },
+                    body: JSON.stringify({ 
+                        query: "INSERT INTO activity_logs (ecset_kod, name, action, timestamp) VALUES ($1, $2, $3, NOW())", 
+                        params: [ecsetKod, userName, `Jogosultság módosítva: ${targetEcsetKod} -> ${targetRole}`] 
+                    })
+                });
+            } catch(e) {}
+
             return res.status(200).json({ success: true });
         } 
         
@@ -98,6 +112,20 @@ export default async function handler(req, res) {
                  const err = await response.text();
                  return res.status(400).json({ error: err });
             }
+
+            // Log activity
+            try {
+                const userName = userData.name || userData.given_name || ecsetKod;
+                await fetch(neonSqlUrl, {
+                    method: "POST",
+                    headers: { "Neon-Connection-String": neonUrl, "Content-Type": "application/json" },
+                    body: JSON.stringify({ 
+                        query: "INSERT INTO activity_logs (ecset_kod, name, action, timestamp) VALUES ($1, $2, $3, NOW())", 
+                        params: [ecsetKod, userName, `Jogosultság törölve: ${targetEcsetKod}`] 
+                    })
+                });
+            } catch(e) {}
+
             return res.status(200).json({ success: true });
         }
 

@@ -102,6 +102,23 @@ export default async function handler(req, res) {
         }
         
         const data = await response.json();
+
+        // 5. Log the action if logMessage is provided
+        const { logMessage } = req.body;
+        if (logMessage && (role === "admin" || role === "manager")) {
+            const userName = userData.name || userData.given_name || ecsetKod;
+            try {
+                await fetch(neonSqlUrl, {
+                    method: "POST",
+                    headers: { "Neon-Connection-String": neonUrl, "Content-Type": "application/json" },
+                    body: JSON.stringify({ 
+                        query: "INSERT INTO activity_logs (ecset_kod, name, action, timestamp) VALUES ($1, $2, $3, NOW())", 
+                        params: [ecsetKod, userName, logMessage] 
+                    })
+                });
+            } catch(e) { console.error("Failed to log activity:", e); }
+        }
+
         return res.status(200).json(data);
     } catch (error) {
         return res.status(500).json({ error: error.message });
