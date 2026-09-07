@@ -32,6 +32,9 @@
                     <button class="nav-btn" data-view="view-add-item">
                         <i class="ph ph-plus-circle"></i> Új Tárgy
                     </button>
+                    <button class="nav-btn" data-view="view-consumables" id="navConsumablesBtn" style="display: none">
+                        <i class="ph ph-drop"></i> Fogyóeszközök
+                    </button>
                     <button
                         class="nav-btn"
                         data-view="view-admin"
@@ -398,6 +401,16 @@
                             <i class="ph ph-floppy-disk"></i> Hozzáadás
                         </button>
                     </form>
+                </section>
+
+                <section id="view-consumables" class="view-section">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+                        <h2><i class="ph ph-drop"></i> Fogyóeszközök</h2>
+                        <button class="btn-primary" onclick="openAddConsumableModal()"><i class="ph ph-plus-circle"></i> Új Hozzáadása</button>
+                    </div>
+                    <div id="consumablesList" class="item-grid">
+                        <p style="text-align: center; color: var(--text-muted); width: 100%; grid-column: 1 / -1; padding: 40px 0;">Töltés...</p>
+                    </div>
                 </section>
 
                 <section id="view-admin" class="view-section">

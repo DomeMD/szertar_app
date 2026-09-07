@@ -61,12 +61,14 @@ document.addEventListener("DOMContentLoaded", () => {
             '.nav-btn[data-view="view-add-item"]',
         );
         const btnAdmin = document.getElementById("navAdminBtn");
+        const btnConsumables = document.getElementById("navConsumablesBtn");
 
         if (role === "user") {
             if (btnBulk) btnBulk.remove();
             if (btnLoans) btnLoans.remove();
             if (btnAdd) btnAdd.remove();
             if (btnAdmin) btnAdmin.remove();
+            if (btnConsumables) btnConsumables.remove();
 
             // Hard erase the HTML from the DOM so it cannot be inspected
             const viewsToErase = [
@@ -74,6 +76,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 "view-manage-loans",
                 "view-add-item",
                 "view-admin",
+                "view-consumables",
             ];
             viewsToErase.forEach((id) => {
                 const el = document.getElementById(id);
@@ -83,6 +86,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (btnBulk) btnBulk.style.display = "inline-flex";
             if (btnLoans) btnLoans.style.display = "inline-flex";
             if (btnAdd) btnAdd.style.display = "inline-flex";
+            if (btnConsumables) btnConsumables.style.display = "inline-flex";
             if (btnAdmin) btnAdmin.remove();
 
             // Hard erase admin HTML
@@ -92,6 +96,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (btnBulk) btnBulk.style.display = "inline-flex";
             if (btnLoans) btnLoans.style.display = "inline-flex";
             if (btnAdd) btnAdd.style.display = "inline-flex";
+            if (btnConsumables) btnConsumables.style.display = "inline-flex";
             if (btnAdmin) btnAdmin.style.display = "inline-flex";
 
             // Load admin data
@@ -286,6 +291,7 @@ document.addEventListener("DOMContentLoaded", () => {
             renderBulkLoanItems();
         }
         if (viewId === "view-manage-loans") renderManageLoans();
+        if (viewId === "view-consumables") loadConsumables();
     }
 
     document.querySelectorAll(".nav-btn").forEach((btn) => {
@@ -441,6 +447,43 @@ document.addEventListener("DOMContentLoaded", () => {
                     await executeSQL("DELETE FROM szertar WHERE id = $1", [
                         currentModalItem.id,
                     ], `Törölte: ${currentModalItem.nev} (${currentModalItem.kod})`);
+                } else if (currentModalAction === "add_consumable") {
+                    const newConsumable = {
+                        name: document.getElementById("consName").value,
+                        quantity: parseFloat(document.getElementById("consQty").value) || 0,
+                        unit: document.getElementById("consUnit").value,
+                        location: document.getElementById("consLocation").value,
+                        description: document.getElementById("consDesc").value,
+                    };
+                    const res = await fetch("/api/consumables", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(newConsumable)
+                    });
+                    if (res.ok) {
+                        loadConsumables();
+                    } else {
+                        throw new Error(await res.text());
+                    }
+                } else if (currentModalAction === "edit_consumable") {
+                    const updatedConsumable = {
+                        ...currentModalItem,
+                        name: document.getElementById("consName").value,
+                        quantity: parseFloat(document.getElementById("consQty").value) || 0,
+                        unit: document.getElementById("consUnit").value,
+                        location: document.getElementById("consLocation").value,
+                        description: document.getElementById("consDesc").value,
+                    };
+                    const res = await fetch(`/api/consumables/${currentModalItem.id}`, {
+                        method: "PUT",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(updatedConsumable)
+                    });
+                    if (res.ok) {
+                        loadConsumables();
+                    } else {
+                        throw new Error(await res.text());
+                    }
                 } else if (currentModalAction === "return_all") {
                     const updatePromises = currentModalItem.map((item) => {
                         const updatedFields = {
@@ -1553,5 +1596,160 @@ document.addEventListener("DOMContentLoaded", () => {
                 btn.innerHTML = `<i class="ph ph-floppy-disk"></i> Mentés`;
             }
         });
+    // --- CONSUMABLES LOGIC ---
+    let consumablesData = [];
+
+    window.loadConsumables = async function() {
+        const list = document.getElementById("consumablesList");
+        if (!list) return;
+        list.innerHTML = `<p style="text-align: center; color: var(--text-muted); width: 100%; grid-column: 1 / -1; padding: 40px 0;"><i class="ph ph-spinner ph-spin"></i> Töltés...</p>`;
+        
+        try {
+            const res = await fetch("/api/consumables");
+            if (!res.ok) {
+                list.innerHTML = `<p style="text-align: center; color: var(--danger-color); width: 100%; grid-column: 1 / -1; padding: 40px 0;">Hiba a letöltés során.</p>`;
+                return;
+            }
+            consumablesData = await res.json();
+            renderConsumables();
+        } catch (e) {
+            list.innerHTML = `<p style="text-align: center; color: var(--danger-color); width: 100%; grid-column: 1 / -1; padding: 40px 0;">Hiba: ${e.message}</p>`;
+        }
+    };
+
+    function renderConsumables() {
+        const list = document.getElementById("consumablesList");
+        if (!list) return;
+
+        if (consumablesData.length === 0) {
+            list.innerHTML = `<p style="text-align: center; color: var(--text-muted); width: 100%; grid-column: 1 / -1; padding: 40px 0;">Nincs megjeleníthető fogyóeszköz.</p>`;
+            return;
+        }
+
+        list.innerHTML = consumablesData.map(c => `
+            <div class="item-card">
+                <div class="item-header">
+                    <h3>${c.name}</h3>
+                    <span class="status szertarban">${c.quantity} ${c.unit}</span>
+                </div>
+                <div class="item-details">
+                    <p><i class="ph ph-map-pin"></i> <strong>Helyszín:</strong> ${c.location || '-'}</p>
+                    <p><i class="ph ph-text-align-left"></i> <strong>Leírás:</strong> ${c.description || '-'}</p>
+                </div>
+                <div style="display: flex; gap: 10px; margin-top: 15px; align-items: center; flex-wrap: wrap;">
+                    <div style="display: flex; gap: 5px; flex: 1;">
+                        <button class="btn-secondary" onclick="updateConsumableQty(${c.id}, -1)" title="Csökkentés"><i class="ph ph-minus"></i></button>
+                        <button class="btn-secondary" onclick="updateConsumableQty(${c.id}, 1)" title="Növelés"><i class="ph ph-plus"></i></button>
+                    </div>
+                    <div style="display: flex; gap: 5px;">
+                        <button class="btn-secondary" onclick="openEditConsumableModal(${c.id})"><i class="ph ph-pencil-simple"></i></button>
+                        <button class="btn-secondary" onclick="deleteConsumable(${c.id})" style="color: var(--danger-color)"><i class="ph ph-trash"></i></button>
+                    </div>
+                </div>
+            </div>
+        `).join('');
     }
+
+    window.updateConsumableQty = async function(id, change) {
+        const c = consumablesData.find(x => x.id === id);
+        if (!c) return;
+        const newQty = parseFloat(c.quantity) + change;
+        
+        try {
+            const res = await fetch(\`/api/consumables/\${id}\`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ ...c, quantity: newQty })
+            });
+            if (res.ok) {
+                c.quantity = newQty;
+                renderConsumables();
+            } else {
+                alert("Hiba a frissítés során.");
+            }
+        } catch (e) {
+            alert("Hiba: " + e.message);
+        }
+    };
+
+    window.openAddConsumableModal = function() {
+        currentModalAction = "add_consumable";
+        modalTitle.innerHTML = `<i class="ph ph-drop"></i> Új Fogyóeszköz`;
+        modalDynamicFields.innerHTML = \`
+            <div class="form-group">
+                <label>Név:</label>
+                <input type="text" id="consName" required />
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <div class="form-group" style="flex: 1;">
+                    <label>Mennyiség:</label>
+                    <input type="number" id="consQty" step="0.01" value="0" required />
+                </div>
+                <div class="form-group" style="flex: 1;">
+                    <label>Mértékegység (pl. db, liter, kg):</label>
+                    <input type="text" id="consUnit" required />
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Helyszín:</label>
+                <input type="text" id="consLocation" />
+            </div>
+            <div class="form-group">
+                <label>Leírás:</label>
+                <textarea id="consDesc" rows="2"></textarea>
+            </div>
+        \`;
+        resetModalButtons("Hozzáadás");
+        appModal.classList.add("show");
+    };
+
+    window.openEditConsumableModal = function(id) {
+        const c = consumablesData.find(x => x.id === id);
+        if (!c) return;
+        currentModalItem = c;
+        currentModalAction = "edit_consumable";
+        modalTitle.innerHTML = `<i class="ph ph-pencil-simple"></i> Szerkesztés: \${c.name}`;
+        modalDynamicFields.innerHTML = \`
+            <div class="form-group">
+                <label>Név:</label>
+                <input type="text" id="consName" value="\${c.name}" required />
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <div class="form-group" style="flex: 1;">
+                    <label>Mennyiség:</label>
+                    <input type="number" id="consQty" step="0.01" value="\${c.quantity}" required />
+                </div>
+                <div class="form-group" style="flex: 1;">
+                    <label>Mértékegység:</label>
+                    <input type="text" id="consUnit" value="\${c.unit}" required />
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Helyszín:</label>
+                <input type="text" id="consLocation" value="\${c.location || ''}" />
+            </div>
+            <div class="form-group">
+                <label>Leírás:</label>
+                <textarea id="consDesc" rows="2">\${c.description || ''}</textarea>
+            </div>
+        \`;
+        resetModalButtons("Mentés");
+        appModal.classList.add("show");
+    };
+
+    window.deleteConsumable = async function(id) {
+        if (!confirm("Biztosan törölni szeretnéd ezt a fogyóeszközt?")) return;
+        try {
+            const res = await fetch(\`/api/consumables/\${id}\`, { method: "DELETE" });
+            if (res.ok) {
+                consumablesData = consumablesData.filter(x => x.id !== id);
+                renderConsumables();
+            } else {
+                alert("Hiba a törlés során.");
+            }
+        } catch (e) {
+            alert("Hiba: " + e.message);
+        }
+    };
 });
+
