@@ -1596,6 +1596,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 btn.innerHTML = `<i class="ph ph-floppy-disk"></i> Mentés`;
             }
         });
+    }
+
     // --- CONSUMABLES LOGIC ---
     let consumablesData = [];
 
@@ -1656,7 +1658,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const newQty = parseFloat(c.quantity) + change;
         
         try {
-            const res = await fetch(\`/api/consumables/\${id}\`, {
+            const res = await fetch(`/api/consumables/${id}`, {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ ...c, quantity: newQty })
@@ -1674,8 +1676,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     window.openAddConsumableModal = function() {
         currentModalAction = "add_consumable";
-        modalTitle.innerHTML = `<i class="ph ph-drop"></i> Új Fogyóeszköz`;
-        modalDynamicFields.innerHTML = \`
+        modalTitle.innerHTML = '<i class="ph ph-drop"></i> Új Fogyóeszköz';
+        modalDynamicFields.innerHTML = `
             <div class="form-group">
                 <label>Név:</label>
                 <input type="text" id="consName" required />
@@ -1698,7 +1700,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 <label>Leírás:</label>
                 <textarea id="consDesc" rows="2"></textarea>
             </div>
-        \`;
+        `;
         resetModalButtons("Hozzáadás");
         appModal.classList.add("show");
     };
@@ -1708,31 +1710,31 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!c) return;
         currentModalItem = c;
         currentModalAction = "edit_consumable";
-        modalTitle.innerHTML = `<i class="ph ph-pencil-simple"></i> Szerkesztés: \${c.name}`;
-        modalDynamicFields.innerHTML = \`
+        modalTitle.innerHTML = `<i class="ph ph-pencil-simple"></i> Szerkesztés: ${c.name}`;
+        modalDynamicFields.innerHTML = `
             <div class="form-group">
                 <label>Név:</label>
-                <input type="text" id="consName" value="\${c.name}" required />
+                <input type="text" id="consName" value="${c.name}" required />
             </div>
             <div style="display: flex; gap: 10px;">
                 <div class="form-group" style="flex: 1;">
                     <label>Mennyiség:</label>
-                    <input type="number" id="consQty" step="0.01" value="\${c.quantity}" required />
+                    <input type="number" id="consQty" step="0.01" value="${c.quantity}" required />
                 </div>
                 <div class="form-group" style="flex: 1;">
                     <label>Mértékegység:</label>
-                    <input type="text" id="consUnit" value="\${c.unit}" required />
+                    <input type="text" id="consUnit" value="${c.unit}" required />
                 </div>
             </div>
             <div class="form-group">
                 <label>Helyszín:</label>
-                <input type="text" id="consLocation" value="\${c.location || ''}" />
+                <input type="text" id="consLocation" value="${c.location || ''}" />
             </div>
             <div class="form-group">
                 <label>Leírás:</label>
-                <textarea id="consDesc" rows="2">\${c.description || ''}</textarea>
+                <textarea id="consDesc" rows="2">${c.description || ''}</textarea>
             </div>
-        \`;
+        `;
         resetModalButtons("Mentés");
         appModal.classList.add("show");
     };
@@ -1740,7 +1742,7 @@ document.addEventListener("DOMContentLoaded", () => {
     window.deleteConsumable = async function(id) {
         if (!confirm("Biztosan törölni szeretnéd ezt a fogyóeszközt?")) return;
         try {
-            const res = await fetch(\`/api/consumables/\${id}\`, { method: "DELETE" });
+            const res = await fetch(`/api/consumables/${id}`, { method: "DELETE" });
             if (res.ok) {
                 consumablesData = consumablesData.filter(x => x.id !== id);
                 renderConsumables();
