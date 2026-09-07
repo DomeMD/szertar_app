@@ -1609,7 +1609,12 @@ document.addEventListener("DOMContentLoaded", () => {
         try {
             const res = await fetch("/api/consumables");
             if (!res.ok) {
-                list.innerHTML = `<p style="text-align: center; color: var(--danger-color); width: 100%; grid-column: 1 / -1; padding: 40px 0;">Hiba a letöltés során.</p>`;
+                let errMsg = "Hiba a letöltés során.";
+                try {
+                    const errorData = await res.json();
+                    if (errorData.details) errMsg += ` Részletek: ${errorData.details}`;
+                } catch(err) {}
+                list.innerHTML = `<p style="text-align: center; color: var(--danger-color); width: 100%; grid-column: 1 / -1; padding: 40px 0;">${errMsg}</p>`;
                 return;
             }
             consumablesData = await res.json();

@@ -1,7 +1,5 @@
-import { neon } from "@neondatabase/serverless";
-
 export default async function handler(req, res) {
-    // CORS headers for offline testing / external access
+    // CORS headers
     res.setHeader("Access-Control-Allow-Credentials", true);
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.setHeader("Access-Control-Allow-Methods", "PUT,DELETE,OPTIONS");
@@ -23,22 +21,26 @@ export default async function handler(req, res) {
     }
     const token = tokenCookie.split("=")[1];
 
+    const neonUrl = process.env.DATABASE_URL;
+    if (!neonUrl) {
+        return res.status(500).json({ error: "DATABASE_URL nincs beállítva." });
+    }
+    const urlObj = new URL(neonUrl);
+    const neonSqlUrl = `https://${urlObj.hostname}/sql`;
+
     try {
+        // Verify token & get user info
         const userResponse = await fetch("https://ecset.cserkesz.hu/o/userinfo/", {
             headers: { "Authorization": `Bearer ${token}` }
         });
-        
         if (!userResponse.ok) {
             return res.status(401).json({ error: "Érvénytelen vagy lejárt token." });
         }
-        
+
         const userData = await userResponse.json();
         const ecsetKod = userData.preferred_username || userData.sub || userData.ecset_kod;
 
-        const neonUrl = process.env.DATABASE_URL;
-        const urlObj = new URL(neonUrl);
-        const neonSqlUrl = `https://${urlObj.hostname}/sql`;
-        
+        // Fetch role from DB
         let role = "user";
         if (ecsetKod === "AA5368-9") {
             role = "admin";
@@ -60,22 +62,31 @@ export default async function handler(req, res) {
             return res.status(403).json({ error: "Csak menedzserek és adminisztrátorok férhetnek hozzá." });
         }
 
-        const sql = neon(process.env.DATABASE_URL);
-
         if (req.method === "PUT") {
             const { name, quantity, unit, location, description } = req.body;
-            
-            const result = await sql`
-                UPDATE consumables 
-                SET name = ${name}, quantity = ${quantity}, unit = ${unit}, location = ${location}, description = ${description}, updated_at = NOW()
-                WHERE id = ${id}
-                RETURNING *;
-            `;
-            return res.status(200).json(result[0]);
+            const response = await fetch(neonSqlUrl, {
+                method: "POST",
+                headers: { "Neon-Connection-String": neonUrl, "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    query: "UPDATE consumables SET name = $1, quantity = $2, unit = $3, location = $4, description = $5, updated_at = NOW() WHERE id = $6 RETURNING *",
+                    params: [name, quantity, unit, location || null, description || null, id]
+                })
+            });
+            const data = await response.json();
+            if (!response.ok) return res.status(500).json({ error: data });
+            return res.status(200).json(data.rows[0]);
         }
 
         if (req.method === "DELETE") {
-            await sql`DELETE FROM consumables WHERE id = ${id}`;
+            const response = await fetch(neonSqlUrl, {
+                method: "POST",
+                headers: { "Neon-Connection-String": neonUrl, "Content-Type": "application/json" },
+                body: JSON.stringify({ query: "DELETE FROM consumables WHERE id = $1", params: [id] })
+            });
+            if (!response.ok) {
+                const err = await response.text();
+                return res.status(400).json({ error: err });
+            }
             return res.status(204).end();
         }
 
@@ -84,6 +95,6 @@ export default async function handler(req, res) {
 
     } catch (error) {
         console.error(error);
-        return res.status(500).json({ error: "Hiba történt a szerveren." });
+        return res.status(500).json({ error: "Hiba történt a szerveren.", details: error.message });
     }
 }
