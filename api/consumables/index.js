@@ -26,6 +26,20 @@ export default async function handler(req, res) {
     const urlObj = new URL(neonUrl);
     const neonSqlUrl = `https://${urlObj.hostname}/sql`;
 
+    // Helper: fire-and-forget activity log insert
+    async function logActivity(ecsetKod, userName, action) {
+        try {
+            await fetch(neonSqlUrl, {
+                method: "POST",
+                headers: { "Neon-Connection-String": neonUrl, "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    query: "INSERT INTO activity_logs (ecset_kod, name, action, timestamp) VALUES ($1, $2, $3, NOW())",
+                    params: [ecsetKod, userName, action]
+                })
+            });
+        } catch (e) { console.error("Failed to log activity:", e); }
+    }
+
     try {
         // Verify token & get user info
         const userResponse = await fetch("https://ecset.cserkesz.hu/o/userinfo/", {
@@ -37,6 +51,7 @@ export default async function handler(req, res) {
 
         const userData = await userResponse.json();
         const ecsetKod = userData.preferred_username || userData.sub || userData.ecset_kod;
+        const userName = userData.name || userData.given_name || ecsetKod;
 
         // Fetch role from DB
         let role = "user";
@@ -83,6 +98,8 @@ export default async function handler(req, res) {
             });
             const data = await response.json();
             if (!response.ok) return res.status(500).json({ error: data });
+
+            await logActivity(ecsetKod, userName, `Fogyóeszköz hozzáadva: ${name} (${quantity || 0} ${unit})`);
             return res.status(201).json(data.rows[0]);
         }
 

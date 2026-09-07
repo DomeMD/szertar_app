@@ -28,6 +28,20 @@ export default async function handler(req, res) {
     const urlObj = new URL(neonUrl);
     const neonSqlUrl = `https://${urlObj.hostname}/sql`;
 
+    // Helper: fire-and-forget activity log insert
+    async function logActivity(ecsetKod, userName, action) {
+        try {
+            await fetch(neonSqlUrl, {
+                method: "POST",
+                headers: { "Neon-Connection-String": neonUrl, "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    query: "INSERT INTO activity_logs (ecset_kod, name, action, timestamp) VALUES ($1, $2, $3, NOW())",
+                    params: [ecsetKod, userName, action]
+                })
+            });
+        } catch (e) { console.error("Failed to log activity:", e); }
+    }
+
     try {
         // Verify token & get user info
         const userResponse = await fetch("https://ecset.cserkesz.hu/o/userinfo/", {
@@ -39,6 +53,7 @@ export default async function handler(req, res) {
 
         const userData = await userResponse.json();
         const ecsetKod = userData.preferred_username || userData.sub || userData.ecset_kod;
+        const userName = userData.name || userData.given_name || ecsetKod;
 
         // Fetch role from DB
         let role = "user";
@@ -63,7 +78,17 @@ export default async function handler(req, res) {
         }
 
         if (req.method === "PUT") {
-            const { name, category, quantity, unit, location, description } = req.body;
+            const { name, category, quantity, unit, location, description, _logAction, _eventLabel } = req.body;
+
+            // Fetch the old record first so we can produce a meaningful log message
+            const oldRes = await fetch(neonSqlUrl, {
+                method: "POST",
+                headers: { "Neon-Connection-String": neonUrl, "Content-Type": "application/json" },
+                body: JSON.stringify({ query: "SELECT name, quantity, unit FROM consumables WHERE id = $1", params: [id] })
+            });
+            const oldData = oldRes.ok ? await oldRes.json() : null;
+            const oldItem = oldData?.rows?.[0];
+
             const response = await fetch(neonSqlUrl, {
                 method: "POST",
                 headers: { "Neon-Connection-String": neonUrl, "Content-Type": "application/json" },
@@ -74,10 +99,35 @@ export default async function handler(req, res) {
             });
             const data = await response.json();
             if (!response.ok) return res.status(500).json({ error: data });
+
+            // Build a descriptive log message
+            const eventSuffix = _eventLabel || "";
+            let logMsg;
+            if (_logAction === "qty_change" && oldItem) {
+                const diff = parseFloat(quantity) - parseFloat(oldItem.quantity);
+                const sign = diff >= 0 ? "+" : "";
+                logMsg = `Fogyóeszköz mennyiség módosítva${eventSuffix}: ${name} (${oldItem.quantity} → ${quantity} ${unit}, ${sign}${diff})`;
+            } else {
+                logMsg = `Fogyóeszköz szerkesztve: ${name} (${quantity} ${unit})`;
+                if (oldItem && oldItem.name !== name) {
+                    logMsg = `Fogyóeszköz átnevezve: ${oldItem.name} → ${name} (${quantity} ${unit})`;
+                }
+            }
+            await logActivity(ecsetKod, userName, logMsg);
+
             return res.status(200).json(data.rows[0]);
         }
 
         if (req.method === "DELETE") {
+            // Fetch name before deleting for the log
+            const oldRes = await fetch(neonSqlUrl, {
+                method: "POST",
+                headers: { "Neon-Connection-String": neonUrl, "Content-Type": "application/json" },
+                body: JSON.stringify({ query: "SELECT name, quantity, unit FROM consumables WHERE id = $1", params: [id] })
+            });
+            const oldData = oldRes.ok ? await oldRes.json() : null;
+            const oldItem = oldData?.rows?.[0];
+
             const response = await fetch(neonSqlUrl, {
                 method: "POST",
                 headers: { "Neon-Connection-String": neonUrl, "Content-Type": "application/json" },
@@ -87,6 +137,10 @@ export default async function handler(req, res) {
                 const err = await response.text();
                 return res.status(400).json({ error: err });
             }
+
+            const itemDesc = oldItem ? `${oldItem.name} (${oldItem.quantity} ${oldItem.unit})` : `ID: ${id}`;
+            await logActivity(ecsetKod, userName, `Fogyóeszköz törölve: ${itemDesc}`);
+
             return res.status(204).end();
         }
 

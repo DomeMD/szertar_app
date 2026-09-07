@@ -1874,7 +1874,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const res = await fetch(`/api/consumables/${id}`, {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ ...c, quantity: newQty })
+                body: JSON.stringify({ ...c, quantity: newQty, _logAction: "qty_change" })
             });
             if (res.ok) {
                 c.quantity = newQty;
@@ -2013,6 +2013,166 @@ document.addEventListener("DOMContentLoaded", () => {
             updateConsToggleBtn();
         });
     }
+
+    // --- BULK ISSUE LOGIC ---
+    window.openBulkIssue = function() {
+        const panel = document.getElementById("bulkIssuePanel");
+        if (!panel) return;
+        panel.style.display = "block";
+        renderBulkIssueList();
+        document.getElementById("bulkIssueSearch")?.focus();
+        panel.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+
+    window.closeBulkIssue = function() {
+        const panel = document.getElementById("bulkIssuePanel");
+        if (panel) panel.style.display = "none";
+    };
+
+    function renderBulkIssueList(filter = "") {
+        const container = document.getElementById("bulkIssueList");
+        if (!container) return;
+
+        const sorted = [...consumablesData].sort((a, b) => a.name.localeCompare(b.name, "hu"));
+        const filtered = filter
+            ? sorted.filter(c => c.name.toLowerCase().includes(filter.toLowerCase()) ||
+                                  (c.category && c.category.toLowerCase().includes(filter.toLowerCase())))
+            : sorted;
+
+        if (filtered.length === 0) {
+            container.innerHTML = `<p style="text-align:center; color:var(--text-muted); padding: 20px 0;">Nincs találat.</p>`;
+            return;
+        }
+
+        container.innerHTML = filtered.map(c => {
+            const catLabel = c.category ? getCategoryLabel(c.category) : "";
+            const qty = parseFloat(c.quantity) % 1 === 0 ? parseInt(c.quantity) : parseFloat(c.quantity);
+            return `
+                <div class="bulk-issue-row" data-id="${c.id}" style="display:flex; align-items:center; gap:10px; padding: 8px 12px; border-radius:10px; background: var(--nav-bg); transition: background 0.15s;">
+                    <div style="flex:1; min-width:0;">
+                        <div style="font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${c.name}</div>
+                        <div style="font-size:0.8em; color:var(--text-muted);">${catLabel}${catLabel && c.location ? " · " : ""}${c.location || ""}</div>
+                    </div>
+                    <span class="status szertarban" style="white-space:nowrap; font-size:0.95em;" id="bulk-stock-${c.id}">${qty} ${c.unit}</span>
+                    <div style="display:flex; align-items:center; gap:6px; width:150px; flex-shrink:0;">
+                        <label style="font-size:0.8em; color:var(--text-muted); white-space:nowrap;">Kiadás:</label>
+                        <input
+                            type="number"
+                            id="bulk-input-${c.id}"
+                            min="0"
+                            max="${qty}"
+                            step="0.01"
+                            value=""
+                            placeholder="0"
+                            style="width:70px; padding:5px 8px; border-radius:8px; border:1px solid var(--container-border); background:var(--input-bg); color:var(--text-main); font-size:0.95em; text-align:right;"
+                            oninput="updateBulkIssueCount()"
+                        />
+                        <span style="font-size:0.85em; color:var(--text-muted);">${c.unit}</span>
+                    </div>
+                </div>
+            `;
+        }).join("");
+
+        updateBulkIssueCount();
+    }
+
+    window.filterBulkIssueList = function() {
+        const term = document.getElementById("bulkIssueSearch")?.value || "";
+        renderBulkIssueList(term);
+    };
+
+    window.clearBulkIssueInputs = function() {
+        document.querySelectorAll("[id^='bulk-input-']").forEach(inp => inp.value = "");
+        updateBulkIssueCount();
+    };
+
+    window.updateBulkIssueCount = function() {
+        const inputs = document.querySelectorAll("[id^='bulk-input-']");
+        let count = 0;
+        inputs.forEach(inp => { if (parseFloat(inp.value) > 0) count++; });
+        const span = document.getElementById("bulkIssueSelectedCount");
+        if (span) span.textContent = count > 0 ? `${count} tétel érintett` : "";
+    };
+
+    window.submitBulkIssue = async function() {
+        const inputs = document.querySelectorAll("[id^='bulk-input-']");
+        const eventName = document.getElementById("bulkIssueEvent")?.value.trim();
+        const toUpdate = [];
+
+        inputs.forEach(inp => {
+            const amount = parseFloat(inp.value);
+            if (!amount || amount <= 0) return;
+            const id = parseInt(inp.id.replace("bulk-input-", ""));
+            const c = consumablesData.find(x => x.id === id);
+            if (!c) return;
+            const newQty = Math.max(0, parseFloat(c.quantity) - amount);
+            toUpdate.push({ item: c, amount, newQty });
+        });
+
+        if (toUpdate.length === 0) {
+            alert("Nem adtál meg kiadandó mennyiséget egy tételnél sem.");
+            return;
+        }
+
+        const btn = document.getElementById("bulkIssueSubmitBtn");
+        btn.disabled = true;
+        btn.innerHTML = `<i class="ph ph-spinner ph-spin"></i> Folyamatban...`;
+
+        const eventLabel = eventName ? ` [${eventName}]` : "";
+        const failures = [];
+
+        for (const { item, amount, newQty } of toUpdate) {
+            try {
+                const res = await fetch(`/api/consumables/${item.id}`, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        ...item,
+                        quantity: newQty,
+                        _logAction: "qty_change",
+                        _eventLabel: eventLabel
+                    })
+                });
+                if (res.ok) {
+                    item.quantity = newQty;
+                    // Update stock badge in both the bulk panel and the main list in-place
+                    const displayQty = newQty % 1 === 0 ? parseInt(newQty) : newQty;
+                    const panelBadge = document.getElementById(`bulk-stock-${item.id}`);
+                    if (panelBadge) panelBadge.textContent = `${displayQty} ${item.unit}`;
+                    document.querySelectorAll(`#consumablesList button[onclick*="updateConsumableQty(${item.id},"], #consumablesList button[onclick*="updateConsumableQty(${item.id}, "]`).forEach(btn => {
+                        const card = btn.closest(".item-card");
+                        if (card) {
+                            const badge = card.querySelector(".status.szertarban");
+                            if (badge) badge.textContent = `${displayQty} ${item.unit}`;
+                        }
+                    });
+                    // Clear the input
+                    const inp = document.getElementById(`bulk-input-${item.id}`);
+                    if (inp) inp.value = "";
+                } else {
+                    failures.push(item.name);
+                }
+            } catch(e) {
+                failures.push(item.name);
+            }
+        }
+
+        btn.disabled = false;
+        btn.innerHTML = `<i class="ph ph-check-circle"></i> Kiadás jóváhagyása`;
+        updateBulkIssueCount();
+
+        if (failures.length > 0) {
+            alert(`A következő tételeknél hiba történt:\n${failures.join(", ")}`);
+        } else {
+            const summary = toUpdate.map(({ item, amount }) => `${item.name}: -${amount} ${item.unit}`).join("\n");
+            openAlertModal(
+                "Kiadás rögzítve",
+                `${toUpdate.length} tétel sikeresen frissítve${eventLabel}:\n<br><br><small style="line-height:1.8;">${summary.replace(/\n/g, "<br>")}</small>`,
+                "var(--success-color, var(--primary-color))"
+            );
+        }
+    };
 });
+
 
 
