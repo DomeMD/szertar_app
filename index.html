@@ -404,9 +404,32 @@
                 </section>
 
                 <section id="view-consumables" class="view-section">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
                         <h2><i class="ph ph-drop"></i> Fogyóeszközök</h2>
                         <button class="btn-primary" onclick="openAddConsumableModal()"><i class="ph ph-plus-circle"></i> Új Hozzáadása</button>
+                    </div>
+                    <div class="list-controls" style="margin-bottom: 15px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                        <div id="consLocationTabs" class="tabs-container" style="flex: 1; min-width: 200px;"></div>
+                        <select id="consCategoryFilter" class="status-filter">
+                            <option value="all">Minden kategória</option>
+                            <option value="elelmiszer">Élelmiszer</option>
+                            <option value="fuszer">Fűszer</option>
+                            <option value="kemikalia">Vegyszer</option>
+                            <option value="higiena">Higiéniai</option>
+                            <option value="gyogyszer">Gyógyszer</option>
+                        </select>
+                        <select id="consSortSelect" class="status-filter">
+                            <option value="name_asc">Név (A-Z)</option>
+                            <option value="name_desc">Név (Z-A)</option>
+                            <option value="qty_asc">Mennyiség (növekvő)</option>
+                            <option value="qty_desc">Mennyiség (csökkenő)</option>
+                        </select>
+                        <button id="consGroupByBtn" class="btn-secondary" style="padding: 8px 14px; font-size: 0.9em; display: flex; align-items: center; gap: 6px; white-space: nowrap; background: var(--card-bg);">
+                            <i class="ph ph-rows"></i> <span id="consGroupByText">Kategória szerint</span>
+                        </button>
+                        <button id="consToggleAllBtn" class="btn-secondary" style="padding: 8px 14px; font-size: 0.9em; display: flex; align-items: center; gap: 6px; white-space: nowrap; background: var(--card-bg);">
+                            <i class="ph ph-arrows-out-line-vertical"></i> <span id="consToggleAllText">Összes kinyitása</span>
+                        </button>
                     </div>
                     <div id="consumablesList" class="item-grid">
                         <p style="text-align: center; color: var(--text-muted); width: 100%; grid-column: 1 / -1; padding: 40px 0;">Töltés...</p>
