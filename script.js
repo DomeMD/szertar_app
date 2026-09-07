@@ -1607,11 +1607,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const CONS_UNITS = ["db", "kg", "g", "liter", "dl", "ml", "zacskó", "tasak", "csomag", "üveg", "doboz", "tábla", "tekercs"];
     const CONS_CATEGORIES = [
-        { value: "elelmiszer", label: "🍞 Élelmiszer" },
-        { value: "fuszer",     label: "🌶️ Fűszer" },
-        { value: "kemikalia",  label: "🧪 Vegyszer" },
-        { value: "higiena",    label: "🧴 Higiéniai" },
-        { value: "gyogyszer",  label: "💊 Gyógyszer" },
+        { value: "elelmiszer", label: "Élelmiszer" },
+        { value: "fuszer",     label: "Fűszer" },
+        { value: "kemikalia",  label: "Vegyszer" },
+        { value: "higiena",    label: "Higiéniai" },
+        { value: "gyogyszer",  label: "Gyógyszer" },
     ];
     const CONS_LOCATIONS = ["1. arkad", "2. arkad", "3. arkad", "folyoso"];
 
@@ -1878,7 +1878,16 @@ document.addEventListener("DOMContentLoaded", () => {
             });
             if (res.ok) {
                 c.quantity = newQty;
-                renderConsumables();
+                // Update the quantity badge in-place so the group stays expanded
+                const displayQty = newQty % 1 === 0 ? parseInt(newQty) : newQty;
+                // Find the buttons that triggered this and locate the nearest status badge
+                document.querySelectorAll(`#consumablesList button[onclick*="updateConsumableQty(${id},"], #consumablesList button[onclick*="updateConsumableQty(${id}, "]`).forEach(btn => {
+                    const card = btn.closest(".item-card");
+                    if (card) {
+                        const badge = card.querySelector(".status.szertarban");
+                        if (badge) badge.textContent = `${displayQty} ${c.unit}`;
+                    }
+                });
             } else {
                 alert("Hiba a frissítés során.");
             }
