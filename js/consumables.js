@@ -131,7 +131,7 @@ function updateConsToggleBtn() {
     if (icon) icon.className = shouldOpen ? "ph ph-arrows-out-line-vertical" : "ph ph-arrows-in-line-vertical";
 }
 
-window.loadConsumables = async function() {
+async function loadConsumables() {
     const list = document.getElementById("consumablesList");
     if (!list) return;
     list.innerHTML = `<p style="text-align: center; color: var(--text-muted); width: 100%; grid-column: 1 / -1; padding: 40px 0;"><i class="ph ph-spinner ph-spin"></i> Töltés...</p>`;
@@ -266,7 +266,7 @@ function buildConsumableCard(c) {
     `;
 }
 
-window.updateConsumableQty = async function(id, change) {
+async function updateConsumableQty(id, change) {
     const c = consumablesData.find(x => x.id === id);
     if (!c) return;
     const newQty = Math.max(0, parseFloat(c.quantity) + change);
@@ -330,7 +330,7 @@ function buildConsumableModalFields(c) {
     `;
 }
 
-window.openAddConsumableModal = function() {
+function openAddConsumableModal() {
     currentModalAction = "add_consumable";
     modalTitle.innerHTML = '<i class="ph ph-drop"></i> Új Fogyóeszköz';
     modalDynamicFields.innerHTML = buildConsumableModalFields(null);
@@ -341,7 +341,7 @@ window.openAddConsumableModal = function() {
     setTimeout(() => document.getElementById("consName")?.focus(), 100);
 };
 
-window.openEditConsumableModal = function(id) {
+function openEditConsumableModal(id) {
     const c = consumablesData.find(x => x.id === id);
     if (!c) return;
     currentModalItem = c;
@@ -355,7 +355,7 @@ window.openEditConsumableModal = function(id) {
     setTimeout(() => document.getElementById("consName")?.focus(), 100);
 };
 
-window.deleteConsumable = async function(id) {
+async function deleteConsumable(id) {
     if (!confirm("Biztosan törölni szeretnéd ezt a fogyóeszközt?")) return;
     try {
         const res = await fetch(`/api/consumables/${id}`, { method: "DELETE" });
@@ -416,7 +416,7 @@ if (consToggleAllBtn) {
 
 
 // --- BULK ISSUE LOGIC ---
-window.openBulkIssue = function() {
+function openBulkIssue() {
     const panel = document.getElementById("bulkIssuePanel");
     if (!panel) return;
     panel.style.display = "block";
@@ -425,7 +425,7 @@ window.openBulkIssue = function() {
     panel.scrollIntoView({ behavior: "smooth", block: "start" });
 };
 
-window.closeBulkIssue = function() {
+function closeBulkIssue() {
     const panel = document.getElementById("bulkIssuePanel");
     if (panel) panel.style.display = "none";
 };
@@ -477,17 +477,17 @@ function renderBulkIssueList(filter = "") {
     updateBulkIssueCount();
 }
 
-window.filterBulkIssueList = function() {
+function filterBulkIssueList() {
     const term = document.getElementById("bulkIssueSearch")?.value || "";
     renderBulkIssueList(term);
 };
 
-window.clearBulkIssueInputs = function() {
+function clearBulkIssueInputs() {
     document.querySelectorAll("[id^='bulk-input-']").forEach(inp => inp.value = "");
     updateBulkIssueCount();
 };
 
-window.updateBulkIssueCount = function() {
+function updateBulkIssueCount() {
     const inputs = document.querySelectorAll("[id^='bulk-input-']");
     let count = 0;
     inputs.forEach(inp => { if (parseFloat(inp.value) > 0) count++; });
@@ -495,7 +495,7 @@ window.updateBulkIssueCount = function() {
     if (span) span.textContent = count > 0 ? `${count} tétel érintett` : "";
 };
 
-window.submitBulkIssue = async function() {
+async function submitBulkIssue() {
     const inputs = document.querySelectorAll("[id^='bulk-input-']");
     const eventName = document.getElementById("bulkIssueEvent")?.value.trim();
     const toUpdate = [];

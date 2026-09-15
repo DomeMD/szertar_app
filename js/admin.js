@@ -4,7 +4,7 @@ import { openConfirmModal, openAlertModal } from "./ui.js";
 // --- ADMIN LOGIC ---
 window.allAdminData = [];
 
-window.loadAdminData = async function() {
+async function loadAdminData() {
     if (window.userRole !== "admin") return;
     const tbody = document.getElementById("adminRolesListBody");
     if (!tbody) return;
@@ -33,7 +33,7 @@ window.loadAdminData = async function() {
     }
 }
 
-window.loadActivityLogs = async function() {
+async function loadActivityLogs() {
     if (window.userRole !== "admin" && window.userRole !== "manager") return;
     const tbody = document.getElementById("adminLogsListBody");
     if (!tbody) return;
@@ -118,7 +118,7 @@ if(searchInputElem) {
 }
 
 
-window.deleteRole = async function (ecset_kod) {
+async function deleteRole(ecset_kod) {
     if (!confirm(`Biztos törlöd a jogosultságot: ${ecset_kod}?`)) return;
     try {
         const res = await fetch("/api/roles", {
