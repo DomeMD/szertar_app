@@ -546,7 +546,6 @@ window.submitBulkIssue = async function() {
                         const badge = card.querySelector(".status.szertarban");
                         if (badge) badge.textContent = `${displayQty} ${item.unit}`;
                     }
-                    }
                 });
                 // Clear the input
                 const inp = document.getElementById(`bulk-input-${item.id}`);
