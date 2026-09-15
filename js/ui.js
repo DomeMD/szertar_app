@@ -1,0 +1,391 @@
+import { executeSQL, sendEmailNotification, dbUpdateItem } from "./api.js";
+import { renderItems, renderManageLoans } from "./inventory.js";
+import { loadConsumables } from "./consumables.js";
+
+// --- HELPERS ---
+function formatLocation(loc) {
+    if (!loc) return "";
+    const map = {
+        folyoso: "Folyosó",
+        "1. arkad": "1. árkád",
+        "2. arkad": "2. árkád",
+        "3. arkad": "3. árkád",
+    };
+    return map[loc] || loc;
+}
+
+function cleanCheckoutNotes(desc) {
+    if (!desc || desc === "NULL") return "";
+    return desc.replace(/\[Kiadás:.*?\]/g, "").trim();
+}
+
+
+// --- MODAL LOGIC ---
+const appModal = document.getElementById("appModal");
+const modalTitle = document.getElementById("modalTitle");
+const modalDynamicFields = document.getElementById("modalDynamicFields");
+const modalForm = document.getElementById("modalForm");
+const modalCancelBtn = document.getElementById("modalCancelBtn");
+
+let currentModalAction = null;
+let currentModalItem = null;
+
+function closeModal() {
+    if (appModal) appModal.classList.remove("show");
+}
+
+function resetModalButtons(submitText = "Mentés") {
+    const cancelBtn = document.getElementById("modalCancelBtn");
+    const submitBtn = document.getElementById("modalSubmitBtn");
+    if (cancelBtn) cancelBtn.style.display = "block";
+    if (submitBtn) {
+        submitBtn.style.display = "block";
+        submitBtn.innerHTML = submitText;
+    }
+}
+
+if (modalCancelBtn) modalCancelBtn.addEventListener("click", closeModal);
+
+if (modalForm) {
+    modalForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const submitBtn = modalForm.querySelector('button[type="submit"]');
+        const originalText = submitBtn.innerHTML;
+        submitBtn.innerHTML =
+            '<i class="ph ph-spinner ph-spin"></i> Folyamatban...';
+        submitBtn.disabled = true;
+
+        try {
+            if (currentModalAction === "checkout") {
+                const borrower =
+                    document.getElementById("modalBorrower").value;
+                const dateVal =
+                    document.getElementById("modalBorrowDate").value;
+                const endDateVal =
+                    document.getElementById("modalBorrowEndDate").value;
+                const issuerName = window.loggedInUser?.name || window.loggedInUser?.preferred_username || "Ismeretlen";
+
+                const updatedFields = {
+                    name: currentModalItem.nev,
+                    code: currentModalItem.kod,
+                    serial: currentModalItem.sorszam,
+                    description: currentModalItem.leiras,
+                    location: currentModalItem.helyszin,
+                    category: currentModalItem.kategoria,
+                    status: "elvitt",
+                    borrowedBy: borrower,
+                    borrowedDate: dateVal,
+                    borrowedEndDate: endDateVal,
+                    issuerName: issuerName,
+                };
+                await dbUpdateItem(currentModalItem.id, updatedFields);
+
+                // Send Email for single checkout
+                const formattedItemForEmail = `${currentModalItem.nev} 1 db, (${currentModalItem.kod || "-"})`;
+                await sendEmailNotification(
+                    [formattedItemForEmail],
+                    borrower,
+                    currentModalItem.leiras,
+                    `${new Date(dateVal).toLocaleDateString()} - ${new Date(endDateVal).toLocaleDateString()}`,
+                );
+            } else if (currentModalAction === "edit") {
+                const updatedFields = {
+                    name: document.getElementById("modalName").value,
+                    code: document.getElementById("modalCode").value,
+                    serial: currentModalItem.sorszam,
+                    description: document.getElementById("modalDesc").value,
+                    location: document.getElementById("modalLocation")
+                        ? document.getElementById("modalLocation").value
+                        : currentModalItem.helyszin,
+                    category: currentModalItem.kategoria,
+                    status: currentModalItem.allapot,
+                    borrowedBy: currentModalItem.elvitte,
+                    borrowedDate: currentModalItem.datum,
+                    borrowedEndDate: currentModalItem.datum_ig,
+                    issuerName: currentModalItem.kiadta,
+                };
+                await dbUpdateItem(currentModalItem.id, updatedFields);
+            } else if (currentModalAction === "edit_group") {
+                const newName =
+                    document.getElementById("modalGroupName").value;
+                const newDesc =
+                    document.getElementById("modalGroupDesc").value;
+                const newLoc = document.getElementById("modalGroupLocation")
+                    ? document.getElementById("modalGroupLocation").value
+                    : currentModalItem[0].helyszin;
+
+                const updatePromises = currentModalItem.map((item) => {
+                    const updatedFields = {
+                        name: newName,
+                        code: item.kod,
+                        serial: item.sorszam,
+                        description:
+                            newDesc.trim() === "" ? item.leiras : newDesc,
+                        location: newLoc,
+                        category: item.kategoria,
+                        status: item.allapot,
+                        borrowedBy: item.elvitte,
+                        borrowedDate: item.datum,
+                        borrowedEndDate: item.datum_ig,
+                        issuerName: item.kiadta,
+                    };
+                    return dbUpdateItem(item.id, updatedFields);
+                });
+                await Promise.all(updatePromises);
+            } else if (currentModalAction === "return") {
+                const updatedFields = {
+                    name: currentModalItem.nev,
+                    code: currentModalItem.kod,
+                    serial: currentModalItem.sorszam,
+                    description: cleanCheckoutNotes(
+                        currentModalItem.leiras,
+                    ),
+                    location: currentModalItem.helyszin,
+                    category: currentModalItem.kategoria,
+                    status: "szertarban",
+                    oldStatus: "elvitt",
+                    borrowedBy: null,
+                    borrowedDate: null,
+                    borrowedEndDate: null,
+                };
+                await dbUpdateItem(currentModalItem.id, updatedFields);
+            } else if (currentModalAction === "delete") {
+                await executeSQL("DELETE FROM szertar WHERE id = $1", [
+                    currentModalItem.id,
+                ], `Törölte: ${currentModalItem.nev} (${currentModalItem.kod})`);
+            } else if (currentModalAction === "add_consumable") {
+                const newConsumable = {
+                    name: document.getElementById("consName").value,
+                    category: document.getElementById("consCategory")?.value || null,
+                    quantity: parseFloat(document.getElementById("consQty").value) || 0,
+                    unit: document.getElementById("consUnit").value,
+                    location: document.getElementById("consLocation").value,
+                    description: document.getElementById("consDesc").value,
+                };
+                const res = await fetch("/api/consumables", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(newConsumable)
+                });
+                if (res.ok) {
+                    loadConsumables();
+                } else {
+                    throw new Error(await res.text());
+                }
+            } else if (currentModalAction === "edit_consumable") {
+                const updatedConsumable = {
+                    ...currentModalItem,
+                    name: document.getElementById("consName").value,
+                    category: document.getElementById("consCategory")?.value || null,
+                    quantity: parseFloat(document.getElementById("consQty").value) || 0,
+                    unit: document.getElementById("consUnit").value,
+                    location: document.getElementById("consLocation").value,
+                    description: document.getElementById("consDesc").value,
+                };
+                const res = await fetch(`/api/consumables/${currentModalItem.id}`, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(updatedConsumable)
+                });
+                if (res.ok) {
+                    loadConsumables();
+                } else {
+                    throw new Error(await res.text());
+                }
+            } else if (currentModalAction === "return_all") {
+                const updatePromises = currentModalItem.map((item) => {
+                    const updatedFields = {
+                        name: item.nev,
+                        code: item.kod,
+                        serial: item.sorszam,
+                        description: cleanCheckoutNotes(item.leiras),
+                        location: item.helyszin,
+                        category: item.kategoria,
+                        status: "szertarban",
+                        oldStatus: "elvitt",
+                        borrowedBy: null,
+                        borrowedDate: null,
+                        borrowedEndDate: null,
+                    };
+                    return dbUpdateItem(item.id, updatedFields);
+                });
+                await Promise.all(updatePromises);
+            } else if (currentModalAction === "alert") {
+                closeModal();
+                return;
+            }
+
+            closeModal();
+            if (
+                document
+                    .getElementById("view-manage-loans")
+                    .classList.contains("active")
+            ) {
+                renderManageLoans();
+            } else {
+                renderItems();
+            }
+        } catch (err) {
+            console.error("Modal action error:", err);
+            alert("Hiba történt a művelet során.");
+        } finally {
+            submitBtn.innerHTML = originalText;
+            submitBtn.disabled = false;
+        }
+    });
+}
+
+function openCheckoutModal(item) {
+    resetModalButtons();
+    currentModalAction = "checkout";
+    currentModalItem = item;
+    modalTitle.innerHTML = `<i class="ph ph-export" style="color: var(--primary-color);"></i> Kiadás: ${item.nev}`;
+    modalDynamicFields.innerHTML = `
+        <div class="form-group">
+            <label for="modalBorrower">Kinek adod ki?</label>
+            <input type="text" id="modalBorrower" required placeholder="Név..." />
+        </div>
+        <div class="form-group">
+            <label for="modalBorrowDate">Kiadás Dátuma (Kezdete - Kötelező):</label>
+            <input type="date" id="modalBorrowDate" required value="${new Date().toISOString().split("T")[0]}" />
+        </div>
+        <div class="form-group">
+            <label for="modalBorrowEndDate">Kiadás Dátuma (Vége - Kötelező):</label>
+            <input type="date" id="modalBorrowEndDate" required />
+        </div>
+    `;
+    appModal.classList.add("show");
+    setTimeout(() => document.getElementById("modalBorrower").focus(), 100);
+}
+
+function openEditModal(item) {
+    resetModalButtons();
+    currentModalAction = "edit";
+    currentModalItem = item;
+    modalTitle.innerHTML = `<i class="ph ph-pencil-simple" style="color: var(--warning-color);"></i> Szerkesztés`;
+    modalDynamicFields.innerHTML = `
+        <div class="form-group">
+            <label for="modalName">Név (Kötelező):</label>
+            <input type="text" id="modalName" required value="${item.nev || ""}" />
+        </div>
+        <div class="form-group">
+            <label for="modalCode">Kód:</label>
+            <input type="text" id="modalCode" value="${item.kod || ""}" />
+        </div>
+        <div class="form-group">
+            <label for="modalDesc">Leírás:</label>
+            <textarea id="modalDesc" rows="3">${item.leiras && item.leiras !== "NULL" ? item.leiras : ""}</textarea>
+        </div>
+        <div class="form-group">
+            <label>Helyszín:</label>
+            <div class="location-grid" id="editLocationGrid">
+                <div class="loc-card ${item.helyszin === "1. arkad" ? "selected" : ""}" data-val="1. arkad">1. árkád</div>
+                <div class="loc-card ${item.helyszin === "2. arkad" ? "selected" : ""}" data-val="2. arkad">2. árkád</div>
+                <div class="loc-card ${item.helyszin === "3. arkad" ? "selected" : ""}" data-val="3. arkad">3. árkád</div>
+                <div class="loc-card ${item.helyszin === "folyoso" ? "selected" : ""}" data-val="folyoso">Folyosó</div>
+                <div class="loc-card ${!["1. arkad", "2. arkad", "3. arkad", "folyoso"].includes(item.helyszin) ? "selected" : ""}" data-val="custom">Egyéb...</div>
+            </div>
+            <input type="text" id="modalLocation" value="${item.helyszin || ""}" style="${!["1. arkad", "2. arkad", "3. arkad", "folyoso"].includes(item.helyszin) ? "display: block;" : "display: none;"}" />
+        </div>
+    `;
+    appModal.classList.add("show");
+    setupLocationCards("editLocationGrid", "modalLocation");
+    setTimeout(() => document.getElementById("modalName").focus(), 100);
+}
+
+function openGroupEditModal(nev, group) {
+    resetModalButtons();
+    currentModalAction = "edit_group";
+    currentModalItem = group;
+
+    const firstItem = group[0];
+
+    modalTitle.innerHTML = `<i class="ph ph-pencil-simple" style="color: var(--warning-color);"></i> Csoport Szerkesztése (${group.length} db)`;
+    modalDynamicFields.innerHTML = `
+        <div class="form-group">
+            <label for="modalGroupName">Név:</label>
+            <input type="text" id="modalGroupName" required value="${nev}" />
+        </div>
+        <div class="form-group">
+            <label for="modalGroupDesc">Leírás (üresen hagyva nem módosítja az eddigieket):</label>
+            <textarea id="modalGroupDesc" rows="3" placeholder="Ha ide írsz, minden elem leírását felülírja..."></textarea>
+        </div>
+        <div class="form-group">
+            <label>Helyszín (minden elemre felülíródik):</label>
+            <div class="location-grid" id="groupEditLocationGrid">
+                <div class="loc-card ${firstItem.helyszin === "1. arkad" ? "selected" : ""}" data-val="1. arkad">1. árkád</div>
+                <div class="loc-card ${firstItem.helyszin === "2. arkad" ? "selected" : ""}" data-val="2. arkad">2. árkád</div>
+                <div class="loc-card ${firstItem.helyszin === "3. arkad" ? "selected" : ""}" data-val="3. arkad">3. árkád</div>
+                <div class="loc-card ${firstItem.helyszin === "folyoso" ? "selected" : ""}" data-val="folyoso">Folyosó</div>
+                <div class="loc-card ${!["1. arkad", "2. arkad", "3. arkad", "folyoso"].includes(firstItem.helyszin) ? "selected" : ""}" data-val="custom">Egyéb...</div>
+            </div>
+            <input type="text" id="modalGroupLocation" value="${firstItem.helyszin || ""}" style="${!["1. arkad", "2. arkad", "3. arkad", "folyoso"].includes(firstItem.helyszin) ? "display: block;" : "display: none;"}" />
+        </div>
+    `;
+    appModal.classList.add("show");
+    setupLocationCards("groupEditLocationGrid", "modalGroupLocation");
+    setTimeout(
+        () => document.getElementById("modalGroupName").focus(),
+        100,
+    );
+}
+
+function openConfirmModal(
+    title,
+    text,
+    actionType,
+    item,
+    iconColor,
+    submitText = "Mentés",
+) {
+    resetModalButtons(submitText);
+    currentModalAction = actionType;
+    currentModalItem = item;
+    modalTitle.innerHTML = `<i class="ph ph-warning-circle" style="color: ${iconColor};"></i> ${title}`;
+    modalDynamicFields.innerHTML = `
+        <p style="margin-bottom: 20px; font-size: 1.1em; color: var(--text-main);">${text}</p>
+    `;
+    appModal.classList.add("show");
+}
+
+function openAlertModal(title, text, iconColor = "var(--primary-color)") {
+    resetModalButtons("Rendben");
+    currentModalAction = "alert";
+    currentModalItem = null;
+    modalTitle.innerHTML = `<i class="ph ph-info" style="color: ${iconColor};"></i> ${title}`;
+    modalDynamicFields.innerHTML = `
+        <p style="margin-bottom: 20px; font-size: 1.1em; color: var(--text-main);">${text}</p>
+    `;
+    document.getElementById("modalCancelBtn").style.display = "none";
+    appModal.classList.add("show");
+}
+
+
+// --- UI HELPERS ---
+function setupLocationCards(containerId, inputId) {
+    const container = document.getElementById(containerId);
+    const customInput = document.getElementById(inputId);
+    if (!container || !customInput) return;
+
+    const cards = container.querySelectorAll(".loc-card");
+    cards.forEach((card) => {
+        card.addEventListener("click", () => {
+            cards.forEach((c) => c.classList.remove("selected"));
+            card.classList.add("selected");
+            if (card.dataset.val === "custom") {
+                customInput.style.display = "block";
+                customInput.value = "";
+                customInput.focus();
+            } else {
+                customInput.style.display = "none";
+                customInput.value = card.dataset.val;
+            }
+        });
+    });
+}
+
+setupLocationCards("addLocationGrid", "itemLocation");
+setupLocationCards("addCategoryGrid", "itemCategory");
+
+
+export { formatLocation, cleanCheckoutNotes, closeModal, resetModalButtons, openCheckoutModal, openEditModal, openGroupEditModal, openConfirmModal, openAlertModal, setupLocationCards };
