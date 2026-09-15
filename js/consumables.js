@@ -1,4 +1,4 @@
-import { openAlertModal, openConfirmModal } from "./ui.js";
+import { openAlertModal, openConfirmModal, appModal, modalTitle, modalDynamicFields, setModalState, resetModalButtons } from "./ui.js";
 
 // --- CONSUMABLES LOGIC ---
 let consumablesData = [];
@@ -331,7 +331,7 @@ function buildConsumableModalFields(c) {
 }
 
 function openAddConsumableModal() {
-    currentModalAction = "add_consumable";
+    setModalState("add_consumable", null);
     modalTitle.innerHTML = '<i class="ph ph-drop"></i> Új Fogyóeszköz';
     modalDynamicFields.innerHTML = buildConsumableModalFields(null);
     resetModalButtons("Hozzáadás");
@@ -344,8 +344,7 @@ function openAddConsumableModal() {
 function openEditConsumableModal(id) {
     const c = consumablesData.find(x => x.id === id);
     if (!c) return;
-    currentModalItem = c;
-    currentModalAction = "edit_consumable";
+    setModalState("edit_consumable", c);
     modalTitle.innerHTML = `<i class="ph ph-pencil-simple"></i> Szerkesztés: ${c.name}`;
     modalDynamicFields.innerHTML = buildConsumableModalFields(c);
     resetModalButtons("Mentés");

@@ -30,6 +30,11 @@ const modalCancelBtn = document.getElementById("modalCancelBtn");
 let currentModalAction = null;
 let currentModalItem = null;
 
+function setModalState(action, item) {
+    currentModalAction = action;
+    currentModalItem = item;
+}
+
 function closeModal() {
     if (appModal) appModal.classList.remove("show");
 }
@@ -388,4 +393,4 @@ setupLocationCards("addLocationGrid", "itemLocation");
 setupLocationCards("addCategoryGrid", "itemCategory");
 
 
-export { formatLocation, cleanCheckoutNotes, closeModal, resetModalButtons, openCheckoutModal, openEditModal, openGroupEditModal, openConfirmModal, openAlertModal, setupLocationCards };
+export { appModal, modalTitle, modalDynamicFields, setModalState, formatLocation, cleanCheckoutNotes, closeModal, resetModalButtons, openCheckoutModal, openEditModal, openGroupEditModal, openConfirmModal, openAlertModal, setupLocationCards };

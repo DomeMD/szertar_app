@@ -88,6 +88,7 @@ body.ecset-mode {
     --text-muted: #adb5bd;
     
     --nav-bg: #212529;
+    --nav-border-bottom: 1px solid #495057;
     --nav-btn: rgba(255, 255, 255, 0.55);
     --nav-btn-hover-bg: rgba(255, 255, 255, 0.1);
     --nav-btn-active-bg: transparent;
@@ -123,7 +124,7 @@ body {
     display: flex;
     justify-content: center;
     min-height: 100vh;
-    padding: 10px;
+    padding: 0;
     transition: background 0.4s ease, color 0.4s ease;
 }
 
@@ -164,8 +165,9 @@ h2 i {
     align-items: center;
     background: var(--nav-bg);
     border: none;
-    padding: 15px 25px;
-    border-radius: 0.375rem;
+    border-bottom: var(--nav-border-bottom, none);
+    padding: 15px calc(max(20px, 50vw - 700px));
+    border-radius: 0;
     margin-bottom: 30px;
     flex-wrap: wrap;
     gap: 15px;
@@ -241,6 +243,7 @@ h2 i {
 /* VIEW SECTIONS */
 .view-section {
     display: none;
+    padding: 0 20px 40px 20px;
 }
 .view-section.active {
     display: block;
@@ -642,36 +645,42 @@ input:focus, select:focus, textarea:focus {
     }
     
     .main-container {
-        padding: 15px;
+        padding: 0;
         border-radius: 0;
         width: 100%;
     }
 
     .top-nav {
         flex-direction: column;
-        padding: 15px;
-        border-radius: 0.375rem;
+        padding: 15px 20px;
+        border-radius: 0;
         gap: 15px;
     }
 
     .nav-buttons {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
+        display: flex;
+        flex-direction: row;
         width: 100%;
-        gap: 8px;
+        overflow-x: auto;
+        white-space: nowrap;
+        gap: 10px;
+        padding-bottom: 5px;
+        scrollbar-width: none; /* Firefox */
+    }
+    .nav-buttons::-webkit-scrollbar {
+        display: none; /* Chrome/Safari */
     }
 
     .nav-btn {
-        padding: 12px 10px;
-        font-size: 0.85rem;
-        justify-content: center;
-        width: 100%;
+        padding: 10px 15px;
+        font-size: 0.95rem;
+        flex-shrink: 0;
     }
     
     .theme-toggle {
-        grid-column: 1 / -1;
         justify-content: center;
-        padding: 12px;
+        padding: 10px 15px;
+        flex-shrink: 0;
     }
     
     .theme-toggle:hover {

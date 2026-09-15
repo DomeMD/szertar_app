@@ -1,9 +1,7 @@
 import { switchView } from "./main.js";
 import { loadAdminData } from "./admin.js";
 
-const storageList = document.getElementById("storageList");
-const tabsContainer = document.getElementById("locationTabs");
-const noItemsMessage = document.getElementById("noItemsMessage");
+
 
 // Theme Toggle Logic
 const themeToggleBtn = document.getElementById("themeToggle");

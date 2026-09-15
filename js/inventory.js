@@ -1,6 +1,10 @@
 import { executeSQL, dbGetAllItems } from "./api.js";
 import { formatLocation, openCheckoutModal, openEditModal, openGroupEditModal, openConfirmModal, setupLocationCards } from "./ui.js";
 
+const storageList = document.getElementById("storageList");
+const tabsContainer = document.getElementById("locationTabs");
+const noItemsMessage = document.getElementById("noItemsMessage");
+
 // --- STATE ---
 let currentTab = "All";
 let currentBulkTab = "All";
