@@ -546,7 +546,34 @@ window.submitBulkIssue = async function() {
                         const badge = card.querySelector(".status.szertarban");
                         if (badge) badge.textContent = `${displayQty} ${item.unit}`;
                     }
-                
+                    }
+                });
+                // Clear the input
+                const inp = document.getElementById(`bulk-input-${item.id}`);
+                if (inp) inp.value = "";
+            } else {
+                failures.push(item.name);
+            }
+        } catch(e) {
+            failures.push(item.name);
+        }
+    }
+
+    btn.disabled = false;
+    btn.innerHTML = `<i class="ph ph-check-circle"></i> Kiadás jóváhagyása`;
+    updateBulkIssueCount();
+
+    if (failures.length > 0) {
+        alert(`A következő tételeknél hiba történt:\n${failures.join(", ")}`);
+    } else {
+        const summary = toUpdate.map(({ item, amount }) => `${item.name}: -${amount} ${item.unit}`).join("\n");
+        openAlertModal(
+            "Kiadás rögzítve",
+            `${toUpdate.length} tétel sikeresen frissítve${eventLabel}:\n<br><br><small style="line-height:1.8;">${summary.replace(/\n/g, "<br>")}</small>`,
+            "var(--success-color, var(--primary-color))"
+        );
+    }
+};
 export { loadConsumables, renderConsumables, getCategoryLabel };
 window.openAddConsumableModal = openAddConsumableModal;
 window.openEditConsumableModal = openEditConsumableModal;
