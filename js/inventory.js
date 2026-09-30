@@ -179,11 +179,11 @@ async function renderItems() {
 
         header.innerHTML = `
             <h3 style="margin: 0; font-size: 1.25rem; transition: color 0.2s; display:flex; align-items:center; gap:8px;">
-                <i class="ph ph-folder" style="color: var(--primary-color);"></i>
-                ${nev} 
-                <span style="color: var(--text-muted); font-size: 0.8em; background: var(--nav-bg); padding: 2px 8px; border-radius: 12px; margin-left: 5px;">${group.length} db</span>
+                <i class="ph ph-folder" style="color: var(--primary-color); flex-shrink:0;"></i>
+                <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${nev}</span>
+                <span style="color: var(--text-muted); font-size: 0.8em; background: var(--nav-bg); padding: 2px 8px; border-radius: 12px; flex-shrink:0; white-space:nowrap;">${group.length} db</span>
             </h3>
-            <div style="display:flex; align-items:center; gap:10px;">
+            <div style="display:flex; align-items:center; gap:10px; flex-shrink:0;">
                 ${groupActions}
                 <i class="ph-bold ph-caret-down dropdown-icon" style="font-size: 1.2em; transition: transform 0.3s; color: var(--text-muted);"></i>
             </div>

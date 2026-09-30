@@ -373,6 +373,7 @@ input:focus, select:focus, textarea:focus {
     padding: 20px;
     box-shadow: var(--card-shadow);
     transition: box-shadow 0.2s ease-in-out;
+    overflow: hidden;
 }
 .item-card:hover {
     box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
@@ -481,6 +482,15 @@ input:focus, select:focus, textarea:focus {
     align-items: center;
     user-select: none;
     padding-bottom: 10px;
+    min-width: 0;
+    overflow: hidden;
+}
+.group-header h3 {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
 }
 .group-header:hover h3 {
     color: var(--primary-color) !important;
@@ -744,6 +754,15 @@ input:focus, select:focus, textarea:focus {
         /* Keep it as a row so the dropdown icon stays on the right */
         flex-direction: row;
         align-items: center;
+        gap: 8px;
+    }
+    
+    .group-header h3 {
+        font-size: 1rem !important;
+    }
+
+    .item-card {
+        padding: 15px;
     }
 
     .sub-item, .loan-record, .bulk-item-row {
