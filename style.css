@@ -449,6 +449,17 @@ input:focus, select:focus, textarea:focus {
 }
 
 /* TAB CONTROLS */
+/* Fogyóeszköz szűrők: kategória / alkategória / rendezés keskenyebben */
+.cons-filter-select {
+    width: auto;
+    max-width: 150px;
+    padding: 6px 24px 6px 8px;
+    font-size: 0.85em;
+}
+#consSubcategoryFilter {
+    max-width: 160px;
+}
+
 .list-controls {
     display: flex;
     justify-content: space-between;
@@ -581,15 +592,19 @@ input:focus, select:focus, textarea:focus {
 /* BULK LOAN LAYOUT */
 .bulk-loan-container {
     display: flex;
-    gap: 30px;
+    gap: 26px;
     align-items: flex-start;
+    /* a jobb oldali űrlap ne tapadjon az oldalsó szélhez */
+    padding-right: 20px;
 }
 .bulk-selection-area {
     flex: 2;
+    min-width: 0;
 }
 .bulk-form-area {
-    flex: 1;
-    min-width: 320px;
+    flex: 1 1 360px;
+    max-width: 400px;
+    min-width: 300px;
 }
 
 .selectable-item {
@@ -662,10 +677,13 @@ input:focus, select:focus, textarea:focus {
 @media (max-width: 900px) {
     .bulk-loan-container {
         flex-direction: column-reverse;
+        padding-right: 0;
+        gap: 20px;
     }
     .bulk-form-area,
     .bulk-selection-area {
         width: 100%;
+        max-width: none;
     }
     .item-grid {
         grid-template-columns: 1fr;
@@ -747,6 +765,12 @@ input:focus, select:focus, textarea:focus {
     
     .status-filter {
         width: 100%;
+    }
+
+    .cons-filter-select,
+    #consSubcategoryFilter {
+        width: 100%;
+        max-width: none;
     }
 
     .tabs-container {

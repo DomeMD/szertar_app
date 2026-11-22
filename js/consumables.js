@@ -558,9 +558,33 @@ function makeConsumableCard(members) {
 
 function buildConsumableGroupCard(members) {
     const first = members[0];
-    const catLabel = getCategoryPath(first)
-        ? `<span style="font-size:0.8em;color:var(--text-muted);background:var(--nav-bg);padding:2px 8px;border-radius:12px;margin-left:5px;">${getCategoryPath(first)}</span>`
-        : "";
+    // Ha a tagok eltérő alkategóriában (vagy kategóriában) vannak, a fejléc
+    // címkéje félrevezető lenne, ezért a sorokon jelenik meg a saját helyük.
+    const paths = [...new Set(members.map(getCategoryPath).filter(Boolean))];
+    const mixedPaths = paths.length > 1;
+    const categories = [...new Set(members.map((m) => m.category || ""))];
+    const mixedCategories = categories.length > 1;
+    const catLabel = mixedPaths
+        ? categories.length === 1 && categories[0]
+            ? `<span style="font-size:0.8em;color:var(--text-muted);background:var(--nav-bg);padding:2px 8px;border-radius:12px;margin-left:5px;">${getCategoryLabel(categories[0])}</span>`
+            : ""
+        : getCategoryPath(first)
+          ? `<span style="font-size:0.8em;color:var(--text-muted);background:var(--nav-bg);padding:2px 8px;border-radius:12px;margin-left:5px;">${getCategoryPath(first)}</span>`
+          : "";
+
+    // Soronkénti hely: teljes útvonal, ha a kategória is más, eltérő helynél
+    // elég az alkategória, azonos helynél pedig nem kell semmi.
+    const memberPlace = (m) => {
+        if (!mixedPaths) return "";
+        const text = mixedCategories
+            ? getCategoryPath(m)
+            : m.subcategory
+              ? getSubcategoryLabel(m.category, m.subcategory)
+              : "Nincs alkategória";
+        if (!text) return "";
+        return `<span class="cons-member-cat" style="font-size:0.8em;color:var(--text-muted);background:var(--card-bg);padding:2px 8px;border-radius:12px;white-space:nowrap;">${text}</span>`;
+    };
+
     const rows = members
         .map((m) => {
             const packaging = getPackaging(m);
@@ -571,6 +595,7 @@ function buildConsumableGroupCard(members) {
             return `
             <div class="cons-member" data-item-id="${m.id}" data-total="${total}" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:var(--nav-bg);">
                 <span class="cons-member-qty" style="font-weight:700;min-width:60px;">${getQtyLabel(m)}</span>
+                ${memberPlace(m)}
                 ${packInfo}
                 ${m.location ? `<span style="font-size:0.8em;color:var(--text-muted);"><i class="ph ph-map-pin"></i> ${m.location}</span>` : ""}
                 ${m.description ? `<span style="font-size:0.8em;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px;" title="${m.description}">${m.description}</span>` : ""}
