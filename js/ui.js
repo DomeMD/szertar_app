@@ -60,6 +60,13 @@ if (modalForm) {
             '<i class="ph ph-spinner ph-spin"></i> Folyamatban...';
         submitBtn.disabled = true;
 
+        // Kiszerelés: üres / 0 → null (a megjelenítésnél 1-nek számít)
+        const readPackaging = () => {
+            const raw = (document.getElementById("consPackaging")?.value || "").trim();
+            const n = parseFloat(raw);
+            return (!raw || isNaN(n) || n <= 0) ? null : n;
+        };
+
         try {
             if (currentModalAction === "checkout") {
                 const borrower =
@@ -164,6 +171,7 @@ if (modalForm) {
                     category: document.getElementById("consCategory")?.value || null,
                     quantity: parseFloat(document.getElementById("consQty").value) || 0,
                     unit: document.getElementById("consUnit").value,
+                    packaging: readPackaging(),
                     location: document.getElementById("consLocation").value,
                     description: document.getElementById("consDesc").value,
                 };
@@ -184,6 +192,7 @@ if (modalForm) {
                     category: document.getElementById("consCategory")?.value || null,
                     quantity: parseFloat(document.getElementById("consQty").value) || 0,
                     unit: document.getElementById("consUnit").value,
+                    packaging: readPackaging(),
                     location: document.getElementById("consLocation").value,
                     description: document.getElementById("consDesc").value,
                 };

@@ -78,7 +78,7 @@ export default async function handler(req, res) {
         }
 
         if (req.method === "PUT") {
-            const { name, category, quantity, unit, location, description, _logAction, _eventLabel } = req.body;
+            const { name, category, quantity, unit, packaging, location, description, _logAction, _eventLabel } = req.body;
 
             // Fetch the old record first so we can produce a meaningful log message
             const oldRes = await fetch(neonSqlUrl, {
@@ -93,8 +93,8 @@ export default async function handler(req, res) {
                 method: "POST",
                 headers: { "Neon-Connection-String": neonUrl, "Content-Type": "application/json" },
                 body: JSON.stringify({
-                    query: "UPDATE consumables SET name = $1, category = $2, quantity = $3, unit = $4, location = $5, description = $6, updated_at = NOW() WHERE id = $7 RETURNING *",
-                    params: [name, category || null, quantity, unit, location || null, description || null, id]
+                    query: "UPDATE consumables SET name = $1, category = $2, quantity = $3, unit = $4, packaging = $5, location = $6, description = $7, updated_at = NOW() WHERE id = $8 RETURNING *",
+                    params: [name, category || null, quantity, unit, (packaging === "" || packaging == null) ? null : packaging, location || null, description || null, id]
                 })
             });
             const data = await response.json();

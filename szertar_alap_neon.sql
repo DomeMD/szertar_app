@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS consumables (
     category VARCHAR(100),
     quantity DECIMAL(10, 2) NOT NULL DEFAULT 0,
     unit VARCHAR(50) NOT NULL,
+    packaging DECIMAL(10, 2),
     location VARCHAR(100),
     description TEXT,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP

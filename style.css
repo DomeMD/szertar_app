@@ -424,6 +424,30 @@ input:focus, select:focus, textarea:focus {
 .status.szertarban { background-color: var(--success-bg); color: var(--success-color); }
 .status.elvitt { background-color: var(--warning-bg); color: var(--warning-color); }
 
+/* FOGYÓESZKÖZ ÖSSZES MENNYISÉG BADGE (mennyiség × kiszerelés) */
+.cons-total-badge {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 10px 16px;
+    border-radius: 12px;
+    background-color: var(--primary-color);
+    color: #fff;
+    font-size: 1.45em;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: 0.3px;
+    box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.12);
+}
+.cons-total-badge small {
+    font-size: 0.5em;
+    font-weight: 600;
+    opacity: 0.85;
+    letter-spacing: 0;
+}
+
 /* TAB CONTROLS */
 .list-controls {
     display: flex;

@@ -5,19 +5,44 @@ let consumablesData = [];
 let consCurrentLocation = "All";
 let consGrouped = true; // group by category by default
 
-const CONS_UNITS = ["db", "kg", "g", "liter", "dl", "ml", "zacskó", "tasak", "csomag", "üveg", "doboz", "tábla", "tekercs"];
+// Csak SI-ben maradunk: g és liter (kg / ml / dl rejtve). A többi nem SI egység marad.
+const CONS_UNITS = ["g", "liter", "db", "csomag", "tasak", "zacskó", "üveg", "doboz", "tábla", "tekercs"];
 const CONS_CATEGORIES = [
     { value: "elelmiszer", label: "Élelmiszer" },
     { value: "fuszer",     label: "Fűszer" },
     { value: "kemikalia",  label: "Vegyszer" },
     { value: "higiena",    label: "Higiéniai" },
     { value: "gyogyszer",  label: "Gyógyszer" },
+    { value: "egyeb",      label: "Egyéb" },
 ];
 const CONS_LOCATIONS = ["1. arkad", "2. arkad", "3. arkad", "folyoso"];
 
 function getCategoryLabel(val) {
     const found = CONS_CATEGORIES.find(c => c.value === val);
     return found ? found.label : (val || "Egyéb");
+}
+
+// Kiszerelés: üres / null / 0 → 1-nek számít
+function getPackaging(c) {
+    const p = parseFloat(c?.packaging);
+    return (!p || p <= 0) ? 1 : p;
+}
+
+function formatQty(v) {
+    const n = parseFloat(v) || 0;
+    return n % 1 === 0 ? parseInt(n) : n;
+}
+
+// Összes mennyiség = mennyiség × kiszerelés
+function getTotalAmount(c) {
+    return (parseFloat(c?.quantity) || 0) * getPackaging(c);
+}
+
+// Nagy badge tartalma: összes mennyiség + (mennyiség × kiszerelés) bontás
+function buildTotalBadge(c) {
+    const packaging = getPackaging(c);
+    const detail = packaging !== 1 ? `<small>${formatQty(c.quantity)} × ${formatQty(packaging)}</small>` : "";
+    return `${formatQty(getTotalAmount(c))} ${c.unit}${detail}`;
 }
 
 // Build unit selector HTML (for modals)
@@ -201,7 +226,7 @@ function renderConsumables() {
             header.innerHTML = `
                 <h3 style="margin:0; font-size:1.2rem; display:flex; align-items:center; gap:8px;">
                     <i class="ph ph-folder" style="color:var(--primary-color);"></i>
-                    ${getCategoryLabel(groupKey === "__none__" ? null : groupKey)}
+                    ${groupKey === "__none__" ? "Nincs kategória" : getCategoryLabel(groupKey)}
                     <span style="color:var(--text-muted);font-size:0.8em;background:var(--nav-bg);padding:2px 8px;border-radius:12px;">${groupItems.length} tétel</span>
                 </h3>
                 <i class="ph-bold ph-caret-down dropdown-icon" style="font-size:1.2em;transition:transform 0.3s;color:var(--text-muted);"></i>
@@ -247,8 +272,9 @@ function buildConsumableCard(c) {
     return `
         <div class="item-header">
             <h3 style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">${c.name}${catLabel}</h3>
-            <span class="status szertarban" style="white-space:nowrap;font-size:1.1em;">${parseFloat(c.quantity) % 1 === 0 ? parseInt(c.quantity) : parseFloat(c.quantity)} ${c.unit}</span>
+            <span class="status szertarban" style="white-space:nowrap;font-size:1.1em;">${formatQty(c.quantity)} ${c.unit}</span>
         </div>
+        <div class="cons-total-badge" title="Mennyiség × kiszerelés">${buildTotalBadge(c)}</div>
         <div class="item-details" style="margin-top:8px;">
             ${c.location ? `<p><i class="ph ph-map-pin"></i> <strong>Helyszín:</strong> ${c.location}</p>` : ""}
             ${c.description ? `<p><i class="ph ph-text-align-left"></i> ${c.description}</p>` : ""}
@@ -278,14 +304,16 @@ async function updateConsumableQty(id, change) {
         });
         if (res.ok) {
             c.quantity = newQty;
-            // Update the quantity badge in-place so the group stays expanded
-            const displayQty = newQty % 1 === 0 ? parseInt(newQty) : newQty;
+            // Update the badges in-place so the group stays expanded
+            const displayQty = formatQty(newQty);
             // Find the buttons that triggered this and locate the nearest status badge
             document.querySelectorAll(`#consumablesList button[onclick*="updateConsumableQty(${id},"], #consumablesList button[onclick*="updateConsumableQty(${id}, "]`).forEach(btn => {
                 const card = btn.closest(".item-card");
                 if (card) {
                     const badge = card.querySelector(".status.szertarban");
                     if (badge) badge.textContent = `${displayQty} ${c.unit}`;
+                    const totalBadge = card.querySelector(".cons-total-badge");
+                    if (totalBadge) totalBadge.innerHTML = buildTotalBadge(c);
                 }
             });
         } else {
@@ -314,11 +342,18 @@ function buildConsumableModalFields(c) {
                 <label>Mennyiség:</label>
                 <input type="number" id="consQty" step="0.01" value="${qty}" min="0" required />
             </div>
+            <div class="form-group" style="flex:1;">
+                <label>Kiszerelés:</label>
+                <input type="number" id="consPackaging" step="0.01" min="0" value="${c?.packaging ?? ""}" placeholder="Üresen = 1" />
+            </div>
             <div class="form-group" style="flex:2;">
                 <label>Mértékegység:</label>
                 ${buildUnitSelector(c?.unit || "")}
             </div>
         </div>
+        <p style="margin:-4px 0 10px; font-size:0.85em; color: var(--text-muted);">
+            Kiszerelés: egy egységnyi mennyiség hány mértékegységet tartalmaz (pl. 1 doboz = 12 db). Üresen hagyva 1-nek számít.
+        </p>
         <div class="form-group">
             <label>Helyszín:</label>
             ${buildLocationPicker(c?.location || "")}
@@ -446,7 +481,7 @@ function renderBulkIssueList(filter = "") {
 
     container.innerHTML = filtered.map(c => {
         const catLabel = c.category ? getCategoryLabel(c.category) : "";
-        const qty = parseFloat(c.quantity) % 1 === 0 ? parseInt(c.quantity) : parseFloat(c.quantity);
+        const qty = formatQty(c.quantity);
         return `
             <div class="bulk-issue-row" data-id="${c.id}" style="display:flex; align-items:center; gap:10px; padding: 8px 12px; border-radius:10px; background: var(--nav-bg); transition: background 0.15s;">
                 <div style="flex:1; min-width:0;">
@@ -536,7 +571,7 @@ async function submitBulkIssue() {
             if (res.ok) {
                 item.quantity = newQty;
                 // Update stock badge in both the bulk panel and the main list in-place
-                const displayQty = newQty % 1 === 0 ? parseInt(newQty) : newQty;
+                const displayQty = formatQty(newQty);
                 const panelBadge = document.getElementById(`bulk-stock-${item.id}`);
                 if (panelBadge) panelBadge.textContent = `${displayQty} ${item.unit}`;
                 document.querySelectorAll(`#consumablesList button[onclick*="updateConsumableQty(${item.id},"], #consumablesList button[onclick*="updateConsumableQty(${item.id}, "]`).forEach(btn => {
@@ -544,6 +579,8 @@ async function submitBulkIssue() {
                     if (card) {
                         const badge = card.querySelector(".status.szertarban");
                         if (badge) badge.textContent = `${displayQty} ${item.unit}`;
+                        const totalBadge = card.querySelector(".cons-total-badge");
+                        if (totalBadge) totalBadge.innerHTML = buildTotalBadge(item);
                     }
                 });
                 // Clear the input
