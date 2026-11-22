@@ -106,16 +106,58 @@ function getAmountUnit(c) {
     return isGramUnit(c.unit) && getPackaging(c) !== 1 ? "g" : c.unit || "";
 }
 
-// Nagy badge tartalma: összes mennyiség + (mennyiség × kiszerelés) bontás
-function buildTotalBadge(c) {
+// A mennyiség a kiszerelések darabszáma. Ha a kiszerelés ugyanabban az egységben van
+// megadva, mint a mennyiség (pl. 4000 g-os pakk, egység: g), akkor a darabszám mellé
+// nem írjuk ki az egységet: "1 × 4000 g" és nem "1 g × 4000 g".
+function getQtyUnitLabel(c) {
+    const unit = c.unit || "";
+    if (getPackaging(c) === 1) return unit;
+    return getAmountUnit(c).trim().toLowerCase() === unit.trim().toLowerCase()
+        ? ""
+        : unit;
+}
+
+// Darabszám felirata: "1" (kiszerelés esetén) vagy "1 g"
+function getQtyLabel(c) {
+    const unitLabel = getQtyUnitLabel(c);
+    return `${formatQty(c.quantity)}${unitLabel ? ` ${unitLabel}` : ""}`;
+}
+
+// Kiszerelés bontása: "1 × 4000 g" (üres, ha nincs kiszerelés)
+function buildPackBreakdown(c) {
     const packaging = getPackaging(c);
-    let detail = "";
-    if (packaging !== 1) {
-        detail = isGramUnit(c.unit)
-            ? `<small>${formatQty(c.quantity)} ${c.unit} × ${formatQty(packaging)} g</small>`
-            : `<small>${formatQty(c.quantity)} × ${formatQty(packaging)}</small>`;
-    }
-    return `${formatQty(getTotalAmount(c))} ${getAmountUnit(c)}${detail}`;
+    if (packaging === 1) return "";
+    const amountUnit = getAmountUnit(c);
+    return `${getQtyLabel(c)} × ${formatQty(packaging)}${amountUnit ? ` ${amountUnit}` : ""}`;
+}
+
+// Összevont lista sora: "× 4000 g = 4000 g"
+function buildAmountDetail(c) {
+    const packaging = getPackaging(c);
+    if (packaging === 1) return "";
+    const amountUnit = getAmountUnit(c);
+    const suffix = amountUnit ? ` ${amountUnit}` : "";
+    return `× ${formatQty(packaging)}${suffix} = ${formatQty(getTotalAmount(c))}${suffix}`;
+}
+
+// Kártya fejléc: "1 × 4000 g" kiszerelésnél, egyébként "1 g"
+function getStockLabel(c) {
+    return buildPackBreakdown(c) || getQtyLabel(c);
+}
+
+// Kiadás beviteli mező felirata: a beírt szám a kiszerelések száma, ezért
+// kiszerelésnél a kiszerelés méretét mutatjuk ("× 4000 g"), egyébként az egységet.
+function getIssueUnitLabel(c) {
+    const packaging = getPackaging(c);
+    if (packaging === 1) return c.unit || "";
+    const amountUnit = getAmountUnit(c);
+    return `× ${formatQty(packaging)}${amountUnit ? ` ${amountUnit}` : ""}`;
+}
+
+// Nagy badge tartalma: összes mennyiség + (darabszám × kiszerelés) bontás
+function buildTotalBadge(c) {
+    const detail = buildPackBreakdown(c);
+    return `${formatQty(getTotalAmount(c))} ${getAmountUnit(c)}${detail ? `<small>${detail}</small>` : ""}`;
 }
 
 // Ugyanaz a tétel (név + mértékegység) egy csoportba kerül, akárhány kiszereléssel
@@ -319,13 +361,58 @@ async function loadConsumables() {
     }
 }
 
+// Alkategória szűrő feltöltése: a kiválasztott kategória alkategóriái,
+// "Minden kategória" esetén az összes ismert + az adatokban előforduló érték
+function buildSubcategoryFilterOptions() {
+    const subSelect = document.getElementById("consSubcategoryFilter");
+    if (!subSelect) return;
+    const cat = document.getElementById("consCategoryFilter")?.value || "all";
+
+    let options;
+    if (cat === "all") {
+        const seen = new Map();
+        CONS_CATEGORIES.forEach((c) =>
+            getSubcategories(c.value).forEach((s) => {
+                if (s.value && !seen.has(s.value)) seen.set(s.value, s.label);
+            }),
+        );
+        consumablesData.forEach((c) => {
+            if (c.subcategory && !seen.has(c.subcategory))
+                seen.set(c.subcategory, c.subcategory);
+        });
+        options = [...seen.entries()].map(([value, label]) => ({
+            value,
+            label,
+        }));
+    } else {
+        options = getSubcategories(cat).filter((s) => s.value);
+    }
+
+    const previous = subSelect.value;
+    subSelect.innerHTML =
+        `<option value="all">Minden alkategória</option>` +
+        options
+            .map(
+                (o) =>
+                    `<option value="${o.value}">${o.label}</option>`,
+            )
+            .join("");
+    // A korábbi választás megmarad, ha még létezik
+    subSelect.value = options.some((o) => o.value === previous)
+        ? previous
+        : "all";
+}
+
 function renderConsumables() {
     const list = document.getElementById("consumablesList");
     if (!list) return;
     renderConsLocationTabs();
+    buildSubcategoryFilterOptions();
 
     const catFilter =
         document.getElementById("consCategoryFilter")?.value || "all";
+    const subFilter =
+        document.getElementById("consSubcategoryFilter")?.value || "all";
     const sortVal =
         document.getElementById("consSortSelect")?.value || "name_asc";
 
@@ -337,6 +424,9 @@ function renderConsumables() {
 
     if (catFilter !== "all")
         items = items.filter((c) => c.category === catFilter);
+
+    if (subFilter !== "all")
+        items = items.filter((c) => c.subcategory === subFilter);
 
     // Ugyanaz a tétel különböző kiszereléssel → egy kártyába vonva
     const merged = mergeConsumables(items);
@@ -428,7 +518,7 @@ function buildConsumableCard(c) {
     return `
         <div class="item-header">
             <h3 style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">${c.name}${catLabel}</h3>
-            <span class="status szertarban" style="white-space:nowrap;font-size:1.1em;">${formatQty(c.quantity)} ${c.unit}</span>
+            <span class="status szertarban" style="white-space:nowrap;font-size:1.1em;">${getStockLabel(c)}</span>
         </div>
         <div class="cons-total-badge" title="Mennyiség × kiszerelés">${buildTotalBadge(c)}</div>
         <div class="item-details" style="margin-top:8px;">
@@ -475,13 +565,12 @@ function buildConsumableGroupCard(members) {
         .map((m) => {
             const packaging = getPackaging(m);
             const total = getTotalAmount(m);
-            const packInfo =
-                packaging !== 1
-                    ? `<span class="cons-member-total" style="font-size:0.85em;color:var(--text-muted);">× ${formatQty(packaging)}${isGramUnit(m.unit) ? " g" : ""} = ${formatQty(total)} ${getAmountUnit(m)}</span>`
-                    : "";
+            const packInfo = packaging !== 1
+                ? `<span class="cons-member-total" style="font-size:0.85em;color:var(--text-muted);">${buildAmountDetail(m)}</span>`
+                : "";
             return `
             <div class="cons-member" data-item-id="${m.id}" data-total="${total}" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:var(--nav-bg);">
-                <span class="cons-member-qty" style="font-weight:700;min-width:60px;">${formatQty(m.quantity)} ${m.unit}</span>
+                <span class="cons-member-qty" style="font-weight:700;min-width:60px;">${getQtyLabel(m)}</span>
                 ${packInfo}
                 ${m.location ? `<span style="font-size:0.8em;color:var(--text-muted);"><i class="ph ph-map-pin"></i> ${m.location}</span>` : ""}
                 ${m.description ? `<span style="font-size:0.8em;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px;" title="${m.description}">${m.description}</span>` : ""}
@@ -509,11 +598,12 @@ function buildConsumableGroupCard(members) {
 function patchConsumableQty(c) {
     document.querySelectorAll(`[data-item-id="${c.id}"]`).forEach((row) => {
         row.dataset.total = String(getTotalAmount(c));
-        const qtyEl = row.querySelector(".cons-member-qty, .status.szertarban");
-        if (qtyEl) qtyEl.textContent = `${formatQty(c.quantity)} ${c.unit}`;
+        const qtyEl = row.querySelector(".cons-member-qty");
+        if (qtyEl) qtyEl.textContent = getQtyLabel(c);
+        const stockEl = row.querySelector(".status.szertarban");
+        if (stockEl) stockEl.textContent = getStockLabel(c);
         const totalEl = row.querySelector(".cons-member-total");
-        if (totalEl)
-            totalEl.textContent = `× ${formatQty(getPackaging(c))}${isGramUnit(c.unit) ? " g" : ""} = ${formatQty(getTotalAmount(c))} ${getAmountUnit(c)}`;
+        if (totalEl) totalEl.textContent = buildAmountDetail(c);
         const card = row.closest(".item-card");
         if (!card) return;
         if (card.dataset.merged === "1") {
@@ -652,6 +742,9 @@ document
     .getElementById("consCategoryFilter")
     ?.addEventListener("change", renderConsumables);
 document
+    .getElementById("consSubcategoryFilter")
+    ?.addEventListener("change", renderConsumables);
+document
     .getElementById("consSortSelect")
     ?.addEventListener("change", renderConsumables);
 
@@ -741,7 +834,7 @@ function renderBulkIssueList(filter = "") {
                     <div style="font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${c.name}</div>
                     <div style="font-size:0.8em; color:var(--text-muted);">${catLabel}${catLabel && c.location ? " · " : ""}${c.location || ""}</div>
                 </div>
-                <span class="status szertarban" style="white-space:nowrap; font-size:0.95em;" id="bulk-stock-${c.id}">${qty} ${c.unit}</span>
+                <span class="status szertarban" style="white-space:nowrap; font-size:0.95em;" id="bulk-stock-${c.id}">${getStockLabel(c)}</span>
                 <div style="display:flex; align-items:center; gap:6px; width:150px; flex-shrink:0;">
                     <label style="font-size:0.8em; color:var(--text-muted); white-space:nowrap;">Kiadás:</label>
                     <input
@@ -755,7 +848,7 @@ function renderBulkIssueList(filter = "") {
                         style="width:70px; padding:5px 8px; border-radius:8px; border:1px solid var(--container-border); background:var(--input-bg); color:var(--text-main); font-size:0.95em; text-align:right;"
                         oninput="updateBulkIssueCount()"
                     />
-                    <span style="font-size:0.85em; color:var(--text-muted);">${c.unit}</span>
+                    <span style="font-size:0.85em; color:var(--text-muted);">${getIssueUnitLabel(c)}</span>
                 </div>
             </div>
         `;
@@ -829,12 +922,10 @@ async function submitBulkIssue() {
             if (res.ok) {
                 item.quantity = newQty;
                 // Update stock badge in both the bulk panel and the main list in-place
-                const displayQty = formatQty(newQty);
                 const panelBadge = document.getElementById(
                     `bulk-stock-${item.id}`,
                 );
-                if (panelBadge)
-                    panelBadge.textContent = `${displayQty} ${item.unit}`;
+                if (panelBadge) panelBadge.textContent = getStockLabel(item);
                 patchConsumableQty(item);
                 // Clear the input
                 const inp = document.getElementById(`bulk-input-${item.id}`);
@@ -855,7 +946,7 @@ async function submitBulkIssue() {
         alert(`A következő tételeknél hiba történt:\n${failures.join(", ")}`);
     } else {
         const summary = toUpdate
-            .map(({ item, amount }) => `${item.name}: -${amount} ${item.unit}`)
+            .map(({ item, amount }) => `${item.name}: -${formatQty(amount)} ${getIssueUnitLabel(item)}`.trim())
             .join("\n");
         openAlertModal(
             "Kiadás rögzítve",
