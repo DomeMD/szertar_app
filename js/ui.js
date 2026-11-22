@@ -169,6 +169,7 @@ if (modalForm) {
                 const newConsumable = {
                     name: document.getElementById("consName").value,
                     category: document.getElementById("consCategory")?.value || null,
+                    subcategory: document.getElementById("consSubcategory")?.value || null,
                     quantity: parseFloat(document.getElementById("consQty").value) || 0,
                     unit: document.getElementById("consUnit").value,
                     packaging: readPackaging(),
@@ -190,6 +191,7 @@ if (modalForm) {
                     ...currentModalItem,
                     name: document.getElementById("consName").value,
                     category: document.getElementById("consCategory")?.value || null,
+                    subcategory: document.getElementById("consSubcategory")?.value || null,
                     quantity: parseFloat(document.getElementById("consQty").value) || 0,
                     unit: document.getElementById("consUnit").value,
                     packaging: readPackaging(),

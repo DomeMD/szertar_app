@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS consumables (
     id SERIAL PRIMARY KEY,
     name VARCHAR(255) NOT NULL,
     category VARCHAR(100),
+    subcategory VARCHAR(100),
     quantity DECIMAL(10, 2) NOT NULL DEFAULT 0,
     unit VARCHAR(50) NOT NULL,
     packaging DECIMAL(10, 2),

@@ -79,7 +79,7 @@ export default async function handler(req, res) {
             const response = await fetch(neonSqlUrl, {
                 method: "POST",
                 headers: { "Neon-Connection-String": neonUrl, "Content-Type": "application/json" },
-                body: JSON.stringify({ query: "SELECT id, name, category, quantity, unit, packaging, location, description, updated_at FROM consumables ORDER BY name ASC" })
+                body: JSON.stringify({ query: "SELECT id, name, category, subcategory, quantity, unit, packaging, location, description, updated_at FROM consumables ORDER BY name ASC" })
             });
             const data = await response.json();
             if (!response.ok) return res.status(500).json({ error: data });
@@ -87,13 +87,13 @@ export default async function handler(req, res) {
         }
 
         if (req.method === "POST") {
-            const { name, category, quantity, unit, packaging, location, description } = req.body;
+            const { name, category, subcategory, quantity, unit, packaging, location, description } = req.body;
             const response = await fetch(neonSqlUrl, {
                 method: "POST",
                 headers: { "Neon-Connection-String": neonUrl, "Content-Type": "application/json" },
                 body: JSON.stringify({
-                    query: "INSERT INTO consumables (name, category, quantity, unit, packaging, location, description, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) RETURNING *",
-                    params: [name, category || null, quantity || 0, unit, (packaging === "" || packaging == null) ? null : packaging, location || null, description || null]
+                    query: "INSERT INTO consumables (name, category, subcategory, quantity, unit, packaging, location, description, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW()) RETURNING *",
+                    params: [name, category || null, subcategory || null, quantity || 0, unit, (packaging === "" || packaging == null) ? null : packaging, location || null, description || null]
                 })
             });
             const data = await response.json();
