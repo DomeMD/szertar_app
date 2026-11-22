@@ -72,7 +72,7 @@ function enforceRoleUI() {
         // A fogyóeszközök oldal a sima felhasználóknak is elérhető,
         // de csak a tartalmat és a szűrőket látják (kezelő gombok nélkül).
         if (btnConsumables) btnConsumables.style.display = "inline-flex";
-        ["openBulkIssueBtn", "addConsumableBtn", "bulkIssuePanel"].forEach(
+        ["stockInBtn", "addConsumableBtn", "bulkIssuePanel"].forEach(
             (id) => document.getElementById(id)?.remove(),
         );
 

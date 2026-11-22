@@ -19,6 +19,40 @@ function cleanCheckoutNotes(desc) {
     return desc.replace(/\[Kiadás:.*?\]/g, "").trim();
 }
 
+// Eszköz visszavétele. Eseményhez tartozó tételnél a szerver végzi a státusz
+// törlését, az esemény naplózását és a szükség eseti lezárást.
+async function returnSzertarItem(item) {
+    if (item.event_id) {
+        const res = await fetch(`/api/events/${item.event_id}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                action: "return_item",
+                itemId: item.id,
+            }),
+        });
+        if (!res.ok) {
+            const data = await res.json().catch(() => ({}));
+            throw new Error(data.error || "Hiba a visszavétel során.");
+        }
+        return;
+    }
+
+    await dbUpdateItem(item.id, {
+        name: item.nev,
+        code: item.kod,
+        serial: item.sorszam,
+        description: cleanCheckoutNotes(item.leiras),
+        location: item.helyszin,
+        category: item.kategoria,
+        status: "szertarban",
+        oldStatus: "elvitt",
+        borrowedBy: null,
+        borrowedDate: null,
+        borrowedEndDate: null,
+    });
+}
+
 
 // --- MODAL LOGIC ---
 const appModal = document.getElementById("appModal");
@@ -160,22 +194,7 @@ if (modalForm) {
                 });
                 await Promise.all(updatePromises);
             } else if (currentModalAction === "return") {
-                const updatedFields = {
-                    name: currentModalItem.nev,
-                    code: currentModalItem.kod,
-                    serial: currentModalItem.sorszam,
-                    description: cleanCheckoutNotes(
-                        currentModalItem.leiras,
-                    ),
-                    location: currentModalItem.helyszin,
-                    category: currentModalItem.kategoria,
-                    status: "szertarban",
-                    oldStatus: "elvitt",
-                    borrowedBy: null,
-                    borrowedDate: null,
-                    borrowedEndDate: null,
-                };
-                await dbUpdateItem(currentModalItem.id, updatedFields);
+                await returnSzertarItem(currentModalItem);
             } else if (currentModalAction === "delete") {
                 await executeSQL("DELETE FROM szertar WHERE id = $1", [
                     currentModalItem.id,
@@ -223,24 +242,49 @@ if (modalForm) {
                 } else {
                     throw new Error(await res.text());
                 }
-            } else if (currentModalAction === "return_all") {
-                const updatePromises = currentModalItem.map((item) => {
-                    const updatedFields = {
-                        name: item.nev,
-                        code: item.kod,
-                        serial: item.sorszam,
-                        description: cleanCheckoutNotes(item.leiras),
-                        location: item.helyszin,
-                        category: item.kategoria,
-                        status: "szertarban",
-                        oldStatus: "elvitt",
-                        borrowedBy: null,
-                        borrowedDate: null,
-                        borrowedEndDate: null,
-                    };
-                    return dbUpdateItem(item.id, updatedFields);
+            } else if (currentModalAction === "stock_in") {
+                const consumableId = parseInt(
+                    document.getElementById("stockInItem").value,
+                    10,
+                );
+                const quantity = parseFloat(
+                    document.getElementById("stockInQty").value,
+                );
+                const note = document
+                    .getElementById("stockInNote")
+                    .value.trim();
+
+                if (!consumableId || !(quantity > 0)) {
+                    throw new Error("Adj meg egy fogyóeszközt és pozitív mennyiséget.");
+                }
+
+                const res = await fetch("/api/consumables/stock", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ consumableId, quantity, note }),
                 });
-                await Promise.all(updatePromises);
+                if (!res.ok) {
+                    const data = await res.json().catch(() => ({}));
+                    throw new Error(data.error || "Hiba a beérkezés rögzítésekor.");
+                }
+                loadConsumables();
+            } else if (currentModalAction === "return_all") {
+                for (const item of currentModalItem) {
+                    await returnSzertarItem(item);
+                }
+            } else if (currentModalAction === "close_event") {
+                const res = await fetch(
+                    `/api/events/${currentModalItem.id}`,
+                    {
+                        method: "PUT",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ action: "close" }),
+                    },
+                );
+                if (!res.ok) {
+                    const data = await res.json().catch(() => ({}));
+                    throw new Error(data.error || "Hiba a lezárás során.");
+                }
             } else if (currentModalAction === "alert") {
                 closeModal();
                 return;
@@ -250,15 +294,18 @@ if (modalForm) {
             if (
                 document
                     .getElementById("view-manage-loans")
-                    .classList.contains("active")
+                    ?.classList.contains("active")
             ) {
                 renderManageLoans();
+                import("./events.js")
+                    .then((m) => m.renderActiveEvents())
+                    .catch(() => {});
             } else {
                 renderItems();
             }
         } catch (err) {
             console.error("Modal action error:", err);
-            alert("Hiba történt a művelet során.");
+            alert(err.message || "Hiba történt a művelet során.");
         } finally {
             submitBtn.innerHTML = originalText;
             submitBtn.disabled = false;

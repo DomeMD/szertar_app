@@ -1,4 +1,5 @@
-import { executeSQL, dbGetAllItems } from "./api.js";
+import { executeSQL, dbGetAllItems, sendEmailNotification } from "./api.js";
+import { switchView } from "./main.js";
 import { formatLocation, openCheckoutModal, openEditModal, openGroupEditModal, openConfirmModal, setupLocationCards } from "./ui.js";
 
 const storageList = document.getElementById("storageList");
@@ -457,9 +458,14 @@ async function renderBulkLoanItems() {
 function updateBulkCounter() {
     document.getElementById("bulkSelectedCount").textContent =
         bulkSelectedIds.size;
+    const consumableCount = window.getBulkIssueSelection
+        ? window.getBulkIssueSelection().length
+        : 0;
     document.getElementById("bulkSubmitBtn").disabled =
-        bulkSelectedIds.size === 0;
+        bulkSelectedIds.size === 0 && consumableCount === 0;
 }
+
+window.hasBulkEquipmentSelection = () => bulkSelectedIds.size > 0;
 
 document
     .getElementById("bulkLoanForm")
@@ -473,8 +479,13 @@ document
         ).value;
         const descriptionNote =
             document.getElementById("bulkDescription").value;
+        const eventTitle =
+            document.getElementById("bulkEventTitle")?.value.trim() || "";
+        const consumableItems = window.getBulkIssueSelection
+            ? window.getBulkIssueSelection()
+            : [];
 
-        if (bulkSelectedIds.size === 0) {
+        if (bulkSelectedIds.size === 0 && consumableItems.length === 0) {
             openAlertModal(
                 "Figyelem",
                 "Válassz ki legalább egy elemet!",
@@ -483,51 +494,45 @@ document
             return;
         }
 
-        const allItems = await dbGetAllItems();
-
-        // Disable button while processing
         const submitBtn = document.getElementById("bulkSubmitBtn");
         submitBtn.innerHTML =
             '<i class="ph ph-spinner ph-spin"></i> Feldolgozás...';
         submitBtn.disabled = true;
 
-        // Process all selected IDs
-        const updatePromises = Array.from(bulkSelectedIds).map((id) => {
-            const item = allItems.find((i) => i.id == id);
-            if (!item) return null;
-
-            // Append new note to existing description, clearing old checkout notes
-            let cleanLeiras = cleanCheckoutNotes(item.leiras);
-            const issuerName = window.loggedInUser?.name || window.loggedInUser?.preferred_username || "Ismeretlen";
-
-            let newDesc;
-            if (!cleanLeiras) {
-                newDesc = descriptionNote
-                    ? `[Kiadás: ${descriptionNote}]`
-                    : "";
-            } else if (descriptionNote) {
-                newDesc = cleanLeiras + ` [Kiadás: ${descriptionNote}]`;
-            } else {
-                newDesc = cleanLeiras;
+        // Esemény létrehozása: eszközök + fogyóeszközök egy kiadásban
+        let eventResult;
+        try {
+            const res = await fetch("/api/events", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    title: eventTitle || borrowedBy,
+                    borrowerName: borrowedBy,
+                    startDate: borrowedDate,
+                    dueDate: borrowedEndDate,
+                    notes: descriptionNote,
+                    items: consumableItems.map((i) => ({
+                        consumableId: i.consumableId,
+                        quantity: i.quantity,
+                    })),
+                    equipmentIds: [...bulkSelectedIds],
+                }),
+            });
+            eventResult = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                throw new Error(
+                    eventResult.error || "Nem sikerült rögzíteni a kiadást.",
+                );
             }
+        } catch (err) {
+            submitBtn.innerHTML =
+                '<i class="ph ph-check-circle"></i> Kiadás Mentése';
+            submitBtn.disabled = false;
+            openAlertModal("Hiba", err.message, "var(--danger-color)");
+            return;
+        }
 
-            const updatedFields = {
-                name: item.nev,
-                code: item.kod,
-                serial: item.sorszam,
-                description: newDesc,
-                location: item.helyszin,
-                category: item.kategoria,
-                status: "elvitt",
-                borrowedBy: borrowedBy,
-                borrowedDate: borrowedDate,
-                borrowedEndDate: borrowedEndDate,
-                issuerName: issuerName,
-            };
-            return dbUpdateItem(id, updatedFields);
-        });
-
-        await Promise.all(updatePromises);
+        const allItems = await dbGetAllItems();
 
         // Fetch and group items for the email
         const groupedItemsForEmail = {};
@@ -550,23 +555,34 @@ document
 
         // Send bulk email
         await sendEmailNotification(
-            itemNamesForEmail,
+            [
+                ...itemNamesForEmail,
+                ...consumableItems.map(
+                    (i) => `${i.name} ${i.quantity} ${i.unitLabel}`.trim(),
+                ),
+            ],
             borrowedBy,
-            descriptionNote,
+            [eventTitle || borrowedBy, descriptionNote]
+                .filter(Boolean)
+                .join(" – "),
             `${new Date(borrowedDate).toLocaleDateString()} - ${new Date(borrowedEndDate).toLocaleDateString()}`,
         );
 
         openAlertModal(
             "Siker!",
-            `${bulkSelectedIds.size} tétel sikeresen kiadva!`,
+            `Kiadás rögzítve: ${eventResult.consumables || 0} fogyóeszköz, ${eventResult.equipment || 0} eszköz.`,
             "var(--success-color)",
         );
         document.getElementById("bulkLoanForm").reset();
+        bulkSelectedIds.clear();
+        window.resetBulkIssuePanel?.();
+        renderBulkLoanItems();
 
         // Auto-switch to Manage Loans view to see result
         switchView("view-manage-loans");
         submitBtn.innerHTML =
             '<i class="ph ph-check-circle"></i> Kiadás Mentése';
+        submitBtn.disabled = false;
     });
 
 

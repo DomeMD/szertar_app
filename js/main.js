@@ -1,5 +1,6 @@
 import { renderItems, renderBulkLoanItems, renderManageLoans } from "./inventory.js";
-import { loadConsumables } from "./consumables.js";
+import { loadConsumables, renderBulkIssueList } from "./consumables.js";
+import { renderActiveEvents } from "./events.js";
 import { checkAuth } from "./auth.js";
 
 // --- VIEW ROUTER (NAVIGATION) ---
@@ -33,8 +34,12 @@ function switchView(viewId) {
             dateInput.value = `${yyyy}-${mm}-${dd}`;
         }
         renderBulkLoanItems();
+        loadConsumables().then(renderBulkIssueList);
     }
-    if (viewId === "view-manage-loans") renderManageLoans();
+    if (viewId === "view-manage-loans") {
+        renderManageLoans();
+        renderActiveEvents();
+    }
     if (viewId === "view-consumables") loadConsumables();
 }
 

@@ -1,0 +1,298 @@
+// Kiadási események: sátrak + fogyóeszközök közös kiadása.
+// GET  -> események listája (fogyóeszköz sorokkal és eszközökkel)
+// POST -> új kiadás rögzítése (készlet csökkentés + mozgások + eszköz státusz)
+
+export default async function handler(req, res) {
+    res.setHeader("Access-Control-Allow-Credentials", true);
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Access-Control-Allow-Methods", "GET,OPTIONS,POST");
+    res.setHeader(
+        "Access-Control-Allow-Headers",
+        "X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version"
+    );
+
+    if (req.method === "OPTIONS") {
+        return res.status(200).end();
+    }
+
+    const cookies = req.headers.cookie || "";
+    const tokenCookie = cookies.split("; ").find(c => c.startsWith("ecset_token="));
+    if (!tokenCookie) {
+        return res.status(401).json({ error: "Nincs jogosultságod! Kérjük lépj be." });
+    }
+    const token = tokenCookie.split("=")[1];
+
+    const neonUrl = process.env.DATABASE_URL;
+    if (!neonUrl) {
+        return res.status(500).json({ error: "DATABASE_URL nincs beállítva." });
+    }
+    const sqlUrl = `https://${new URL(neonUrl).hostname}/sql`;
+
+    async function runSQL(query, params = []) {
+        const r = await fetch(sqlUrl, {
+            method: "POST",
+            headers: { "Neon-Connection-String": neonUrl, "Content-Type": "application/json" },
+            body: JSON.stringify(
+                params.length > 0 ? { query, params } : { query }
+            ),
+        });
+        const text = await r.text();
+        let data = {};
+        try { data = text ? JSON.parse(text) : {}; } catch (e) { data = { raw: text }; }
+        if (!r.ok) {
+            const err = new Error(data.message || data.raw || `SQL hiba (${r.status})`);
+            err.status = r.status;
+            throw err;
+        }
+        return data.rows || [];
+    }
+
+    async function logActivity(ecsetKod, userName, action) {
+        try {
+            await runSQL(
+                "INSERT INTO activity_logs (ecset_kod, name, action, timestamp) VALUES ($1, $2, $3, NOW())",
+                [ecsetKod, userName, action]
+            );
+        } catch (e) { console.error("Failed to log activity:", e); }
+    }
+
+    try {
+        const userResponse = await fetch("https://ecset.cserkesz.hu/o/userinfo/", {
+            headers: { "Authorization": `Bearer ${token}` }
+        });
+        if (!userResponse.ok) {
+            return res.status(401).json({ error: "Érvénytelen vagy lejárt token." });
+        }
+
+        const userData = await userResponse.json();
+        const ecsetKod = userData.preferred_username || userData.sub || userData.ecset_kod;
+        const userName = userData.name || userData.given_name || ecsetKod;
+
+        let role = "user";
+        if (ecsetKod === "AA5368-9") {
+            role = "admin";
+        } else {
+            const roleRows = await runSQL("SELECT role FROM user_roles WHERE ecset_kod = $1", [ecsetKod]);
+            if (roleRows.length > 0) role = roleRows[0].role;
+        }
+
+        const canManage = role === "admin" || role === "manager";
+        if (!canManage) {
+            return res.status(403).json({ error: "Csak menedzserek és adminisztrátorok kezelhetik a kiadásokat." });
+        }
+
+        if (req.method === "GET") {
+            const eventRows = await runSQL(
+                `SELECT id, title, borrower_name, start_date, due_date, notes, created_by, created_at, closed_at, equipment_log
+                 FROM events ORDER BY created_at DESC LIMIT 200`
+            );
+
+            const movementRows = await runSQL(
+                `SELECT m.event_id, m.consumable_id, m.kind, m.quantity, m.unit, m.packaging, m.note, m.created_at,
+                        COALESCE(c.name, 'Törölt tétel') AS name
+                 FROM consumable_movements m
+                 LEFT JOIN consumables c ON c.id = m.consumable_id
+                 WHERE m.event_id IS NOT NULL
+                 ORDER BY m.id ASC`
+            );
+
+            const equipmentRows = await runSQL(
+                `SELECT id, nev, kod, allapot, event_id FROM szertar WHERE event_id IS NOT NULL`
+            );
+
+            const movementsByEvent = new Map();
+            (movementRows || []).forEach((m) => {
+                if (!movementsByEvent.has(m.event_id)) movementsByEvent.set(m.event_id, []);
+                movementsByEvent.get(m.event_id).push(m);
+            });
+
+            const equipmentByEvent = new Map();
+            (equipmentRows || []).forEach((item) => {
+                if (!equipmentByEvent.has(item.event_id)) equipmentByEvent.set(item.event_id, []);
+                equipmentByEvent.get(item.event_id).push({
+                    id: Number(item.id),
+                    nev: item.nev,
+                    kod: item.kod,
+                    returned: item.allapot !== "elvitt",
+                });
+            });
+
+            const events = (eventRows || []).map((e) => {
+                const lines = new Map();
+                (movementsByEvent.get(e.id) || []).forEach((m) => {
+                    if (!lines.has(m.consumable_id)) {
+                        lines.set(m.consumable_id, {
+                            consumableId: m.consumable_id,
+                            name: m.name,
+                            unit: m.unit,
+                            packaging: m.packaging,
+                            issued: 0,
+                            returned: 0,
+                            used: 0,
+                            movements: [],
+                        });
+                    }
+                    const line = lines.get(m.consumable_id);
+                    const qty = parseFloat(m.quantity) || 0;
+                    if (m.kind === "kiadas") line.issued += qty;
+                    else if (m.kind === "visszahozott") line.returned += qty;
+                    else if (m.kind === "felhasznalt") line.used += qty;
+                    line.movements.push({ kind: m.kind, quantity: qty, note: m.note, createdAt: m.created_at });
+                });
+
+                const items = [...lines.values()].map((l) => ({
+                    ...l,
+                    outstanding: Math.max(0, l.issued - l.returned - l.used),
+                }));
+
+                // Visszavett eszközök: a szertarból már leváltak, ezért az
+                // esemény naplójából (equipment_log) kerülnek a kártyára.
+                const logged = Array.isArray(e.equipment_log) ? e.equipment_log : [];
+                const loggedIds = new Set(logged.map((entry) => Number(entry.id)));
+                const equipment = [
+                    ...(equipmentByEvent.get(e.id) || []).filter(
+                        (item) => !loggedIds.has(item.id)
+                    ),
+                    ...logged.map((entry) => ({
+                        id: Number(entry.id),
+                        nev: entry.name,
+                        kod: entry.code,
+                        returned: true,
+                        returnedAt: entry.returnedAt,
+                    })),
+                ];
+
+                return {
+                    ...e,
+                    items,
+                    equipment,
+                };
+            });
+
+            return res.status(200).json(events);
+        }
+
+        if (req.method === "POST") {
+            const {
+                title,
+                borrowerName,
+                startDate,
+                dueDate,
+                notes,
+                items,
+                szertarIds,
+                equipmentIds,
+            } = req.body || {};
+
+            const cleanTitle = (title || borrowerName || "").toString().trim();
+            const cleanBorrower = (borrowerName || "").toString().trim();
+            const cleanNotes = (notes || "").toString().trim() || null;
+
+            if (!cleanTitle) {
+                return res.status(400).json({ error: "Adj nevet az eseménynek vagy a kölcsönzőnek." });
+            }
+            if (!cleanBorrower) {
+                return res.status(400).json({ error: "A kölcsönző neve kötelező." });
+            }
+
+            const consItems = (Array.isArray(items) ? items : [])
+                .map((i) => ({
+                    consumableId: parseInt(i.consumableId, 10),
+                    quantity: parseFloat(i.quantity),
+                }))
+                .filter((i) => i.consumableId && i.quantity > 0);
+
+            const equipIds = (Array.isArray(equipmentIds) ? equipmentIds : Array.isArray(szertarIds) ? szertarIds : [])
+                .map((id) => parseInt(id, 10))
+                .filter(Boolean);
+
+            if (consItems.length === 0 && equipIds.length === 0) {
+                return res.status(400).json({ error: "Válassz ki legalább egy eszközt vagy fogyóeszközt." });
+            }
+
+            const consumableRows = await runSQL("SELECT id, name, unit, packaging, quantity FROM consumables");
+            const consumablesById = new Map((consumableRows || []).map((c) => [Number(c.id), c]));
+
+            for (const item of consItems) {
+                const c = consumablesById.get(item.consumableId);
+                if (!c) {
+                    return res.status(400).json({ error: `Ismeretlen fogyóeszköz (#${item.consumableId}).` });
+                }
+                if (item.quantity > (parseFloat(c.quantity) || 0)) {
+                    return res.status(409).json({
+                        error: `Nincs elég készlet: ${c.name} (elérhető: ${c.quantity} ${c.unit}).`,
+                    });
+                }
+            }
+
+            const eventRows = await runSQL(
+                `INSERT INTO events (title, borrower_name, start_date, due_date, notes, created_by)
+                 VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+                [cleanTitle, cleanBorrower, startDate || null, dueDate || null, cleanNotes, userName]
+            );
+            const eventId = eventRows[0]?.id;
+            if (!eventId) {
+                return res.status(500).json({ error: "Nem sikerült létrehozni az eseményt." });
+            }
+
+            for (const item of consItems) {
+                await runSQL(
+                    `WITH upd AS (
+                        UPDATE consumables
+                        SET quantity = quantity - $1::numeric, updated_at = NOW()
+                        WHERE id = $2 AND quantity >= $1::numeric
+                        RETURNING id, unit, packaging
+                    )
+                    INSERT INTO consumable_movements (consumable_id, kind, quantity, unit, packaging, event_id, partner, note, created_by)
+                    SELECT id, 'kiadas', $1::numeric, unit, packaging, $3, $4, $5, $6 FROM upd
+                    RETURNING id`,
+                    [item.quantity, item.consumableId, eventId, cleanBorrower, cleanNotes, userName]
+                );
+            }
+
+            const equipment = [];
+            if (equipIds.length > 0) {
+                const allItems = await runSQL("SELECT id, nev, leiras FROM szertar");
+                const wanted = (allItems || []).filter((row) => equipIds.includes(Number(row.id)));
+
+                for (const item of wanted) {
+                    const base = item.leiras && item.leiras !== "NULL"
+                        ? item.leiras.replace(/\[Kiadás:.*?\]/g, "").trim()
+                        : "";
+                    const description = cleanNotes
+                        ? (base ? `${base} [Kiadás: ${cleanNotes}]` : `[Kiadás: ${cleanNotes}]`).slice(0, 100)
+                        : base.slice(0, 100);
+
+                    await runSQL(
+                        `UPDATE szertar
+                         SET allapot = 'elvitt', elvitel = true, elvitte = $1, datum = $2, datum_ig = $3,
+                             kiadta = $4, event_id = $5, leiras = $6
+                         WHERE id = $7`,
+                        [cleanBorrower, startDate || null, dueDate || null, userName, eventId, description, item.id]
+                    );
+                    equipment.push({ id: item.id, nev: item.nev });
+                }
+            }
+
+            await logActivity(
+                ecsetKod,
+                userName,
+                `Kiadás rögzítve: ${cleanTitle} (${cleanBorrower}) – ${consItems.length} fogyóeszköz, ${equipment.length} eszköz`
+            );
+
+            return res.status(201).json({
+                id: eventId,
+                title: cleanTitle,
+                borrowerName: cleanBorrower,
+                consumables: consItems.length,
+                equipment: equipment.length,
+            });
+        }
+
+        res.setHeader("Allow", ["GET", "POST"]);
+        return res.status(405).end(`Method ${req.method} Not Allowed`);
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ error: "Hiba történt a szerveren.", details: error.message });
+    }
+}

@@ -63,7 +63,7 @@ async function executeSQL(query, params = [], logMessage = null) {
 
 async function dbGetAllItems() {
     return await executeSQL(
-        "SELECT id, nev, kod, sorszam, helyszin, kategoria, allapot, elvitel, elvitte, datum, datum_ig, leiras, kiadta FROM szertar ORDER BY nev ASC, sorszam ASC",
+        "SELECT id, nev, kod, sorszam, helyszin, kategoria, allapot, elvitel, elvitte, datum, datum_ig, leiras, kiadta, event_id FROM szertar ORDER BY nev ASC, sorszam ASC",
     );
 }
 

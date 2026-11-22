@@ -824,18 +824,31 @@ if (consToggleAllBtn) {
 }
 
 // --- BULK ISSUE LOGIC ---
-function openBulkIssue() {
-    const panel = document.getElementById("bulkIssuePanel");
-    if (!panel) return;
-    panel.style.display = "block";
-    renderBulkIssueList();
-    document.getElementById("bulkIssueSearch")?.focus();
-    panel.scrollIntoView({ behavior: "smooth", block: "start" });
+// A kiadás az "Új Kiadás" űrlapból indul: eszközök + fogyóeszközök egy
+// eseményben. A kiválasztott fogyóeszközöket innen olvassa ki a mentés.
+function getBulkIssueSelection() {
+    const selected = [];
+    document.querySelectorAll("[id^='bulk-input-']").forEach((inp) => {
+        const amount = parseFloat(inp.value);
+        if (!amount || amount <= 0) return;
+        const consumableId = parseInt(
+            inp.id.replace("bulk-input-", ""),
+            10,
+        );
+        const c = consumablesData.find((x) => x.id === consumableId);
+        if (!c) return;
+        selected.push({
+            consumableId,
+            quantity: amount,
+            name: c.name,
+            unitLabel: getIssueUnitLabel(c),
+        });
+    });
+    return selected;
 }
 
-function closeBulkIssue() {
-    const panel = document.getElementById("bulkIssuePanel");
-    if (panel) panel.style.display = "none";
+function resetBulkIssuePanel() {
+    clearBulkIssueInputs();
 }
 
 function renderBulkIssueList(filter = "") {
@@ -913,91 +926,75 @@ function updateBulkIssueCount() {
     });
     const span = document.getElementById("bulkIssueSelectedCount");
     if (span) span.textContent = count > 0 ? `${count} tétel érintett` : "";
+
+    // A "Kiadás Mentése" gomb akkor aktív, ha van kiválasztott eszköz vagy
+    // fogyóeszköz.
+    const submitBtn = document.getElementById("bulkSubmitBtn");
+    if (submitBtn) {
+        const hasEquipment = window.hasBulkEquipmentSelection
+            ? window.hasBulkEquipmentSelection()
+            : false;
+        submitBtn.disabled = !(count > 0 || hasEquipment);
+    }
 }
 
-async function submitBulkIssue() {
-    const inputs = document.querySelectorAll("[id^='bulk-input-']");
-    const eventName = document.getElementById("bulkIssueEvent")?.value.trim();
-    const toUpdate = [];
+// --- BEÉRKEZÉS (új készlet: vásárlás, adomány, visszahozott áru) ---
+function buildStockInFields() {
+    const options = [...consumablesData]
+        .sort((a, b) => a.name.localeCompare(b.name, "hu"))
+        .map(
+            (c) =>
+                `<option value="${c.id}">${c.name} – ${getStockLabel(c)}</option>`,
+        )
+        .join("");
+    return `
+        <div class="form-group">
+            <label>Fogyóeszköz:</label>
+            <select id="stockInItem" class="status-filter" style="width: 100%; margin-top: 5px;">
+                ${options}
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Beérkező mennyiség:</label>
+            <input type="number" id="stockInQty" step="0.01" min="0.01" required placeholder="Pl. 6" />
+        </div>
+        <div class="form-group">
+            <label>Forrás / megjegyzés:</label>
+            <input type="text" id="stockInNote" placeholder="Pl. vásárlás, adomány, visszahozott áru" />
+        </div>
+        <p style="margin:-4px 0 0; font-size:0.85em; color: var(--text-muted);">
+            A mennyiséget a kiszerelések számában add meg (pl. 6 üveg), a készlet ezzel nő.
+        </p>
+    `;
+}
 
-    inputs.forEach((inp) => {
-        const amount = parseFloat(inp.value);
-        if (!amount || amount <= 0) return;
-        const id = parseInt(inp.id.replace("bulk-input-", ""));
-        const c = consumablesData.find((x) => x.id === id);
-        if (!c) return;
-        const newQty = Math.max(0, parseFloat(c.quantity) - amount);
-        toUpdate.push({ item: c, amount, newQty });
-    });
-
-    if (toUpdate.length === 0) {
-        alert("Nem adtál meg kiadandó mennyiséget egy tételnél sem.");
+function openStockInModal() {
+    if (!consumablesData.length) {
+        alert("Még nincs fogyóeszköz a listában.");
         return;
     }
-
-    const btn = document.getElementById("bulkIssueSubmitBtn");
-    btn.disabled = true;
-    btn.innerHTML = `<i class="ph ph-spinner ph-spin"></i> Folyamatban...`;
-
-    const eventLabel = eventName ? ` [${eventName}]` : "";
-    const failures = [];
-
-    for (const { item, amount, newQty } of toUpdate) {
-        try {
-            const res = await fetch(`/api/consumables/${item.id}`, {
-                method: "PUT",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    ...item,
-                    quantity: newQty,
-                    _logAction: "qty_change",
-                    _eventLabel: eventLabel,
-                }),
-            });
-            if (res.ok) {
-                item.quantity = newQty;
-                // Update stock badge in both the bulk panel and the main list in-place
-                const panelBadge = document.getElementById(
-                    `bulk-stock-${item.id}`,
-                );
-                if (panelBadge) panelBadge.textContent = getStockLabel(item);
-                patchConsumableQty(item);
-                // Clear the input
-                const inp = document.getElementById(`bulk-input-${item.id}`);
-                if (inp) inp.value = "";
-            } else {
-                failures.push(item.name);
-            }
-        } catch (e) {
-            failures.push(item.name);
-        }
-    }
-
-    btn.disabled = false;
-    btn.innerHTML = `<i class="ph ph-check-circle"></i> Kiadás jóváhagyása`;
-    updateBulkIssueCount();
-
-    if (failures.length > 0) {
-        alert(`A következő tételeknél hiba történt:\n${failures.join(", ")}`);
-    } else {
-        const summary = toUpdate
-            .map(({ item, amount }) => `${item.name}: -${formatQty(amount)} ${getIssueUnitLabel(item)}`.trim())
-            .join("\n");
-        openAlertModal(
-            "Kiadás rögzítve",
-            `${toUpdate.length} tétel sikeresen frissítve${eventLabel}:\n<br><br><small style="line-height:1.8;">${summary.replace(/\n/g, "<br>")}</small>`,
-            "var(--success-color, var(--primary-color))",
-        );
-    }
+    setModalState("stock_in", null);
+    modalTitle.innerHTML =
+        '<i class="ph ph-arrow-down"></i> Fogyóeszköz beérkezés';
+    modalDynamicFields.innerHTML = buildStockInFields();
+    resetModalButtons("Beérkezés rögzítése");
+    appModal.classList.add("show");
 }
-export { loadConsumables, renderConsumables, getCategoryLabel };
+
+export {
+    loadConsumables,
+    renderConsumables,
+    getCategoryLabel,
+    renderBulkIssueList,
+};
 window.openAddConsumableModal = openAddConsumableModal;
 window.openEditConsumableModal = openEditConsumableModal;
 window.updateConsumableQty = updateConsumableQty;
 window.deleteConsumable = deleteConsumable;
-window.openBulkIssue = openBulkIssue;
-window.closeBulkIssue = closeBulkIssue;
+window.openStockInModal = openStockInModal;
 window.filterBulkIssueList = filterBulkIssueList;
 window.clearBulkIssueInputs = clearBulkIssueInputs;
-window.submitBulkIssue = submitBulkIssue;
+window.getBulkIssueSelection = getBulkIssueSelection;
+window.resetBulkIssuePanel = resetBulkIssuePanel;
+window.renderBulkIssueList = renderBulkIssueList;
 window.updateBulkIssueCount = updateBulkIssueCount;
