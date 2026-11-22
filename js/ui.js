@@ -51,6 +51,21 @@ function resetModalButtons(submitText = "Mentés") {
 
 if (modalCancelBtn) modalCancelBtn.addEventListener("click", closeModal);
 
+// A modálon kívülre kattintva bezárul (minden nézetben ez a közös modál van).
+// A pointerdown-t is nézzük, hogy a modálon belül indított szövegkijelölés
+// ne zárja be véletlenül az ablakot.
+let modalPressStartedOutside = false;
+if (appModal) {
+    appModal.addEventListener("pointerdown", (e) => {
+        modalPressStartedOutside = e.target === appModal;
+    });
+    appModal.addEventListener("click", (e) => {
+        const shouldClose = modalPressStartedOutside && e.target === appModal;
+        modalPressStartedOutside = false;
+        if (shouldClose) closeModal();
+    });
+}
+
 if (modalForm) {
     modalForm.addEventListener("submit", async (e) => {
         e.preventDefault();

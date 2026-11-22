@@ -59,6 +59,12 @@ function getCategoryLabel(val) {
     return found ? found.label : val || "Egyéb";
 }
 
+// Kezelő gombok (kiadás / +/- / szerkesztés / törlés) csak menedzsernek és
+// adminnak; a sima felhasználó csak a listát és a szűrőket látja.
+function canManageConsumables() {
+    return window.userRole === "manager" || window.userRole === "admin";
+}
+
 function getSubcategories(category) {
     return CONS_SUBCATEGORIES[category] || [];
 }
@@ -525,7 +531,8 @@ function buildConsumableCard(c) {
             ${c.location ? `<p><i class="ph ph-map-pin"></i> <strong>Helyszín:</strong> ${c.location}</p>` : ""}
             ${c.description ? `<p><i class="ph ph-text-align-left"></i> ${c.description}</p>` : ""}
         </div>
-        <div style="display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap;">
+        ${canManageConsumables()
+            ? `<div style="display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap;">
             <div style="display:flex;gap:4px;flex:1;">
                 <button class="btn-secondary" onclick="updateConsumableQty(${c.id}, -1)" title="Csökkentés" style="padding:6px 12px;"><i class="ph ph-minus"></i></button>
                 <button class="btn-secondary" onclick="updateConsumableQty(${c.id}, 1)"  title="Növelés"   style="padding:6px 12px;"><i class="ph ph-plus"></i></button>
@@ -534,7 +541,8 @@ function buildConsumableCard(c) {
                 <button class="btn-secondary" onclick="openEditConsumableModal(${c.id})" title="Szerkesztés"><i class="ph ph-pencil-simple"></i></button>
                 <button class="btn-secondary" onclick="deleteConsumable(${c.id})" style="color:var(--danger-color);" title="Törlés"><i class="ph ph-trash"></i></button>
             </div>
-        </div>
+        </div>`
+            : ""}
     `;
 }
 
@@ -600,12 +608,14 @@ function buildConsumableGroupCard(members) {
                 ${m.location ? `<span style="font-size:0.8em;color:var(--text-muted);"><i class="ph ph-map-pin"></i> ${m.location}</span>` : ""}
                 ${m.description ? `<span style="font-size:0.8em;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px;" title="${m.description}">${m.description}</span>` : ""}
                 <span style="flex:1;"></span>
-                <div style="display:flex;gap:4px;">
+                ${canManageConsumables()
+                    ? `<div style="display:flex;gap:4px;">
                     <button class="btn-secondary" onclick="updateConsumableQty(${m.id}, -1)" title="Csökkentés" style="padding:4px 8px;"><i class="ph ph-minus"></i></button>
                     <button class="btn-secondary" onclick="updateConsumableQty(${m.id}, 1)" title="Növelés" style="padding:4px 8px;"><i class="ph ph-plus"></i></button>
                     <button class="btn-secondary" onclick="openEditConsumableModal(${m.id})" title="Szerkesztés" style="padding:4px 8px;"><i class="ph ph-pencil-simple"></i></button>
                     <button class="btn-secondary" onclick="deleteConsumable(${m.id})" style="color:var(--danger-color);padding:4px 8px;" title="Törlés"><i class="ph ph-trash"></i></button>
-                </div>
+                </div>`
+                    : ""}
             </div>
         `;
         })

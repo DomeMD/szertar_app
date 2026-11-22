@@ -71,8 +71,11 @@ export default async function handler(req, res) {
             }
         }
 
-        if (role !== "admin" && role !== "manager") {
-            return res.status(403).json({ error: "Csak menedzserek és adminisztrátorok férhetnek hozzá." });
+        // A lista (GET) minden bejelentkezett felhasználónak jár (publikus oldal),
+        // írás (POST) viszont kizárólag menedzsernek / adminnak.
+        const canManage = role === "admin" || role === "manager";
+        if (req.method !== "GET" && !canManage) {
+            return res.status(403).json({ error: "Csak menedzserek és adminisztrátorok módosíthatják a fogyóeszközöket." });
         }
 
         if (req.method === "GET") {
@@ -87,6 +90,9 @@ export default async function handler(req, res) {
         }
 
         if (req.method === "POST") {
+            if (!canManage) {
+                return res.status(403).json({ error: "Csak menedzserek és adminisztrátorok módosíthatják a fogyóeszközöket." });
+            }
             const { name, category, subcategory, quantity, unit, packaging, location, description } = req.body;
             const response = await fetch(neonSqlUrl, {
                 method: "POST",

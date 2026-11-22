@@ -73,8 +73,10 @@ export default async function handler(req, res) {
             }
         }
 
-        if (role !== "admin" && role !== "manager") {
-            return res.status(403).json({ error: "Csak menedzserek és adminisztrátorok férhetnek hozzá." });
+        // Módosítás (PUT) és törlés (DELETE) csak menedzsernek / adminnak.
+        const canManage = role === "admin" || role === "manager";
+        if (!canManage) {
+            return res.status(403).json({ error: "Csak menedzserek és adminisztrátorok módosíthatják a fogyóeszközöket." });
         }
 
         if (req.method === "PUT") {

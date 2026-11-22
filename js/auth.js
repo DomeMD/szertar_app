@@ -68,7 +68,13 @@ function enforceRoleUI() {
         if (btnLoans) btnLoans.remove();
         if (btnAdd) btnAdd.remove();
         if (btnAdmin) btnAdmin.remove();
-        if (btnConsumables) btnConsumables.remove();
+
+        // A fogyóeszközök oldal a sima felhasználóknak is elérhető,
+        // de csak a tartalmat és a szűrőket látják (kezelő gombok nélkül).
+        if (btnConsumables) btnConsumables.style.display = "inline-flex";
+        ["openBulkIssueBtn", "addConsumableBtn", "bulkIssuePanel"].forEach(
+            (id) => document.getElementById(id)?.remove(),
+        );
 
         // Hard erase the HTML from the DOM so it cannot be inspected
         const viewsToErase = [
@@ -76,7 +82,6 @@ function enforceRoleUI() {
             "view-manage-loans",
             "view-add-item",
             "view-admin",
-            "view-consumables",
         ];
         viewsToErase.forEach((id) => {
             const el = document.getElementById(id);

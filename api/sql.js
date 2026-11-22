@@ -75,6 +75,11 @@ export default async function handler(req, res) {
             if (!cleanQuery.includes("FROM SZERTAR")) {
                 return res.status(403).json({ error: "Érvénytelen tábla lekérdezés." });
             }
+            // A fogyóeszközök / jogosultságok / napló csak a saját, „role”-
+            // ellenőrzött végpontjaikon érhetők el (akár subquery-ben is tilos).
+            if (/\b(CONSUMABLES|USER_ROLES|ACTIVITY_LOGS)\b/.test(cleanQuery)) {
+                return res.status(403).json({ error: "Nincs jogosultságod ehhez a táblához." });
+            }
         } else if (role === "manager") {
             const allowedPrefixes = ["SELECT", "INSERT", "UPDATE", "DELETE"];
             const isAllowed = allowedPrefixes.some(prefix => cleanQuery.startsWith(prefix));
