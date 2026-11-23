@@ -1,3 +1,4 @@
+import { APP_CONFIG } from "./config.js";
 import { executeSQL } from "./api.js";
 import { openConfirmModal, openAlertModal } from "./ui.js";
 
@@ -87,7 +88,8 @@ function renderAdminTable() {
     tbody.innerHTML = filtered.map(r => {
         const dateStr = r.last_login ? new Date(r.last_login).toLocaleString('hu-HU') : 'Még nem lépett be';
         const nameStr = r.name || 'Ismeretlen';
-        const isAdmin = r.ecset_kod === "AA5368-9";
+        const isAdmin =
+            r.ecset_kod === APP_CONFIG.app.rootAdminKod;
         
         let roleBadgeClass = 'szertarban';
         if (r.role === 'admin') roleBadgeClass = 'elvitt';

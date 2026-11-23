@@ -1,3 +1,7 @@
+// Az első admin Ecset-kódja (éles környezetben állítsd be az
+// ADMIN_ECSET_KOD környezeti változót).
+const ADMIN_ECSET_KOD = process.env.ADMIN_ECSET_KOD || "AA5368-9";
+
 async function handleCollection(req, res) {
     // CORS headers
     res.setHeader("Access-Control-Allow-Credentials", true);
@@ -55,7 +59,7 @@ async function handleCollection(req, res) {
 
         // Fetch role from DB
         let role = "user";
-        if (ecsetKod === "AA5368-9") {
+        if (ecsetKod === ADMIN_ECSET_KOD) {
             role = "admin";
         } else {
             const roleRes = await fetch(neonSqlUrl, {
@@ -188,7 +192,7 @@ async function handleStock(req, res) {
         const userName = userData.name || userData.given_name || ecsetKod;
 
         let role = "user";
-        if (ecsetKod === "AA5368-9") {
+        if (ecsetKod === ADMIN_ECSET_KOD) {
             role = "admin";
         } else {
             const roleRows = await runSQL("SELECT role FROM user_roles WHERE ecset_kod = $1", [ecsetKod]);
@@ -304,7 +308,7 @@ async function handleItem(req, res) {
 
         // Fetch role from DB
         let role = "user";
-        if (ecsetKod === "AA5368-9") {
+        if (ecsetKod === ADMIN_ECSET_KOD) {
             role = "admin";
         } else {
             const roleRes = await fetch(neonSqlUrl, {
@@ -404,15 +408,33 @@ async function handleItem(req, res) {
 
 const COLLECTION_SEGMENT = "_index";
 
+// A Vercel nem minden futásidőben tölti ki a req.query.segments mezőt, ezért az
+// útvonalat a kérés URL-jéből is kiolvassuk. Üres útvonal (/api/consumables) és a
+// vercel.json rewrite (_index) egyaránt a gyűjtemény végpontot jelenti.
+function getSegments(req, base) {
+    const fromQuery = [].concat(req.query.segments || []);
+    if (fromQuery.length > 0) return fromQuery;
+
+    const path = (req.url || "").split("?")[0];
+    const prefix = `/api/${base}`;
+    if (!path.startsWith(prefix)) return fromQuery;
+
+    return path
+        .slice(prefix.length)
+        .split("/")
+        .filter(Boolean)
+        .map((part) => decodeURIComponent(part));
+}
+
 // Egy Vercel Function a fogyóeszköz végpontokra:
 //   /api/consumables        -> lista / létrehozás (vercel.json rewrite: _index)
 //   /api/consumables/stock  -> beérkezés
 //   /api/consumables/:id    -> módosítás / törlés
 export default function handler(req, res) {
-    const segments = [].concat(req.query.segments || []);
+    const segments = getSegments(req, "consumables");
 
     if (segments.length === 0) {
-        return res.status(404).json({ error: "Ismeretlen végpont." });
+        return handleCollection(req, res);
     }
 
     const first = segments[0];

@@ -1,3 +1,7 @@
+// Az első admin Ecset-kódja (éles környezetben állítsd be az
+// ADMIN_ECSET_KOD környezeti változót).
+const ADMIN_ECSET_KOD = process.env.ADMIN_ECSET_KOD || "AA5368-9";
+
 // Kiadási események: sátrak + fogyóeszközök közös kiadása.
 // GET  -> események listája (fogyóeszköz sorokkal és eszközökkel)
 // POST -> új kiadás rögzítése (készlet csökkentés + mozgások + eszköz státusz)
@@ -69,7 +73,7 @@ async function handleList(req, res) {
         const userName = userData.name || userData.given_name || ecsetKod;
 
         let role = "user";
-        if (ecsetKod === "AA5368-9") {
+        if (ecsetKod === ADMIN_ECSET_KOD) {
             role = "admin";
         } else {
             const roleRows = await runSQL("SELECT role FROM user_roles WHERE ecset_kod = $1", [ecsetKod]);
@@ -410,7 +414,7 @@ async function handleEvent(req, res) {
         const userName = userData.name || userData.given_name || ecsetKod;
 
         let role = "user";
-        if (ecsetKod === "AA5368-9") {
+        if (ecsetKod === ADMIN_ECSET_KOD) {
             role = "admin";
         } else {
             const roleRows = await runSQL("SELECT role FROM user_roles WHERE ecset_kod = $1", [ecsetKod]);
@@ -616,14 +620,32 @@ async function handleEvent(req, res) {
 
 const LIST_SEGMENT = "_list";
 
+// A Vercel nem minden futásidőben tölti ki a req.query.segments mezőt, ezért az
+// útvonalat a kérés URL-jéből is kiolvassuk. Üres útvonal (/api/events) és a
+// vercel.json rewrite (_list) egyaránt a lista végpontot jelenti.
+function getSegments(req, base) {
+    const fromQuery = [].concat(req.query.segments || []);
+    if (fromQuery.length > 0) return fromQuery;
+
+    const path = (req.url || "").split("?")[0];
+    const prefix = `/api/${base}`;
+    if (!path.startsWith(prefix)) return fromQuery;
+
+    return path
+        .slice(prefix.length)
+        .split("/")
+        .filter(Boolean)
+        .map((part) => decodeURIComponent(part));
+}
+
 // Egy Vercel Function a kiadási esemény végpontokra:
 //   /api/events      -> lista / kiadás létrehozása (vercel.json rewrite: _list)
 //   /api/events/:id  -> elszámolás / visszavétel / lezárás
 export default function handler(req, res) {
-    const segments = [].concat(req.query.segments || []);
+    const segments = getSegments(req, "events");
 
     if (segments.length === 0) {
-        return res.status(404).json({ error: "Ismeretlen végpont." });
+        return handleList(req, res);
     }
 
     const first = segments[0];

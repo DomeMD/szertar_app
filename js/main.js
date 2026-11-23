@@ -1,7 +1,29 @@
+import { APP_CONFIG } from "./config.js";
 import { renderItems, renderBulkLoanItems, renderManageLoans } from "./inventory.js";
 import { loadConsumables, renderBulkIssueList } from "./consumables.js";
 import { renderActiveEvents } from "./events.js";
 import { checkAuth } from "./auth.js";
+
+// --- MÁRKANÉV / SZÍNEK A CONFIGBÓL ---
+function applyBranding() {
+    const { app, colors } = APP_CONFIG;
+    document.title = app.title;
+
+    const brand = document.querySelector(".nav-brand");
+    if (brand) {
+        const suffix = app.organization ? ` - ${app.organization}` : "";
+        brand.innerHTML = `<i class="${app.brandIcon}"></i> ${app.title}${suffix}`;
+    }
+
+    const loginTitle = document.querySelector(".login-title");
+    if (loginTitle) loginTitle.textContent = app.title;
+
+    Object.entries(colors || {}).forEach(([name, value]) => {
+        if (value) document.documentElement.style.setProperty(name, value);
+    });
+}
+
+applyBranding();
 
 // --- VIEW ROUTER (NAVIGATION) ---
 function switchView(viewId) {

@@ -1,17 +1,17 @@
+import { APP_CONFIG } from "./config.js";
+
 import { executeSQL, sendEmailNotification, dbUpdateItem } from "./api.js";
 import { renderItems, renderManageLoans } from "./inventory.js";
 import { loadConsumables } from "./consumables.js";
 
 // --- HELPERS ---
+const LOCATION_LABELS = Object.fromEntries(
+    APP_CONFIG.inventory.locations.map((l) => [l.value, l.label]),
+);
+
 function formatLocation(loc) {
     if (!loc) return "";
-    const map = {
-        folyoso: "Folyosó",
-        "1. arkad": "1. árkád",
-        "2. arkad": "2. árkád",
-        "3. arkad": "3. árkád",
-    };
-    return map[loc] || loc;
+    return LOCATION_LABELS[loc] || loc;
 }
 
 function cleanCheckoutNotes(desc) {
@@ -357,13 +357,9 @@ function openEditModal(item) {
         <div class="form-group">
             <label>Helyszín:</label>
             <div class="location-grid" id="editLocationGrid">
-                <div class="loc-card ${item.helyszin === "1. arkad" ? "selected" : ""}" data-val="1. arkad">1. árkád</div>
-                <div class="loc-card ${item.helyszin === "2. arkad" ? "selected" : ""}" data-val="2. arkad">2. árkád</div>
-                <div class="loc-card ${item.helyszin === "3. arkad" ? "selected" : ""}" data-val="3. arkad">3. árkád</div>
-                <div class="loc-card ${item.helyszin === "folyoso" ? "selected" : ""}" data-val="folyoso">Folyosó</div>
-                <div class="loc-card ${!["1. arkad", "2. arkad", "3. arkad", "folyoso"].includes(item.helyszin) ? "selected" : ""}" data-val="custom">Egyéb...</div>
+                ${locationCardsHtml(item.helyszin)}
             </div>
-            <input type="text" id="modalLocation" value="${item.helyszin || ""}" class="${!["1. arkad", "2. arkad", "3. arkad", "folyoso"].includes(item.helyszin) ? "" : "is-hidden"}" />
+            <input type="text" id="modalLocation" value="${item.helyszin || ""}" class="${LOCATION_LABELS[item.helyszin] ? "is-hidden" : ""}" />
         </div>
     `;
     appModal.classList.add("show");
@@ -391,13 +387,9 @@ function openGroupEditModal(nev, group) {
         <div class="form-group">
             <label>Helyszín (minden elemre felülíródik):</label>
             <div class="location-grid" id="groupEditLocationGrid">
-                <div class="loc-card ${firstItem.helyszin === "1. arkad" ? "selected" : ""}" data-val="1. arkad">1. árkád</div>
-                <div class="loc-card ${firstItem.helyszin === "2. arkad" ? "selected" : ""}" data-val="2. arkad">2. árkád</div>
-                <div class="loc-card ${firstItem.helyszin === "3. arkad" ? "selected" : ""}" data-val="3. arkad">3. árkád</div>
-                <div class="loc-card ${firstItem.helyszin === "folyoso" ? "selected" : ""}" data-val="folyoso">Folyosó</div>
-                <div class="loc-card ${!["1. arkad", "2. arkad", "3. arkad", "folyoso"].includes(firstItem.helyszin) ? "selected" : ""}" data-val="custom">Egyéb...</div>
+                ${locationCardsHtml(firstItem.helyszin)}
             </div>
-            <input type="text" id="modalGroupLocation" value="${firstItem.helyszin || ""}" class="${!["1. arkad", "2. arkad", "3. arkad", "folyoso"].includes(firstItem.helyszin) ? "" : "is-hidden"}" />
+            <input type="text" id="modalGroupLocation" value="${firstItem.helyszin || ""}" class="${LOCATION_LABELS[firstItem.helyszin] ? "is-hidden" : ""}" />
         </div>
     `;
     appModal.classList.add("show");
@@ -461,6 +453,53 @@ function setupLocationCards(containerId, inputId) {
         });
     });
 }
+
+function locationCardsHtml(selected) {
+    const known = APP_CONFIG.inventory.locations.some(
+        (l) => l.value === selected,
+    );
+    const cards = APP_CONFIG.inventory.locations
+        .map(
+            (l) =>
+                `<div class="loc-card ${selected === l.value ? "selected" : ""}" data-val="${l.value}">${l.label}</div>`,
+        )
+        .join("");
+    return `${cards}<div class="loc-card ${known ? "" : "selected"}" data-val="custom">Egyéb...</div>`;
+}
+
+function categoryCardsHtml(selected) {
+    const known = APP_CONFIG.inventory.categories.some(
+        (c) => c.value === selected,
+    );
+    const cards = APP_CONFIG.inventory.categories
+        .map(
+            (c) =>
+                `<div class="loc-card ${selected === c.value ? "selected" : ""}" data-val="${c.value}">${c.label}</div>`,
+        )
+        .join("");
+    return `${cards}<div class="loc-card ${known ? "" : "selected"}" data-val="custom">Egyéb...</div>`;
+}
+
+// Az "Új tárgy" űrlap helyszín/kategória kártyáit a configból töltjük.
+function renderAddItemGrids() {
+    const firstLoc = APP_CONFIG.inventory.locations[0];
+    const locGrid = document.getElementById("addLocationGrid");
+    const locInput = document.getElementById("itemLocation");
+    if (locGrid && firstLoc) {
+        locGrid.innerHTML = locationCardsHtml(firstLoc.value);
+        if (locInput && !locInput.value) locInput.value = firstLoc.value;
+    }
+
+    const firstCat = APP_CONFIG.inventory.categories[0];
+    const catGrid = document.getElementById("addCategoryGrid");
+    const catInput = document.getElementById("itemCategory");
+    if (catGrid && firstCat) {
+        catGrid.innerHTML = categoryCardsHtml(firstCat.value);
+        if (catInput && !catInput.value) catInput.value = firstCat.value;
+    }
+}
+
+renderAddItemGrids();
 
 setupLocationCards("addLocationGrid", "itemLocation");
 setupLocationCards("addCategoryGrid", "itemCategory");

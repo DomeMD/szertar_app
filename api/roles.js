@@ -1,3 +1,7 @@
+// Az első admin Ecset-kódja (éles környezetben állítsd be az
+// ADMIN_ECSET_KOD környezeti változót).
+const ADMIN_ECSET_KOD = process.env.ADMIN_ECSET_KOD || "AA5368-9";
+
 export default async function handler(req, res) {
     const cookies = req.headers.cookie || "";
     const tokenCookie = cookies.split("; ").find(c => c.startsWith("ecset_token="));
@@ -29,7 +33,7 @@ export default async function handler(req, res) {
 
         // Fetch role from DB
         let role = "user";
-        if (ecsetKod === "AA5368-9") {
+        if (ecsetKod === ADMIN_ECSET_KOD) {
             role = "admin";
         } else {
             const roleRes = await fetch(neonSqlUrl, {
@@ -99,7 +103,7 @@ export default async function handler(req, res) {
             const { targetEcsetKod } = req.body;
             if (!targetEcsetKod) return res.status(400).json({ error: "Hiányzó adatok" });
             
-            if (targetEcsetKod === "AA5368-9") {
+            if (targetEcsetKod === ADMIN_ECSET_KOD) {
                 return res.status(400).json({ error: "A fő admint nem lehet törölni." });
             }
 

@@ -1,5 +1,6 @@
 import { switchView } from "./main.js";
 import { loadAdminData } from "./admin.js";
+import { APP_CONFIG } from "./config.js";
 
 
 
@@ -106,7 +107,8 @@ function enforceRoleUI() {
 }
 
 // Theme setup: cycle between light -> dark -> ecset
-const storedTheme = localStorage.getItem("theme") || "dark";
+const storedTheme =
+    localStorage.getItem("theme") || APP_CONFIG.app.defaultTheme;
 
 function applyTheme(theme) {
     document.body.classList.remove("dark-mode", "ecset-mode");

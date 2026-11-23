@@ -5,3 +5,8 @@ update_sql.js
 fogyo.csv
 csv_to_sql.py
 .freebuff/
+
+# Helyi környezeti változók (soha ne kerüljenek a repóba)
+.env
+.env.*
+!.env.example

@@ -1,3 +1,7 @@
+// Az első admin Ecset-kódja (éles környezetben állítsd be az
+// ADMIN_ECSET_KOD környezeti változót).
+const ADMIN_ECSET_KOD = process.env.ADMIN_ECSET_KOD || "AA5368-9";
+
 function handleLogin(req, res) {
     const clientId = process.env.OIDC_CLIENT_ID;
 
@@ -118,7 +122,7 @@ async function handleMe(req, res) {
              const neonSqlUrl = `https://${urlObj.hostname}/sql`;
              
              // First, automatically bootstrap the admin if they match the ecset_kod
-             if (ecsetKod === "AA5368-9") {
+             if (ecsetKod === ADMIN_ECSET_KOD) {
                  // Try to insert the admin if not exists
                  await fetch(neonSqlUrl, {
                      method: "POST",
@@ -152,7 +156,7 @@ async function handleMe(req, res) {
                      role = dbData.rows[0].role;
                  } else {
                      // Check if they are the hardcoded admin just in case table wasn't ready
-                     if (ecsetKod === "AA5368-9") role = "admin";
+                     if (ecsetKod === ADMIN_ECSET_KOD) role = "admin";
                  }
              }
         }

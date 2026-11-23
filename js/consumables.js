@@ -1,5 +1,7 @@
+import { APP_CONFIG, CONSUMABLE_LOCATIONS } from "./config.js";
 import {
     openAlertModal,
+    formatLocation,
     openConfirmModal,
     appModal,
     modalTitle,
@@ -13,46 +15,12 @@ let consumablesData = [];
 let consCurrentLocation = "All";
 let consGrouped = true; // group by category by default
 
-const CONS_UNITS = [
-    "g",
-    "liter",
-    "ml",
-    "db",
-    "csomag",
-    "zacskó",
-    "üveg",
-    "konzerv",
-    "doboz",
-    "guriga",
-];
-const CONS_CATEGORIES = [
-    { value: "elelmiszer", label: "Élelmiszer" },
-    { value: "fuszer", label: "Fűszer" },
-    { value: "vegyszer", label: "Vegyszer" },
-    { value: "higiena", label: "Higiéniai" },
-    { value: "gyogyszer", label: "Gyógyszer" },
-    { value: "egyeb", label: "Egyéb" },
-];
-const CONS_LOCATIONS = ["1. arkad", "2. arkad", "3. arkad", "folyoso"];
+const CONS_UNITS = APP_CONFIG.consumables.units;
+const CONS_CATEGORIES = APP_CONFIG.consumables.categories;
+const CONS_LOCATIONS = CONSUMABLE_LOCATIONS;
 
 // Amelyik kategóriánál üres a lista, ott a modal csak "Nincs" opciót mutat.
-const CONS_SUBCATEGORIES = {
-    elelmiszer: [
-        { value: "teszta", label: "Tészta" },
-        { value: "krem", label: "Májkrém / Pástétom" },
-        { value: "savanyu", label: "Savanyúság" },
-        { value: "konzerv", label: "Konzerv" },
-        { value: "muzli", label: "Műzli" },
-        { value: "", label: "" },
-        { value: "", label: "" },
-    ],
-    fuszer: [
-        { value: "bontatlan", label: "Bontatlan" },
-        { value: "bontott", label: "Bontott" },
-        { value: "edes", label: "Cukor / Puding / Kakaó" },
-    ],
-    egyeb: [{ value: "nyakkendo", label: "Nyakkendő" }],
-};
+const CONS_SUBCATEGORIES = APP_CONFIG.consumables.subcategories;
 
 function getCategoryLabel(val) {
     const found = CONS_CATEGORIES.find((c) => c.value === val);
@@ -198,16 +166,10 @@ function buildUnitSelector(selectedUnit) {
 
 // Build location card picker HTML (for modals)
 function buildLocationPicker(selectedLoc) {
-    const isCustom = selectedLoc && !CONS_LOCATIONS.includes(selectedLoc);
-    const locLabels = {
-        "1. arkad": "1. árkád",
-        "2. arkad": "2. árkád",
-        "3. arkad": "3. árkád",
-        folyoso: "Folyosó",
-    };
+    const isCustom = selectedLoc && !CONS_LOCATIONS.includes(selectedLoc);
     return `
         <div class="location-grid" id="consLocationGrid">
-            ${CONS_LOCATIONS.map((l) => `<div class="loc-card${selectedLoc === l ? " selected" : ""}" data-val="${l}">${locLabels[l]}</div>`).join("")}
+            ${CONS_LOCATIONS.map((l) => `<div class="loc-card${selectedLoc === l ? " selected" : ""}" data-val="${l}">${formatLocation(l)}</div>`).join("")}
             <div class="loc-card${isCustom ? " selected" : ""}" data-val="custom">Egyéb...</div>
         </div>
         <input type="text" id="consLocation" value="${isCustom ? selectedLoc : selectedLoc || ""}"
@@ -307,18 +269,11 @@ function renderConsLocationTabs() {
         ]),
     ];
     if (!locs.includes(consCurrentLocation)) consCurrentLocation = "All";
-    container.innerHTML = "";
-    const locLabels = {
-        All: "Összes",
-        "1. arkad": "1. árkád",
-        "2. arkad": "2. árkád",
-        "3. arkad": "3. árkád",
-        folyoso: "Folyosó",
-    };
+    container.innerHTML = "";
     locs.forEach((loc) => {
         const btn = document.createElement("button");
         btn.className = `tab-btn${loc === consCurrentLocation ? " active" : ""}`;
-        btn.textContent = locLabels[loc] || loc;
+        btn.textContent = loc === "All" ? "Összes" : formatLocation(loc);
         btn.onclick = () => {
             consCurrentLocation = loc;
             renderConsumables();
@@ -768,6 +723,19 @@ async function deleteConsumable(id) {
         alert("Hiba: " + e.message);
     }
 }
+
+// A kategória szűrő opcióit a configból töltjük (a HTML-ben csak alap van).
+function initConsumableCategoryFilter() {
+    const select = document.getElementById("consCategoryFilter");
+    if (!select) return;
+    select.innerHTML =
+        `<option value="all">Minden kategória</option>` +
+        CONS_CATEGORIES.map(
+            (c) => `<option value="${c.value}">${c.label}</option>`,
+        ).join("");
+}
+
+initConsumableCategoryFilter();
 
 // Consumables filter/sort/group event listeners
 document

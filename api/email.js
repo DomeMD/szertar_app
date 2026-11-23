@@ -1,3 +1,7 @@
+// Az első admin Ecset-kódja (éles környezetben állítsd be az
+// ADMIN_ECSET_KOD környezeti változót).
+const ADMIN_ECSET_KOD = process.env.ADMIN_ECSET_KOD || "AA5368-9";
+
 export default async function handler(req, res) {
     if (req.method !== "POST") return res.status(405).end();
     
@@ -29,7 +33,7 @@ export default async function handler(req, res) {
 
         // Fetch role
         let role = "user";
-        if (ecsetKod === "AA5368-9") {
+        if (ecsetKod === ADMIN_ECSET_KOD) {
             role = "admin";
         } else {
             const roleRes = await fetch(neonSqlUrl, {

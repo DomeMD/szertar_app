@@ -6,10 +6,6 @@
             "destination": "/api/consumables/_index"
         },
         {
-            "source": "/api/items",
-            "destination": "/api/items/_index"
-        },
-        {
             "source": "/api/events",
             "destination": "/api/events/_list"
         }

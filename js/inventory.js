@@ -1,3 +1,4 @@
+import { APP_CONFIG } from "./config.js";
 import { executeSQL, dbGetAllItems, sendEmailNotification } from "./api.js";
 import { switchView } from "./main.js";
 import { formatLocation, openCheckoutModal, openEditModal, openGroupEditModal, openConfirmModal, setupLocationCards } from "./ui.js";
@@ -87,12 +88,9 @@ if (categoryFilterDropdown)
 
 function renderTabs(items) {
     if (!tabsContainer) return;
-    const defaultLocations = [
-        "folyoso",
-        "1. arkad",
-        "2. arkad",
-        "3. arkad",
-    ];
+    const defaultLocations = APP_CONFIG.inventory.locations.map(
+        (l) => l.value,
+    );
     const dbLocations = items.map((i) => i.helyszin).filter(Boolean);
     const locations = [
         "All",
@@ -114,21 +112,36 @@ function renderTabs(items) {
     });
 }
 
+// A kategória szűrő opciói: config + az adatbázisban előforduló értékek.
+function renderCategoryFilter(items) {
+    if (!categoryFilterDropdown) return;
+    const currentCat = categoryFilterDropdown.value || "all";
+    const known = APP_CONFIG.inventory.categories;
+    const knownValues = known.map((c) => c.value);
+    const extra = [
+        ...new Set(items.map((i) => i.kategoria).filter(Boolean)),
+    ].filter((k) => !knownValues.includes(k));
+
+    categoryFilterDropdown.innerHTML =
+        `<option value="all">Minden kategória</option>` +
+        known
+            .map((c) => `<option value="${c.value}">${c.label}</option>`)
+            .join("") +
+        extra.map((k) => `<option value="${k}">${k}</option>`).join("");
+
+    categoryFilterDropdown.value = [...knownValues, ...extra].includes(
+        currentCat,
+    )
+        ? currentCat
+        : "all";
+}
+
 async function renderItems() {
     const items = await dbGetAllItems();
     renderTabs(items);
 
     // Populate Category Filter
-    if (categoryFilterDropdown) {
-        const currentCat = categoryFilterDropdown.value;
-        const dbCategories = items.map((i) => i.kategoria).filter(Boolean);
-        const categories = [
-            ...new Set(["sator", "szerszam", ...dbCategories]),
-        ];
-
-        if (categories.includes(currentCat))
-            categoryFilterDropdown.value = currentCat;
-    }
+    renderCategoryFilter(items);
 
     let filteredItems =
         currentTab === "All"
@@ -307,12 +320,9 @@ function renderBulkTabs(items) {
     const tabsContainer = document.getElementById("bulkLocationTabs");
     if (!tabsContainer) return;
 
-    const defaultLocations = [
-        "folyoso",
-        "1. arkad",
-        "2. arkad",
-        "3. arkad",
-    ];
+    const defaultLocations = APP_CONFIG.inventory.locations.map(
+        (l) => l.value,
+    );
     const dbLocations = items.map((i) => i.helyszin).filter(Boolean);
     const locations = [
         "All",
