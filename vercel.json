@@ -1,0 +1,17 @@
+{
+    "$schema": "https://openapi.vercel.sh/vercel.json",
+    "rewrites": [
+        {
+            "source": "/api/consumables",
+            "destination": "/api/consumables/_index"
+        },
+        {
+            "source": "/api/items",
+            "destination": "/api/items/_index"
+        },
+        {
+            "source": "/api/events",
+            "destination": "/api/events/_list"
+        }
+    ]
+}
