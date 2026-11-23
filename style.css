@@ -1683,3 +1683,258 @@ input:focus, select:focus, textarea:focus {
     max-width: 150px;
 }
 .cons-member-spacer { flex: 1; }
+/* ============================================================
+   MOBILE / TOUCH LAYOUT
+   Android (Chrome, Samsung Internet), iOS Safari. Kept last so it
+   wins over the desktop rules above; desktop/tablet untouched.
+   ============================================================ */
+
+.bulk-mobile-bar { display: none; }
+
+@media (max-width: 768px) {
+    html { scroll-padding-top: 96px; }
+
+    body { padding: 0; }
+    .view-section { padding: 0 12px 48px; }
+    /* The entrance transform makes `position: fixed` children scroll with the
+       page for 0.4s, so skip it on touch layouts. */
+    .view-section.active { animation: none; }
+
+    /* --- Navigation: one row, scrolls sideways, stays on screen --- */
+    .top-nav {
+        position: sticky;
+        top: 0;
+        z-index: 60;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        padding: 10px 12px;
+        margin-bottom: 16px;
+    }
+    .nav-brand { font-size: 1.05em; gap: 8px; }
+    .nav-buttons {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-x: contain;
+        gap: 4px;
+        padding: 2px 0 4px;
+        scrollbar-width: none;
+    }
+    .nav-buttons::-webkit-scrollbar { display: none; }
+    .nav-btn {
+        flex: 0 0 auto;
+        min-height: 44px;
+        padding: 10px 12px;
+        font-size: 0.95rem;
+    }
+    .theme-toggle {
+        min-width: 44px;
+        min-height: 44px;
+        margin-left: 0;
+    }
+    .nav-logout { max-width: none; }
+
+    /* --- Filter bars --- */
+    .list-controls {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        padding: 10px;
+        margin-bottom: 16px;
+    }
+    /* Only wrapper rows stack; the tab strips keep scrolling sideways */
+    .list-controls > div:not(.tabs-container) {
+        flex-direction: column;
+        width: 100%;
+        align-items: stretch;
+        gap: 8px;
+    }
+    .list-controls > .controls-row {
+        display: flex;
+        flex-direction: column !important;
+        gap: 8px;
+    }
+    /* Beats the old `.list-controls > div { flex-direction: column }` rule */
+    .list-controls .tabs-container {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: nowrap;
+        width: 100%;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-x: contain;
+        gap: 6px;
+        padding-bottom: 2px;
+        scrollbar-width: none;
+    }
+    .tabs-container::-webkit-scrollbar { display: none; }
+    .tab-btn {
+        flex: 0 0 auto;
+        min-height: 40px;
+        padding: 8px 14px;
+    }
+
+    /* Consumables / bulk toolbar: two columns instead of five stacked rows */
+    .list-controls.toolbar {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: stretch;
+        gap: 8px;
+        padding: 10px;
+    }
+    .list-controls.toolbar > .tabs-container,
+    .list-controls.toolbar > .field,
+    .list-controls.toolbar > .search-wide,
+    .list-controls.toolbar > #consSortSelect {
+        grid-column: 1 / -1;
+    }
+    .list-controls.toolbar > .status-filter,
+    .list-controls.toolbar > .cons-filter-select {
+        width: 100%;
+        max-width: none;
+        min-width: 0;
+    }
+    .list-controls.toolbar > .btn-compact {
+        width: 100%;
+        justify-content: center;
+    }
+    .status-filter { width: 100%; max-width: none; min-height: 44px; }
+
+    /* --- Touch sizing (44px) and iOS focus zoom (needs >=16px) --- */
+    input, select, textarea { font-size: 16px; }
+    .loc-card {
+        min-height: 44px;
+        padding: 10px 8px;
+        font-size: 0.95rem;
+    }
+    .btn-primary,
+    .btn-secondary,
+    .return-btn,
+    .toggle-status-btn { min-height: 44px; }
+    .btn-slim,
+    .btn-xs { min-height: 0; }
+
+    /* --- Cards --- */
+    .item-grid { gap: 16px; }
+    .item-card { padding: 14px; }
+    .group-header { gap: 8px; align-items: flex-start; }
+    .group-header h3 { align-items: flex-start; }
+    .group-header .badge-pill { flex-shrink: 0; margin-top: 2px; }
+    .group-header .truncate {
+        white-space: normal;
+        overflow: hidden;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        word-break: break-word;
+    }
+    .group-actions { gap: 6px; }
+    .group-edit-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        font-size: 0;
+    }
+    .group-edit-btn i { font-size: 1.1rem; }
+
+    /* --- "Összes kinyitása" row under the inventory filters --- */
+    .flex-end.mb-15 { margin-bottom: 10px; }
+
+    /* --- Event consumable rows --- */
+    .event-line-inputs { width: 100%; }
+    .event-line-inputs input { min-width: 0; }
+
+    /* --- Admin tables: drop the login column instead of scrolling --- */
+    #adminUsersTable th:nth-child(4),
+    #adminUsersTable td:nth-child(4) { display: none; }
+    .data-table th,
+    .data-table td { padding: 8px; }
+}
+
+/* --- Modal: full-screen sheet with reachable buttons --- */
+@media (max-width: 600px) {
+    .modal-overlay { padding: 0; align-items: stretch; }
+    .modal-content {
+        width: 100%;
+        max-width: none;
+        height: 100vh;
+        height: 100dvh;
+        max-height: 100vh;
+        max-height: 100dvh;
+        border: none;
+        border-radius: 0;
+        padding: 0 14px;
+        overscroll-behavior: contain;
+    }
+    .modal-content > h2 {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        margin: 0 -14px;
+        padding: 14px;
+        background: var(--card-bg);
+        border-bottom: 1px solid var(--card-border);
+        font-size: 1.25rem;
+        line-height: 1.3;
+    }
+    .modal-actions {
+        position: sticky;
+        bottom: 0;
+        z-index: 2;
+        margin: 18px -14px 0;
+        padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+        background: var(--card-bg);
+        border-top: 1px solid var(--card-border);
+    }
+    .modal-actions button { flex: 1; min-height: 46px; }
+
+    /* Mennyiség + Kiszerelés side by side, Mértékegység on its own row */
+    .modal-inline-row { flex-wrap: wrap; gap: 10px; }
+    .modal-inline-row > .form-group {
+        flex: 1 1 calc(50% - 5px);
+        min-width: 0;
+    }
+    .modal-inline-row > .form-group:last-child { flex: 1 1 100%; }
+    .unit-grid { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
+    .unit-grid .loc-card { min-height: 40px; }
+}
+
+/* --- Bulk loan: submit reachable while scrolling the item list --- */
+@media (max-width: 900px) {
+    #view-bulk-loan { padding-bottom: 96px; }
+    .bulk-mobile-bar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 70;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+        background: var(--card-bg);
+        border-top: 1px solid var(--card-border);
+        box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.18);
+    }
+    .bulk-mobile-count {
+        font-size: 0.9em;
+        color: var(--text-muted);
+        line-height: 1.2;
+    }
+    .bulk-mobile-count strong {
+        display: block;
+        font-size: 1.15em;
+        color: var(--text-main);
+    }
+    .bulk-mobile-bar .btn-primary {
+        flex: 1;
+        min-height: 46px;
+        justify-content: center;
+    }
+}

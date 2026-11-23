@@ -453,6 +453,10 @@ function updateBulkCounter() {
     const consumableCount = window.getBulkIssueSelection
         ? window.getBulkIssueSelection().length
         : 0;
+    document.getElementById("bulkMobileCount").textContent =
+        bulkSelectedIds.size + consumableCount;
+    document.getElementById("bulkMobileSubmitBtn").disabled =
+        bulkSelectedIds.size === 0 && consumableCount === 0;
     document.getElementById("bulkSubmitBtn").disabled =
         bulkSelectedIds.size === 0 && consumableCount === 0;
 }
