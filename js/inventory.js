@@ -59,10 +59,10 @@ if (toggleAllGroupsBtn) {
             const icon = header.querySelector(".dropdown-icon");
             if (shouldOpenAll) {
                 group.classList.add("expanded");
-                if (icon) icon.style.transform = "rotate(180deg)";
+                if (icon) icon.classList.add("is-open");
             } else {
                 group.classList.remove("expanded");
-                if (icon) icon.style.transform = "rotate(0deg)";
+                if (icon) icon.classList.remove("is-open");
             }
         });
 
@@ -154,10 +154,10 @@ async function renderItems() {
     }
 
     if (filteredItems.length === 0) {
-        if (noItemsMessage) noItemsMessage.style.display = "block";
+        if (noItemsMessage) noItemsMessage.classList.remove("is-hidden");
         return;
     } else {
-        if (noItemsMessage) noItemsMessage.style.display = "none";
+        if (noItemsMessage) noItemsMessage.classList.add("is-hidden");
     }
 
     const groupedItems = {};
@@ -175,18 +175,18 @@ async function renderItems() {
 
         let groupActions = "";
         if (window.userRole !== "user") {
-            groupActions = `<button class="action-btn group-edit-btn" style="padding: 4px 8px; font-size: 0.8em;"><i class="ph ph-pencil-simple"></i> Szerkesztés</button>`;
+            groupActions = `<button class="action-btn btn-slim group-edit-btn"><i class="ph ph-pencil-simple"></i> Szerkesztés</button>`;
         }
 
         header.innerHTML = `
-            <h3 style="margin: 0; font-size: 1.25rem; transition: color 0.2s; display:flex; align-items:center; gap:8px;">
-                <i class="ph ph-folder" style="color: var(--primary-color); flex-shrink:0;"></i>
-                <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${nev}</span>
-                <span style="color: var(--text-muted); font-size: 0.8em; background: var(--nav-bg); padding: 2px 8px; border-radius: 12px; flex-shrink:0; white-space:nowrap;">${group.length} db</span>
+            <h3 class="group-title">
+                <i class="ph ph-folder text-primary shrink-0"></i>
+                <span class="truncate">${nev}</span>
+                <span class="badge-pill">${group.length} db</span>
             </h3>
-            <div style="display:flex; align-items:center; gap:10px; flex-shrink:0;">
+            <div class="group-actions">
                 ${groupActions}
-                <i class="ph-bold ph-caret-down dropdown-icon" style="font-size: 1.2em; transition: transform 0.3s; color: var(--text-muted);"></i>
+                <i class="ph-bold ph-caret-down dropdown-icon"></i>
             </div>
         `;
 
@@ -201,8 +201,9 @@ async function renderItems() {
             }
             const isExpanded =
                 subItemsContainer.classList.toggle("expanded");
-            header.querySelector(".dropdown-icon").style.transform =
-                isExpanded ? "rotate(180deg)" : "rotate(0deg)";
+            header
+                .querySelector(".dropdown-icon")
+                .classList.toggle("is-open", isExpanded);
             updateToggleAllBtnState();
         });
 
@@ -217,7 +218,7 @@ async function renderItems() {
 
             const borrowedInfo =
                 item.elvitel && item.elvitte
-                    ? `<span style="color: var(--danger-color); font-weight: 600; font-size: 0.9em; display:flex; align-items:center; gap:4px; margin-top:4px;">
+                    ? `<span class="borrowed-info">
                          <i class="ph ph-user"></i> ${item.elvitte}, ${item.datum ? new Date(item.datum).toLocaleDateString() : ""} - ${item.datum_ig ? new Date(item.datum_ig).toLocaleDateString() : "Végtelenségig"}
                        </span>`
                     : "";
@@ -225,7 +226,7 @@ async function renderItems() {
             let subItemActions = "";
             if (window.userRole !== "user") {
                 subItemActions = `
-                <div class="actions" style="margin-top: 0; align-items: center; display: flex; flex-wrap: wrap; gap: 8px;">
+                <div class="actions actions-tight">
                     <button class="action-btn toggle-status-btn" data-id="${item.id}">
                         <i class="ph ${isSzertar ? "ph-export" : "ph-download-simple"}"></i>
                         ${isSzertar ? "Kiadás" : "Visszavétel"}
@@ -236,17 +237,17 @@ async function renderItems() {
             }
 
             subItem.innerHTML = `
-                <div style="flex: 1;">
-                    <p style="margin: 0; font-size: 0.95em; color: var(--text-main);">
-                        <strong>Kód:</strong> ${item.kod || "-"} | <strong style="color:var(--primary-color);">Kat:</strong> ${item.kategoria || "-"}
+                <div class="flex-1">
+                    <p class="item-code">
+                        <strong>Kód:</strong> ${item.kod || "-"} | <strong class="text-primary">Kat:</strong> ${item.kategoria || "-"}
                     </p>
-                    <div style="margin: 6px 0 0 0; display:flex; flex-direction:column; gap:2px;">
+                    <div class="item-flags">
                         <span class="status ${item.allapot}">
                             <i class="ph ${statusIcon}"></i> ${statusText}
                         </span> 
                         ${borrowedInfo}
                     </div>
-                    ${item.leiras && item.leiras !== "NULL" ? `<p style="margin: 8px 0 0 0; font-size: 0.85em; color: var(--text-muted); font-style: italic;"><i class="ph ph-note"></i> ${item.leiras}</p>` : ""}
+                    ${item.leiras && item.leiras !== "NULL" ? `<p class="item-note"><i class="ph ph-note"></i> ${item.leiras}</p>` : ""}
                 </div>
                 ${subItemActions}
             `;
@@ -384,24 +385,15 @@ async function renderBulkLoanItems() {
     for (const key of sortedKeys) {
         const group = grouped[key];
         const groupHeader = document.createElement("div");
-        groupHeader.style.gridColumn = "1 / -1";
-        groupHeader.style.borderBottom =
-            "2px solid var(--container-border)";
-        groupHeader.style.paddingBottom = "8px";
-        groupHeader.style.marginTop = "10px";
-        groupHeader.style.display = "flex";
-        groupHeader.style.justifyContent = "space-between";
-        groupHeader.style.alignItems = "center";
+        groupHeader.className = "bulk-group-header";
 
         const title = document.createElement("h3");
         const icon = "ph-folder-open";
-        title.innerHTML = `<i class="ph ${icon}" style="color: var(--primary-color);"></i> ${key}`;
-        title.style.margin = "0";
+        title.innerHTML = `<i class="ph ${icon} text-primary"></i> ${key}`;
+        title.className = "bulk-group-title";
 
         const selectAllBtn = document.createElement("button");
-        selectAllBtn.className = "btn-secondary";
-        selectAllBtn.style.padding = "4px 8px";
-        selectAllBtn.style.fontSize = "0.85em";
+        selectAllBtn.className = "btn-secondary btn-slim";
         const allSelected = group.every((item) =>
             bulkSelectedIds.has(item.id),
         );
@@ -436,9 +428,9 @@ async function renderBulkLoanItems() {
             }
             card.dataset.id = item.id;
             card.innerHTML = `
-                <div style="width:100%;">
-                    <p style="margin:0; font-weight:500; color:var(--text-main);"><strong>Kód:</strong> ${item.kod || "-"}</p>
-                    <p style="margin:4px 0 0 0; font-size: 0.85em; color: var(--text-muted);"><i class="ph ph-map-pin"></i> Hely: ${formatLocation(item.helyszin)}</p>
+                <div class="w-full">
+                    <p class="bulk-item-code"><strong>Kód:</strong> ${item.kod || "-"}</p>
+                    <p class="bulk-item-meta"><i class="ph ph-map-pin"></i> Hely: ${formatLocation(item.helyszin)}</p>
                 </div>
             `;
 
@@ -598,7 +590,7 @@ async function renderManageLoans() {
 
     if (loanedItems.length === 0) {
         listContainer.innerHTML =
-            "<p style='color: var(--text-muted); font-style: italic;'>Jelenleg nincs kiadott tétel.</p>";
+            "<p class='text-muted text-italic'>Jelenleg nincs kiadott tétel.</p>";
         return;
     }
 
@@ -629,45 +621,28 @@ async function renderManageLoans() {
     Object.values(groupedLoans).forEach((group) => {
         const record = document.createElement("div");
         record.className = "loan-record";
-        record.style.flexDirection = "column";
-        record.style.alignItems = "stretch";
-        record.style.gap = "20px";
+        record.classList.add("loan-record--stack");
 
         const header = document.createElement("div");
-        header.style.display = "flex";
-        header.style.justifyContent = "space-between";
-        header.style.alignItems = "flex-start";
-        header.style.flexWrap = "wrap";
-        header.style.gap = "15px";
-        header.style.borderBottom = "1px solid var(--container-border)";
-        header.style.paddingBottom = "15px";
+        header.className = "loan-record-header";
 
         header.innerHTML = `
             <div class="loan-info">
-                <h3 style="margin: 0 0 10px 0; color: var(--warning-color); display:flex; align-items:center; gap:8px;">
+                <h3 class="loan-record-title">
                     <i class="ph-fill ph-user"></i> ${group.borrower}
                 </h3>
-                <p><i class="ph-bold ph-calendar-blank" style="color:var(--text-muted);"></i> <strong>Kiadás Dátuma:</strong> ${group.date ? new Date(group.date).toLocaleDateString() : "Ismeretlen"} - ${group.endDate ? new Date(group.endDate).toLocaleDateString() : "Végtelenségig"}</p>
-                <p style="margin-top: 8px;"><i class="ph-bold ph-identification-card" style="color:var(--text-muted);"></i> <strong>Kiadta:</strong> ${group.kiadta}</p>
-                ${group.note ? `<p style="color: var(--text-muted); font-style: italic; margin-top: 8px;"><i class="ph ph-note"></i> ${group.note}</p>` : ""}
+                <p><i class="ph-bold ph-calendar-blank text-muted"></i> <strong>Kiadás Dátuma:</strong> ${group.date ? new Date(group.date).toLocaleDateString() : "Ismeretlen"} - ${group.endDate ? new Date(group.endDate).toLocaleDateString() : "Végtelenségig"}</p>
+                <p class="mt-8"><i class="ph-bold ph-identification-card text-muted"></i> <strong>Kiadta:</strong> ${group.kiadta}</p>
+                ${group.note ? `<p class="text-muted text-italic mt-8"><i class="ph ph-note"></i> ${group.note}</p>` : ""}
             </div>
             <div>
-                <button class="return-all-btn return-btn" style="background: var(--nav-bg); color: var(--text-main); border: 1px solid var(--container-border); box-shadow: none;">
+                <button class="return-all-btn return-btn return-all-btn--soft">
                     <i class="ph-bold ph-check-square"></i> Összes Visszavétele
                 </button>
             </div>
         `;
 
         const returnAllBtn = header.querySelector(".return-all-btn");
-        returnAllBtn.addEventListener(
-            "mouseover",
-            () =>
-                (returnAllBtn.style.background = "var(--container-border)"),
-        );
-        returnAllBtn.addEventListener(
-            "mouseout",
-            () => (returnAllBtn.style.background = "var(--nav-bg)"),
-        );
 
         returnAllBtn.addEventListener("click", () => {
             openConfirmModal(
@@ -681,28 +656,18 @@ async function renderManageLoans() {
         });
 
         const itemsContainer = document.createElement("div");
-        itemsContainer.style.display = "flex";
-        itemsContainer.style.flexDirection = "column";
-        itemsContainer.style.gap = "10px";
+        itemsContainer.className = "loan-items";
 
         group.items.forEach((item) => {
             const itemRow = document.createElement("div");
-            itemRow.style.display = "flex";
-            itemRow.style.justifyContent = "space-between";
-            itemRow.style.alignItems = "center";
-            itemRow.style.padding = "12px 15px";
-            itemRow.style.background = "var(--sub-item-bg)";
-            itemRow.style.borderRadius = "8px";
-            itemRow.style.border = "1px solid var(--sub-item-border)";
-            itemRow.style.flexWrap = "wrap";
-            itemRow.style.gap = "10px";
+            itemRow.className = "loan-item-row";
 
             itemRow.innerHTML = `
                 <div>
-                    <strong style="color: var(--text-main); font-size: 1.05em;">${item.nev}</strong> 
-                    <span style="font-size: 0.85em; color: var(--text-muted); margin-left: 10px;">(Kód: ${item.kod || "-"})</span>
+                    <strong class="loan-item-name">${item.nev}</strong> 
+                    <span class="loan-item-code">(Kód: ${item.kod || "-"})</span>
                 </div>
-                <button class="return-single-btn return-btn" data-id="${item.id}" style="padding: 8px 14px; font-size: 0.9em;">
+                <button class="return-single-btn return-btn btn-tight btn-compact" data-id="${item.id}">
                     <i class="ph-bold ph-download-simple"></i> Visszavétel
                 </button>
             `;

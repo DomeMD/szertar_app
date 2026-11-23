@@ -9,7 +9,7 @@ async function loadAdminData() {
     const tbody = document.getElementById("adminRolesListBody");
     if (!tbody) return;
 
-    tbody.innerHTML = `<tr><td colspan="5" style="padding: 15px; text-align: center;">Töltés...</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="5" class="table-status">Töltés...</td></tr>`;
     try {
         const res = await fetch("/api/roles");
         if (!res.ok) throw new Error(await res.text());
@@ -29,7 +29,7 @@ async function loadAdminData() {
         renderAdminTable();
         loadActivityLogs(); // Also refresh logs
     } catch (e) {
-        tbody.innerHTML = `<tr><td colspan="5" style="padding: 15px; text-align: center; color: var(--danger-color);">Hiba: ${e.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" class="table-status text-danger">Hiba: ${e.message}</td></tr>`;
     }
 }
 
@@ -38,14 +38,14 @@ async function loadActivityLogs() {
     const tbody = document.getElementById("adminLogsListBody");
     if (!tbody) return;
 
-    tbody.innerHTML = `<tr><td colspan="3" style="padding: 15px; text-align: center;">Töltés...</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="3" class="table-status">Töltés...</td></tr>`;
     try {
         const res = await fetch("/api/logs");
         if (!res.ok) throw new Error(await res.text());
         const data = await res.json();
 
         if (data.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="3" style="padding: 15px; text-align: center;">Még nincs rögzített tevékenység.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="3" class="table-status">Még nincs rögzített tevékenység.</td></tr>`;
             return;
         }
 
@@ -54,15 +54,15 @@ async function loadActivityLogs() {
             const nameStr = log.name || log.ecset_kod || 'Ismeretlen';
             
             return `
-            <tr style="border-bottom: 1px solid var(--container-border);">
-                <td style="padding: 12px; color: var(--text-muted); font-size: 0.9em; white-space: nowrap;">${dateStr}</td>
-                <td style="padding: 12px;"><strong>${nameStr}</strong></td>
-                <td style="padding: 12px;">${log.action}</td>
+            <tr>
+                <td class="cell-muted text-nowrap">${dateStr}</td>
+                <td><strong>${nameStr}</strong></td>
+                <td>${log.action}</td>
             </tr>
             `;
         }).join('');
     } catch (e) {
-        tbody.innerHTML = `<tr><td colspan="3" style="padding: 15px; text-align: center; color: var(--danger-color);">Hiba: ${e.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="3" class="table-status text-danger">Hiba: ${e.message}</td></tr>`;
     }
 };
 
@@ -80,7 +80,7 @@ function renderAdminTable() {
     });
 
     if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" style="padding: 15px; text-align: center;">Nincs találat.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" class="table-status">Nincs találat.</td></tr>`;
         return;
     }
 
@@ -93,18 +93,16 @@ function renderAdminTable() {
         if (r.role === 'admin') roleBadgeClass = 'elvitt';
         if (r.role === 'manager') roleBadgeClass = 'manager-badge'; // We might need to add this CSS or just use inline
 
-        const roleStyle = r.role === 'manager' ? 'background: #ff9800; color: #fff;' : '';
-
         return `
-        <tr style="border-bottom: 1px solid var(--container-border);">
-            <td style="padding: 12px;"><strong>${nameStr}</strong></td>
-            <td style="padding: 12px;">${r.ecset_kod}</td>
-            <td style="padding: 12px;"><span class="status ${roleBadgeClass}" style="${roleStyle}">${r.role}</span></td>
-            <td style="padding: 12px; color: var(--text-muted); font-size: 0.9em;">${dateStr}</td>
-            <td style="padding: 12px; text-align: right;">
+        <tr>
+            <td><strong>${nameStr}</strong></td>
+            <td>${r.ecset_kod}</td>
+            <td><span class="status ${roleBadgeClass}">${r.role}</span></td>
+            <td class="cell-muted">${dateStr}</td>
+            <td class="text-right">
                 ${isAdmin ? 
-                    '<span style="font-size: 0.8em; color: var(--text-muted);">Fő Admin</span>' : 
-                    `<button class="btn-secondary" onclick="deleteRole('${r.ecset_kod}')" style="padding: 4px 8px; font-size: 0.8em; color: var(--danger-color); border-color: var(--danger-color);"><i class="ph ph-trash"></i></button>`
+                    '<span class="fs-08 text-muted">Fő Admin</span>' : 
+                    `<button class="btn-secondary btn-slim btn-outline-danger" onclick="deleteRole('${r.ecset_kod}')"><i class="ph ph-trash"></i></button>`
                 }
             </td>
         </tr>

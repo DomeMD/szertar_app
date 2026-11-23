@@ -17,34 +17,30 @@ async function checkAuth() {
         if (data.loggedIn) {
             window.loggedInUser = data.user;
             window.userRole = data.role || "user";
-            document.getElementById("loginBtn").style.display = "none";
-            document.getElementById("logoutBtn").style.display =
-                "inline-flex";
+            document.getElementById("loginBtn").classList.add("is-hidden");
+            document.getElementById("logoutBtn").classList.remove("is-hidden");
             document.getElementById("userNameSpan").innerText =
                 data.user.name || data.user.preferred_username;
-            document.getElementById("loginOverlay").style.display = "none";
+            document.getElementById("loginOverlay").classList.add("is-hidden");
 
             enforceRoleUI();
             switchView("view-inventory");
         } else {
             window.loggedInUser = null;
             window.userRole = null;
-            document.getElementById("loginBtn").style.display =
-                "inline-flex";
-            document.getElementById("logoutBtn").style.display = "none";
+            document.getElementById("loginBtn").classList.remove("is-hidden");
+            document.getElementById("logoutBtn").classList.add("is-hidden");
             document.getElementById("loginOverlayText").innerHTML =
                 "A folytatáshoz bejelentkezés szükséges.";
-            document.getElementById("loginOverlayBtn").style.display =
-                "inline-flex";
-            document.getElementById("loginOverlay").style.display = "flex";
+            document.getElementById("loginOverlayBtn").classList.remove("is-hidden");
+            document.getElementById("loginOverlay").classList.remove("is-hidden");
         }
     } catch (e) {
         console.error("Auth check failed:", e);
         document.getElementById("loginOverlayText").innerHTML =
             "Hiba történt a hitelesítés során.";
-        document.getElementById("loginOverlayBtn").style.display =
-            "inline-flex";
-        document.getElementById("loginOverlay").style.display = "flex";
+        document.getElementById("loginOverlayBtn").classList.remove("is-hidden");
+        document.getElementById("loginOverlay").classList.remove("is-hidden");
     }
 }
 checkAuth();
@@ -71,7 +67,7 @@ function enforceRoleUI() {
 
         // A fogyóeszközök oldal a sima felhasználóknak is elérhető,
         // de csak a tartalmat és a szűrőket látják (kezelő gombok nélkül).
-        if (btnConsumables) btnConsumables.style.display = "inline-flex";
+        if (btnConsumables) btnConsumables.classList.remove("is-hidden");
         ["stockInBtn", "addConsumableBtn", "bulkIssuePanel"].forEach(
             (id) => document.getElementById(id)?.remove(),
         );
@@ -88,21 +84,21 @@ function enforceRoleUI() {
             if (el) el.remove();
         });
     } else if (role === "manager") {
-        if (btnBulk) btnBulk.style.display = "inline-flex";
-        if (btnLoans) btnLoans.style.display = "inline-flex";
-        if (btnAdd) btnAdd.style.display = "inline-flex";
-        if (btnConsumables) btnConsumables.style.display = "inline-flex";
+        if (btnBulk) btnBulk.classList.remove("is-hidden");
+        if (btnLoans) btnLoans.classList.remove("is-hidden");
+        if (btnAdd) btnAdd.classList.remove("is-hidden");
+        if (btnConsumables) btnConsumables.classList.remove("is-hidden");
         if (btnAdmin) btnAdmin.remove();
 
         // Hard erase admin HTML
         const adminEl = document.getElementById("view-admin");
         if (adminEl) adminEl.remove();
     } else if (role === "admin") {
-        if (btnBulk) btnBulk.style.display = "inline-flex";
-        if (btnLoans) btnLoans.style.display = "inline-flex";
-        if (btnAdd) btnAdd.style.display = "inline-flex";
-        if (btnConsumables) btnConsumables.style.display = "inline-flex";
-        if (btnAdmin) btnAdmin.style.display = "inline-flex";
+        if (btnBulk) btnBulk.classList.remove("is-hidden");
+        if (btnLoans) btnLoans.classList.remove("is-hidden");
+        if (btnAdd) btnAdd.classList.remove("is-hidden");
+        if (btnConsumables) btnConsumables.classList.remove("is-hidden");
+        if (btnAdmin) btnAdmin.classList.remove("is-hidden");
 
         // Load admin data
         loadAdminData();

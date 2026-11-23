@@ -111,7 +111,7 @@ function buildEventCard(ev) {
         <div class="event-header">
             <div>
                 <h3>
-                    <i class="ph ph-calendar-check" style="color:var(--primary-color);"></i>
+                    <i class="ph ph-calendar-check text-primary"></i>
                     ${esc(ev.title)}
                     <span class="event-badge ${ev.closed_at ? "closed" : "open"}">${ev.closed_at ? "Lezárva" : "Nyitott"}</span>
                 </h3>
@@ -197,7 +197,7 @@ function closeEvent(ev) {
     }
     const warningHtml =
         warnings.length > 0
-            ? `<br><br><span style="color: var(--warning-color);"><i class="ph ph-warning"></i> Figyelem: ${warnings.join(", ")}.</span>`
+            ? `<br><br><span class="text-warning"><i class="ph ph-warning"></i> Figyelem: ${warnings.join(", ")}.</span>`
             : "";
 
     openConfirmModal(
@@ -216,17 +216,17 @@ let closedExpanded = false;
 async function renderActiveEvents() {
     const container = document.getElementById("activeEventsList");
     if (!container) return;
-    container.innerHTML = `<p style="color: var(--text-muted); padding: 20px 0;"><i class="ph ph-spinner ph-spin"></i> Töltés...</p>`;
+    container.innerHTML = `<p class="text-muted event-status"><i class="ph ph-spinner ph-spin"></i> Töltés...</p>`;
 
     try {
         const res = await fetch("/api/events");
         if (!res.ok) {
-            container.innerHTML = `<p style="color: var(--danger-color); padding: 20px 0;">Hiba a kiadások betöltésekor.</p>`;
+            container.innerHTML = `<p class="text-danger event-status">Hiba a kiadások betöltésekor.</p>`;
             return;
         }
         const events = await res.json();
         if (!Array.isArray(events) || events.length === 0) {
-            container.innerHTML = `<p style="color: var(--text-muted); font-style: italic; padding: 10px 0;">Még nincs rögzített kiadás.</p>`;
+            container.innerHTML = `<p class="event-hint-block">Még nincs rögzített kiadás.</p>`;
             return;
         }
 
@@ -238,7 +238,7 @@ async function renderActiveEvents() {
         container.innerHTML = "";
 
         if (openEvents.length === 0) {
-            container.innerHTML = `<p style="color: var(--text-muted); font-style: italic; padding: 10px 0;">${
+            container.innerHTML = `<p class="event-hint-block">${
                 closedEvents.length
                     ? "Minden kiadás le van zárva."
                     : "Még nincs rögzített kiadás."
@@ -272,7 +272,7 @@ async function renderActiveEvents() {
             container.appendChild(list);
         }
     } catch (err) {
-        container.innerHTML = `<p style="color: var(--danger-color); padding: 20px 0;">Hiba: ${esc(err.message)}</p>`;
+        container.innerHTML = `<p class="text-danger event-status">Hiba: ${esc(err.message)}</p>`;
     }
 }
 

@@ -32,46 +32,33 @@
                     <i class="ph ph-plus-circle"></i> Új Tárgy
                 </button>
                 <button
-                    class="nav-btn"
+                    class="nav-btn is-hidden"
                     data-view="view-consumables"
                     id="navConsumablesBtn"
-                    style="display: none"
                 >
                     <i class="ph ph-drop"></i> Fogyóeszközök
                 </button>
                 <button
-                    class="nav-btn"
+                    class="nav-btn is-hidden"
                     data-view="view-admin"
                     id="navAdminBtn"
-                    style="display: none"
                 >
                     <i class="ph ph-shield-check"></i> Admin
                 </button>
                 <a
                     href="/api/auth/login"
                     id="loginBtn"
-                    class="nav-btn"
-                    style="color: var(--primary-color)"
+                    class="nav-btn text-primary"
                 >
                     <i class="ph ph-sign-in"></i> Belépés
                 </a>
                 <a
                     href="/api/auth/logout"
                     id="logoutBtn"
-                    class="nav-btn"
-                    style="
-                        display: none;
-                        color: var(--danger-color);
-                        max-width: 250px;
-                    "
+                    class="nav-btn is-hidden text-danger nav-logout"
                 >
-                    <b><i class="ph ph-sign-out" style="flex-shrink: 0"></i></b>
-                    <span
-                        style="
-                            white-space: nowrap;
-                            overflow: hidden;
-                            text-overflow: ellipsis;
-                        "
+                    <b><i class="ph ph-sign-out shrink-0"></i></b>
+                    <span class="nav-user-name"
                         >Kilépés (<span id="userNameSpan"></span>)</span
                     >
                 </a>
@@ -89,7 +76,7 @@
                 <section id="view-inventory" class="view-section active">
                     <div class="list-controls">
                         <div id="locationTabs" class="tabs-container"></div>
-                        <div style="display: flex; gap: 10px">
+                        <div class="controls-row">
                             <select id="categoryFilter" class="status-filter">
                                 <option value="all">Minden kategória</option>
                                 <option value="sator">Sátor</option>
@@ -109,26 +96,10 @@
                             </div>
                         </div>
                     </div>
-                    <div
-                        style="
-                            display: flex;
-                            justify-content: flex-end;
-                            margin-bottom: 15px;
-                            width: 100%;
-                        "
-                    >
+                    <div class="flex-end mb-15 w-full">
                         <button
                             id="toggleAllGroupsBtn"
-                            class="btn-secondary"
-                            style="
-                                padding: 8px 16px;
-                                font-size: 0.9em;
-                                display: flex;
-                                align-items: center;
-                                gap: 8px;
-                                width: auto;
-                                background-color: var(--card-bg);
-                            "
+                            class="btn-secondary btn-compact btn-wide"
                         >
                             <i class="ph ph-arrows-out-line-vertical"></i>
                             <span id="toggleAllGroupsText"
@@ -136,17 +107,7 @@
                             >
                         </button>
                     </div>
-                    <p
-                        id="noItemsMessage"
-                        style="
-                            display: none;
-                            text-align: center;
-                            color: var(--text-muted);
-                            font-style: italic;
-                            width: 100%;
-                            padding: 40px 0;
-                        "
-                    >
+                    <p id="noItemsMessage" class="empty-state is-hidden">
                         Nincs megjeleníthető elem.
                     </p>
 
@@ -160,62 +121,31 @@
                     </h2>
                     <div class="bulk-loan-container">
                         <div class="bulk-selection-area">
-                            <h3
-                                style="
-                                    margin-bottom: 15px;
-                                    color: var(--text-muted);
-                                "
-                            >
+                            <h3 class="section-label">
                                 Válaszd ki a kiadandó tételeket:
                             </h3>
                             <div
                                 id="bulkLocationTabs"
-                                class="tabs-container"
-                                style="margin-bottom: 10px"
+                                class="tabs-container mb-10"
                             ></div>
-                            <div
-                                class="list-controls"
-                                style="
-                                    margin-bottom: 15px;
-                                    display: flex;
-                                    gap: 10px;
-                                    flex-wrap: wrap;
-                                "
-                            >
+                            <div class="list-controls toolbar">
                                 <input
                                     type="text"
                                     id="bulkSearchInput"
                                     placeholder="Keresés név vagy kód alapján..."
-                                    style="
-                                        flex: 1;
-                                        padding: 8px;
-                                        border: 1px solid
-                                            var(--container-border);
-                                        border-radius: 8px;
-                                        background: var(--input-bg);
-                                        color: var(--text-main);
-                                    "
+                                    class="field field-grow"
                                 />
                                 <select
                                     id="bulkSortSelect"
-                                    class="status-filter"
-                                    style="
-                                        padding: 8px;
-                                        border: 1px solid
-                                            var(--container-border);
-                                        border-radius: 8px;
-                                        background: var(--input-bg);
-                                        color: var(--text-main);
-                                    "
+                                    class="status-filter field"
                                 >
                                     <option value="name_asc">Név (A-Z)</option>
                                     <option value="name_desc">Név (Z-A)</option>
                                 </select>
                                 <button
                                     type="button"
-                                    class="btn-secondary"
+                                    class="btn-secondary btn-tight"
                                     id="bulkClearSelectionBtn"
-                                    style="padding: 8px 12px"
                                 >
                                     <i class="ph ph-trash"></i> Kijelölések
                                     törlése
@@ -308,46 +238,13 @@
                             </div>
                         </div>
                     </div>
-                    <div
-                        id="bulkIssuePanel"
-                        style="
-                            background: var(--card-bg);
-                            border: 1px solid var(--container-border);
-                            border-radius: 16px;
-                            padding: 20px;
-                            margin-top: 24px;
-                        "
-                    >
-                        <div
-                            style="
-                                display: flex;
-                                justify-content: space-between;
-                                align-items: center;
-                                margin-bottom: 14px;
-                                flex-wrap: wrap;
-                                gap: 10px;
-                            "
-                        >
-                            <h3
-                                style="
-                                    margin: 0;
-                                    display: flex;
-                                    align-items: center;
-                                    gap: 8px;
-                                "
-                            >
-                                <i
-                                    class="ph ph-drop"
-                                    style="color: var(--primary-color)"
-                                ></i>
+                    <div id="bulkIssuePanel" class="panel mt-24">
+                        <div class="flex-between mb-14">
+                            <h3 class="heading-inline">
+                                <i class="ph ph-drop text-primary"></i>
                                 Fogyóeszközök (opcionális)
                             </h3>
-                            <span
-                                style="
-                                    font-size: 0.85em;
-                                    color: var(--text-muted);
-                                "
-                            >
+                            <span class="fs-085 text-muted">
                                 A mennyiség a kiszerelések számában értendő (pl.
                                 2 üveg).
                             </span>
@@ -356,44 +253,12 @@
                             type="text"
                             id="bulkIssueSearch"
                             placeholder="Keresés a fogyóeszközök között..."
-                            class="add-form"
-                            style="
-                                width: 100%;
-                                margin: 0 0 12px;
-                                padding: 9px 14px;
-                                font-size: 0.95em;
-                            "
+                            class="add-form search-wide"
                             oninput="filterBulkIssueList()"
                         />
-                        <div
-                            id="bulkIssueList"
-                            style="
-                                display: flex;
-                                flex-direction: column;
-                                gap: 6px;
-                                max-height: 400px;
-                                overflow-y: auto;
-                                padding-right: 4px;
-                            "
-                        ></div>
-                        <div
-                            style="
-                                display: flex;
-                                justify-content: flex-end;
-                                gap: 10px;
-                                margin-top: 16px;
-                                flex-wrap: wrap;
-                                align-items: center;
-                            "
-                        >
-                            <span
-                                id="bulkIssueSelectedCount"
-                                style="
-                                    color: var(--text-muted);
-                                    font-size: 0.9em;
-                                    margin-right: auto;
-                                "
-                            ></span>
+                        <div id="bulkIssueList" class="bulk-issue-list"></div>
+                        <div class="flex-end mt-16">
+                            <span id="bulkIssueSelectedCount" class="text-muted fs-09 mr-auto"></span>
                             <button
                                 type="button"
                                 class="btn-secondary"
@@ -409,13 +274,7 @@
                     <h2><i class="ph ph-list-checks"></i> Aktív Kiadások</h2>
                     <div id="activeEventsList" class="active-loans-list"></div>
 
-                    <h3
-                        style="
-                            margin: 30px 0 12px 0;
-                            color: var(--text-muted);
-                            font-size: 1.05em;
-                        "
-                    >
+                    <h3 class="section-divider">
                         <i class="ph ph-package"></i> Kijelölt eszközök
                         visszavétele
                     </h3>
@@ -472,7 +331,7 @@
                                 type="text"
                                 id="itemCategory"
                                 value="sator"
-                                style="display: none"
+                                class="is-hidden"
                             />
                         </div>
 
@@ -502,14 +361,13 @@
                                 type="text"
                                 id="itemLocation"
                                 value="1. arkad"
-                                style="display: none"
+                                class="is-hidden"
                             />
                         </div>
 
                         <button
                             type="submit"
-                            class="btn-primary"
-                            style="margin-top: 10px"
+                            class="btn-primary mt-10"
                         >
                             <i class="ph ph-floppy-disk"></i> Hozzáadás
                         </button>
@@ -517,18 +375,9 @@
                 </section>
 
                 <section id="view-consumables" class="view-section">
-                    <div
-                        style="
-                            display: flex;
-                            justify-content: space-between;
-                            align-items: center;
-                            margin-bottom: 15px;
-                            flex-wrap: wrap;
-                            gap: 10px;
-                        "
-                    >
+                    <div class="flex-between mb-15">
                         <h2><i class="ph ph-drop"></i> Fogyóeszközök</h2>
-                        <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                        <div class="flex-row wrap gap-8">
                             <button
                                 class="btn-secondary"
                                 id="stockInBtn"
@@ -546,21 +395,8 @@
                         </div>
                     </div>
 
-                    <div
-                        class="list-controls"
-                        style="
-                            margin-bottom: 15px;
-                            display: flex;
-                            gap: 10px;
-                            flex-wrap: wrap;
-                            align-items: center;
-                        "
-                    >
-                        <div
-                            id="consLocationTabs"
-                            class="tabs-container"
-                            style="flex: 1; min-width: 200px"
-                        ></div>
+                    <div class="list-controls toolbar">
+                        <div id="consLocationTabs" class="tabs-container toolbar-tabs"></div>
                         <select
                             id="consCategoryFilter"
                             class="status-filter cons-filter-select"
@@ -593,63 +429,28 @@
                         </select>
                         <button
                             id="consGroupByBtn"
-                            class="btn-secondary"
-                            style="
-                                padding: 8px 14px;
-                                font-size: 0.9em;
-                                display: flex;
-                                align-items: center;
-                                gap: 6px;
-                                white-space: nowrap;
-                                background: var(--card-bg);
-                            "
+                            class="btn-secondary btn-compact"
                         >
                             <i class="ph ph-rows"></i>
                             <span id="consGroupByText">Kategória szerint</span>
                         </button>
                         <button
                             id="consToggleAllBtn"
-                            class="btn-secondary"
-                            style="
-                                padding: 8px 14px;
-                                font-size: 0.9em;
-                                display: flex;
-                                align-items: center;
-                                gap: 6px;
-                                white-space: nowrap;
-                                background: var(--card-bg);
-                            "
+                            class="btn-secondary btn-compact"
                         >
                             <i class="ph ph-arrows-out-line-vertical"></i>
                             <span id="consToggleAllText">Összes kinyitása</span>
                         </button>
                     </div>
                     <div id="consumablesList" class="item-grid">
-                        <p
-                            style="
-                                text-align: center;
-                                color: var(--text-muted);
-                                width: 100%;
-                                grid-column: 1 / -1;
-                                padding: 40px 0;
-                            "
-                        >
+                        <p class="cons-status text-muted">
                             Töltés...
                         </p>
                     </div>
                 </section>
 
                 <section id="view-admin" class="view-section">
-                    <div
-                        style="
-                            display: flex;
-                            justify-content: space-between;
-                            align-items: center;
-                            margin-bottom: 20px;
-                            flex-wrap: wrap;
-                            gap: 10px;
-                        "
-                    >
+                    <div class="flex-between mb-20">
                         <h2>
                             <i class="ph ph-shield-check"></i> Adminisztrációs
                             Panel
@@ -659,131 +460,46 @@
                         </button>
                     </div>
 
-                    <p style="margin-bottom: 20px; color: var(--text-muted)">
+                    <p class="text-muted mb-20">
                         Itt kezelheted a felhasználókat, menedzsereket és az
                         adminokat. Láthatod a legutóbbi belépéseket is. A "user"
                         alapértelmezett.
                     </p>
 
-                    <div
-                        class="stats-grid"
-                        style="
-                            display: grid;
-                            grid-template-columns: repeat(
-                                auto-fit,
-                                minmax(200px, 1fr)
-                            );
-                            gap: 15px;
-                            margin-bottom: 30px;
-                        "
-                    >
-                        <div
-                            class="stat-card"
-                            style="
-                                background: var(--card-bg);
-                                padding: 15px;
-                                border-radius: 8px;
-                                border: 1px solid var(--container-border);
-                                text-align: center;
-                            "
-                        >
-                            <h3
-                                style="
-                                    font-size: 2em;
-                                    margin: 0;
-                                    color: var(--primary-color);
-                                "
-                                id="stat-total-users"
-                            >
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <h3 class="stat-value text-primary" id="stat-total-users">
                                 -
                             </h3>
-                            <p
-                                style="
-                                    margin: 5px 0 0;
-                                    color: var(--text-muted);
-                                "
-                            >
+                            <p class="stat-label">
                                 <i class="ph ph-users"></i> Összes felhasználó
                             </p>
                         </div>
-                        <div
-                            class="stat-card"
-                            style="
-                                background: var(--card-bg);
-                                padding: 15px;
-                                border-radius: 8px;
-                                border: 1px solid var(--container-border);
-                                text-align: center;
-                            "
-                        >
-                            <h3
-                                style="
-                                    font-size: 2em;
-                                    margin: 0;
-                                    color: #ff9800;
-                                "
-                                id="stat-managers"
-                            >
+                        <div class="stat-card">
+                            <h3 class="stat-value stat-value--manager" id="stat-managers">
                                 -
                             </h3>
-                            <p
-                                style="
-                                    margin: 5px 0 0;
-                                    color: var(--text-muted);
-                                "
-                            >
+                            <p class="stat-label">
                                 <i class="ph ph-star"></i> Menedzserek
                             </p>
                         </div>
-                        <div
-                            class="stat-card"
-                            style="
-                                background: var(--card-bg);
-                                padding: 15px;
-                                border-radius: 8px;
-                                border: 1px solid var(--container-border);
-                                text-align: center;
-                            "
-                        >
-                            <h3
-                                style="
-                                    font-size: 2em;
-                                    margin: 0;
-                                    color: var(--danger-color);
-                                "
-                                id="stat-admins"
-                            >
+                        <div class="stat-card">
+                            <h3 class="stat-value text-danger" id="stat-admins">
                                 -
                             </h3>
-                            <p
-                                style="
-                                    margin: 5px 0 0;
-                                    color: var(--text-muted);
-                                "
-                            >
+                            <p class="stat-label">
                                 <i class="ph ph-shield-star"></i> Adminok
                             </p>
                         </div>
                     </div>
 
-                    <div class="add-form" style="margin-bottom: 30px">
+                    <div class="add-form mb-30">
                         <h3>
                             <i class="ph ph-user-plus"></i> Jogosultság
                             módosítása / Új hozzáadása
                         </h3>
-                        <form
-                            id="adminRoleForm"
-                            style="
-                                display: flex;
-                                gap: 15px;
-                                align-items: flex-end;
-                                flex-wrap: wrap;
-                            "
-                        >
-                            <div
-                                class="form-group"
-                                style="flex: 1; min-width: 200px"
-                            >
+                        <form id="adminRoleForm" class="admin-role-form">
+                            <div class="form-group form-group--wide">
                                 <label for="adminEcsetKod">Ecset Kód:</label>
                                 <input
                                     type="text"
@@ -792,15 +508,11 @@
                                     placeholder="Pl. AA1234-5"
                                 />
                             </div>
-                            <div
-                                class="form-group"
-                                style="flex: 1; min-width: 200px"
-                            >
+                            <div class="form-group form-group--wide">
                                 <label for="adminRoleSelect">Szerepkör:</label>
                                 <select
                                     id="adminRoleSelect"
-                                    class="status-filter"
-                                    style="width: 100%; margin-top: 5px"
+                                    class="status-filter field-block"
                                 >
                                     <option value="user">User</option>
                                     <option value="manager">Manager</option>
@@ -809,24 +521,14 @@
                             </div>
                             <button
                                 type="submit"
-                                class="btn-primary"
-                                style="margin-top: 10px; height: 42px"
+                                class="btn-primary btn-tall"
                             >
                                 <i class="ph ph-floppy-disk"></i> Mentés
                             </button>
                         </form>
                     </div>
 
-                    <div
-                        style="
-                            display: flex;
-                            justify-content: space-between;
-                            align-items: center;
-                            margin-bottom: 15px;
-                            flex-wrap: wrap;
-                            gap: 10px;
-                        "
-                    >
+                    <div class="flex-between mb-15">
                         <h3>
                             <i class="ph ph-users-three"></i> Rendszer
                             Felhasználók és Logok
@@ -835,102 +537,34 @@
                             type="text"
                             id="adminSearchInput"
                             placeholder="Keresés..."
-                            style="
-                                padding: 8px 12px;
-                                border-radius: 5px;
-                                border: 1px solid var(--container-border);
-                                background: var(--input-bg);
-                                color: var(--text-color);
-                            "
+                            class="field-search"
                         />
                     </div>
 
-                    <div
-                        style="
-                            overflow-x: auto;
-                            border: 1px solid var(--container-border);
-                            border-radius: 8px;
-                            margin-bottom: 40px;
-                        "
-                    >
-                        <table
-                            style="
-                                width: 100%;
-                                border-collapse: collapse;
-                                text-align: left;
-                            "
-                            id="adminUsersTable"
-                        >
-                            <thead
-                                style="
-                                    background: var(--card-bg);
-                                    border-bottom: 1px solid
-                                        var(--container-border);
-                                "
-                            >
+                    <div class="table-wrap">
+                        <table class="data-table" id="adminUsersTable">
+                            <thead>
                                 <tr>
-                                    <th
-                                        style="
-                                            padding: 12px;
-                                            font-weight: 600;
-                                            border-bottom: 1px solid
-                                                var(--container-border);
-                                        "
-                                    >
+                                    <th>
                                         Név
                                     </th>
-                                    <th
-                                        style="
-                                            padding: 12px;
-                                            font-weight: 600;
-                                            border-bottom: 1px solid
-                                                var(--container-border);
-                                        "
-                                    >
+                                    <th>
                                         Ecset Kód
                                     </th>
-                                    <th
-                                        style="
-                                            padding: 12px;
-                                            font-weight: 600;
-                                            border-bottom: 1px solid
-                                                var(--container-border);
-                                        "
-                                    >
+                                    <th>
                                         Jogosultság
                                     </th>
-                                    <th
-                                        style="
-                                            padding: 12px;
-                                            font-weight: 600;
-                                            border-bottom: 1px solid
-                                                var(--container-border);
-                                        "
-                                    >
+                                    <th>
                                         Utolsó belépés
                                     </th>
-                                    <th
-                                        style="
-                                            padding: 12px;
-                                            font-weight: 600;
-                                            border-bottom: 1px solid
-                                                var(--container-border);
-                                            text-align: right;
-                                        "
-                                    >
+                                    <th class="text-right">
                                         Műveletek
                                     </th>
                                 </tr>
                             </thead>
                             <tbody id="adminRolesListBody">
                                 <tr>
-                                    <td
-                                        colspan="5"
-                                        style="
-                                            padding: 15px;
-                                            text-align: center;
-                                        "
-                                    >
+                                    <td colspan="5" class="table-status">
                                         Töltés...
                                     </td>
                                 </tr>
@@ -938,16 +572,7 @@
                         </table>
                     </div>
 
-                    <div
-                        style="
-                            display: flex;
-                            justify-content: space-between;
-                            align-items: center;
-                            margin-bottom: 15px;
-                            flex-wrap: wrap;
-                            gap: 10px;
-                        "
-                    >
+                    <div class="flex-between mb-15">
                         <h3>
                             <i class="ph ph-clock-counter-clockwise"></i>
                             Tevékenységnapló (Logok)
@@ -960,75 +585,24 @@
                         </button>
                     </div>
 
-                    <div
-                        style="
-                            overflow-x: auto;
-                            border: 1px solid var(--container-border);
-                            border-radius: 8px;
-                            margin-bottom: 40px;
-                            max-height: 400px;
-                        "
-                    >
-                        <table
-                            style="
-                                width: 100%;
-                                border-collapse: collapse;
-                                text-align: left;
-                            "
-                            id="adminLogsTable"
-                        >
-                            <thead
-                                style="
-                                    background: var(--card-bg);
-                                    border-bottom: 1px solid
-                                        var(--container-border);
-                                    position: sticky;
-                                    top: 0;
-                                    z-index: 1;
-                                "
-                            >
+                    <div class="table-wrap table-wrap--scroll">
+                        <table class="data-table" id="adminLogsTable">
+                            <thead class="is-sticky">
                                 <tr>
-                                    <th
-                                        style="
-                                            padding: 12px;
-                                            font-weight: 600;
-                                            border-bottom: 1px solid
-                                                var(--container-border);
-                                        "
-                                    >
+                                    <th>
                                         Időpont
                                     </th>
-                                    <th
-                                        style="
-                                            padding: 12px;
-                                            font-weight: 600;
-                                            border-bottom: 1px solid
-                                                var(--container-border);
-                                        "
-                                    >
+                                    <th>
                                         Felhasználó
                                     </th>
-                                    <th
-                                        style="
-                                            padding: 12px;
-                                            font-weight: 600;
-                                            border-bottom: 1px solid
-                                                var(--container-border);
-                                        "
-                                    >
+                                    <th>
                                         Művelet
                                     </th>
                                 </tr>
                             </thead>
                             <tbody id="adminLogsListBody">
                                 <tr>
-                                    <td
-                                        colspan="3"
-                                        style="
-                                            padding: 15px;
-                                            text-align: center;
-                                        "
-                                    >
+                                    <td colspan="3" class="table-status">
                                         Töltés...
                                     </td>
                                 </tr>
@@ -1040,69 +614,20 @@
         </div>
 
         <!-- Login Overlay -->
-        <div
-            id="loginOverlay"
-            style="
-                display: none;
-                position: fixed;
-                top: 0;
-                left: 0;
-                width: 100%;
-                height: 100%;
-                background: var(--bg-color);
-                z-index: 9999;
-                display: flex;
-                flex-direction: column;
-                justify-content: center;
-                align-items: center;
-            "
-        >
-            <div
-                style="
-                    background: var(--card-bg);
-                    padding: 40px;
-                    border-radius: 0.5rem;
-                    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
-                    text-align: center;
-                    max-width: 400px;
-                    border: 1px solid var(--card-border);
-                "
-            >
-                <i
-                    class="ph-bold ph-package"
-                    style="
-                        font-size: 4rem;
-                        color: var(--primary-color);
-                        margin-bottom: 20px;
-                    "
-                ></i>
-                <h1 style="color: var(--text-main); margin-bottom: 10px">
+        <div id="loginOverlay" class="login-overlay">
+            <div class="login-card">
+                <i class="ph-bold ph-package login-brand-icon"></i>
+                <h1 class="login-title">
                     Szertár App
                 </h1>
-                <p
-                    id="loginOverlayText"
-                    style="color: var(--text-muted); margin-bottom: 30px"
-                >
-                    <i
-                        class="ph ph-spinner ph-spin"
-                        style="
-                            font-size: 1.5rem;
-                            vertical-align: middle;
-                            margin-right: 8px;
-                        "
-                    ></i
+                <p id="loginOverlayText" class="login-text">
+                    <i class="ph ph-spinner ph-spin login-spinner"></i
                     >Hitelesítés folyamatban...
                 </p>
                 <a
                     href="/api/auth/login"
                     id="loginOverlayBtn"
-                    class="btn-primary"
-                    style="
-                        text-decoration: none;
-                        display: none;
-                        justify-content: center;
-                        width: 100%;
-                    "
+                    class="btn-primary login-cta is-hidden"
                 >
                     <i class="ph ph-sign-in"></i> Bejelentkezés Ecsettel
                 </a>
@@ -1119,15 +644,7 @@
                     <div id="modalDynamicFields">
                         <!-- Fields injected via JS based on action -->
                     </div>
-                    <div
-                        class="modal-actions"
-                        style="
-                            display: flex;
-                            justify-content: flex-end;
-                            gap: 10px;
-                            margin-top: 20px;
-                        "
-                    >
+                    <div class="modal-actions">
                         <button
                             type="button"
                             class="btn-secondary"

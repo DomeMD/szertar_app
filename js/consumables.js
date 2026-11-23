@@ -186,12 +186,12 @@ function getGroupTotal(members) {
 function buildUnitSelector(selectedUnit) {
     const isCustom = selectedUnit && !CONS_UNITS.includes(selectedUnit);
     return `
-        <div class="location-grid" id="consUnitGrid" style="grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 6px;">
+        <div class="location-grid unit-grid" id="consUnitGrid">
             ${CONS_UNITS.map((u) => `<div class="loc-card${selectedUnit === u ? " selected" : ""}" data-val="${u}">${u}</div>`).join("")}
             <div class="loc-card${isCustom ? " selected" : ""}" data-val="custom">Egyéb...</div>
         </div>
         <input type="text" id="consUnit" value="${isCustom ? selectedUnit : selectedUnit || ""}"
-               style="${isCustom ? "display:block;" : "display:none;"} margin-top: 6px;"
+               class="sub-field ${isCustom ? "" : "is-hidden"}"
                placeholder="Egyéb mértékegység..." required />
     `;
 }
@@ -211,7 +211,7 @@ function buildLocationPicker(selectedLoc) {
             <div class="loc-card${isCustom ? " selected" : ""}" data-val="custom">Egyéb...</div>
         </div>
         <input type="text" id="consLocation" value="${isCustom ? selectedLoc : selectedLoc || ""}"
-               style="${isCustom ? "display:block;" : "display:none;"} margin-top: 6px;"
+               class="sub-field ${isCustom ? "" : "is-hidden"}"
                placeholder="Egyéb helyszín..." />
     `;
 }
@@ -219,7 +219,7 @@ function buildLocationPicker(selectedLoc) {
 // Build category selector HTML (for modals)
 function buildCategorySelector(selectedCat) {
     return `
-        <select id="consCategory" class="status-filter" style="width: 100%; margin-top: 5px;">
+        <select id="consCategory" class="status-filter field-block">
             <option value="">-- Nincs --</option>
             ${CONS_CATEGORIES.map((c) => `<option value="${c.value}"${selectedCat === c.value ? " selected" : ""}>${c.label}</option>`).join("")}
         </select>
@@ -231,12 +231,12 @@ function buildSubcategorySelector(category, selectedSub) {
     const subs = getSubcategories(category);
     const known = subs.some((s) => s.value === selectedSub);
     return `
-        <select id="consSubcategory" class="status-filter" style="width: 100%; margin-top: 5px;">
+        <select id="consSubcategory" class="status-filter field-block">
             <option value="">-- Nincs --</option>
             ${subs.map((s) => `<option value="${s.value}"${known && selectedSub === s.value ? " selected" : ""}>${s.label}</option>`).join("")}
             ${selectedSub && !known ? `<option value="${selectedSub}" selected>${selectedSub}</option>` : ""}
         </select>
-        ${subs.length === 0 ? `<p style="margin:4px 0 0; font-size:0.8em; color:var(--text-muted);">Ehhez a kategóriához még nincs alkategória.</p>` : ""}
+        ${subs.length === 0 ? `<p class="field-hint">Ehhez a kategóriához még nincs alkategória.</p>` : ""}
     `;
 }
 
@@ -262,11 +262,11 @@ function setupConsUnitCards() {
             );
             card.classList.add("selected");
             if (card.dataset.val === "custom") {
-                input.style.display = "block";
+                input.classList.remove("is-hidden");
                 input.value = "";
                 input.focus();
             } else {
-                input.style.display = "none";
+                input.classList.add("is-hidden");
                 input.value = card.dataset.val;
             }
         });
@@ -284,11 +284,11 @@ function setupConsLocationCards() {
             );
             card.classList.add("selected");
             if (card.dataset.val === "custom") {
-                input.style.display = "block";
+                input.classList.remove("is-hidden");
                 input.value = "";
                 input.focus();
             } else {
-                input.style.display = "none";
+                input.classList.add("is-hidden");
                 input.value = card.dataset.val;
             }
         });
@@ -347,7 +347,7 @@ function updateConsToggleBtn() {
 async function loadConsumables() {
     const list = document.getElementById("consumablesList");
     if (!list) return;
-    list.innerHTML = `<p style="text-align: center; color: var(--text-muted); width: 100%; grid-column: 1 / -1; padding: 40px 0;"><i class="ph ph-spinner ph-spin"></i> Töltés...</p>`;
+    list.innerHTML = `<p class="cons-status text-muted"><i class="ph ph-spinner ph-spin"></i> Töltés...</p>`;
     try {
         const res = await fetch("/api/consumables");
         if (!res.ok) {
@@ -356,14 +356,14 @@ async function loadConsumables() {
                 const d = await res.json();
                 if (d.details) errMsg += ` Részletek: ${d.details}`;
             } catch (e) {}
-            list.innerHTML = `<p style="text-align: center; color: var(--danger-color); width: 100%; grid-column: 1 / -1; padding: 40px 0;">${errMsg}</p>`;
+            list.innerHTML = `<p class="cons-status text-danger">${errMsg}</p>`;
             return;
         }
         consumablesData = await res.json();
         renderConsLocationTabs();
         renderConsumables();
     } catch (e) {
-        list.innerHTML = `<p style="text-align: center; color: var(--danger-color); width: 100%; grid-column: 1 / -1; padding: 40px 0;">Hiba: ${e.message}</p>`;
+        list.innerHTML = `<p class="cons-status text-danger">Hiba: ${e.message}</p>`;
     }
 }
 
@@ -449,7 +449,7 @@ function renderConsumables() {
     });
 
     if (merged.length === 0) {
-        list.innerHTML = `<p style="text-align: center; color: var(--text-muted); width: 100%; grid-column: 1 / -1; padding: 40px 0;">Nincs megjeleníthető fogyóeszköz.</p>`;
+        list.innerHTML = `<p class="cons-status text-muted">Nincs megjeleníthető fogyóeszköz.</p>`;
         return;
     }
 
@@ -466,27 +466,24 @@ function renderConsumables() {
         for (const [groupKey, groupItems] of Object.entries(groups)) {
             const groupCard = document.createElement("div");
             groupCard.className = "item-card";
-            groupCard.style.gridColumn = "1 / -1";
+            groupCard.classList.add("grid-full");
 
             const header = document.createElement("div");
             header.className = "group-header";
-            header.style.cursor = "pointer";
             header.innerHTML = `
-                <h3 style="margin:0; font-size:1.2rem; display:flex; align-items:center; gap:8px;">
-                    <i class="ph ph-folder" style="color:var(--primary-color);"></i>
+                <h3 class="group-title group-title--sm">
+                    <i class="ph ph-folder text-primary"></i>
                     ${groupKey === "__none__" ? "Nincs kategória" : getCategoryLabel(groupKey)}
-                    <span style="color:var(--text-muted);font-size:0.8em;background:var(--nav-bg);padding:2px 8px;border-radius:12px;">${groupItems.reduce((s, m) => s + m.length, 0)} tétel</span>
+                    <span class="badge-pill">${groupItems.reduce((s, m) => s + m.length, 0)} tétel</span>
                 </h3>
-                <i class="ph-bold ph-caret-down dropdown-icon" style="font-size:1.2em;transition:transform 0.3s;color:var(--text-muted);"></i>
+                <i class="ph-bold ph-caret-down dropdown-icon"></i>
             `;
 
             const subContainer = document.createElement("div");
             subContainer.className = "group-content";
 
             const subGrid = document.createElement("div");
-            subGrid.className = "item-grid";
-            subGrid.style.margin = "12px 0 0 0";
-            subGrid.style.width = "100%";
+            subGrid.className = "item-grid group-subgrid";
 
             groupItems.forEach((members) => {
                 subGrid.appendChild(makeConsumableCard(members));
@@ -495,10 +492,10 @@ function renderConsumables() {
             subContainer.appendChild(subGrid);
 
             header.addEventListener("click", () => {
-                const isOpen = subContainer.classList.toggle("expanded");
-                header.querySelector(".dropdown-icon").style.transform = isOpen
-                    ? "rotate(180deg)"
-                    : "rotate(0deg)";
+                subContainer.classList.toggle("expanded");
+                header
+                    .querySelector(".dropdown-icon")
+                    .classList.toggle("is-open", subContainer.classList.contains("expanded"));
                 updateConsToggleBtn();
             });
 
@@ -519,27 +516,27 @@ function renderConsumables() {
 
 function buildConsumableCard(c) {
     const catLabel = getCategoryPath(c)
-        ? `<span style="font-size:0.8em;color:var(--text-muted);background:var(--nav-bg);padding:2px 8px;border-radius:12px;margin-left:5px;">${getCategoryPath(c)}</span>`
+        ? `<span class="badge-pill badge-pill--inline">${getCategoryPath(c)}</span>`
         : "";
     return `
         <div class="item-header">
-            <h3 style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">${c.name}${catLabel}</h3>
-            <span class="status szertarban" style="white-space:nowrap;font-size:1.1em;">${getStockLabel(c)}</span>
+            <h3>${c.name}${catLabel}</h3>
+            <span class="status szertarban status--stock">${getStockLabel(c)}</span>
         </div>
         <div class="cons-total-badge" title="Mennyiség × kiszerelés">${buildTotalBadge(c)}</div>
-        <div class="item-details" style="margin-top:8px;">
+        <div class="item-details">
             ${c.location ? `<p><i class="ph ph-map-pin"></i> <strong>Helyszín:</strong> ${c.location}</p>` : ""}
             ${c.description ? `<p><i class="ph ph-text-align-left"></i> ${c.description}</p>` : ""}
         </div>
         ${canManageConsumables()
-            ? `<div style="display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap;">
-            <div style="display:flex;gap:4px;flex:1;">
-                <button class="btn-secondary" onclick="updateConsumableQty(${c.id}, -1)" title="Csökkentés" style="padding:6px 12px;"><i class="ph ph-minus"></i></button>
-                <button class="btn-secondary" onclick="updateConsumableQty(${c.id}, 1)"  title="Növelés"   style="padding:6px 12px;"><i class="ph ph-plus"></i></button>
+            ? `<div class="cons-actions">
+            <div class="cons-actions-group cons-actions-group--grow">
+                <button class="btn-secondary btn-qty" onclick="updateConsumableQty(${c.id}, -1)" title="Csökkentés"><i class="ph ph-minus"></i></button>
+                <button class="btn-secondary btn-qty" onclick="updateConsumableQty(${c.id}, 1)"  title="Növelés"><i class="ph ph-plus"></i></button>
             </div>
-            <div style="display:flex;gap:4px;">
+            <div class="cons-actions-group">
                 <button class="btn-secondary" onclick="openEditConsumableModal(${c.id})" title="Szerkesztés"><i class="ph ph-pencil-simple"></i></button>
-                <button class="btn-secondary" onclick="deleteConsumable(${c.id})" style="color:var(--danger-color);" title="Törlés"><i class="ph ph-trash"></i></button>
+                <button class="btn-secondary text-danger" onclick="deleteConsumable(${c.id})" title="Törlés"><i class="ph ph-trash"></i></button>
             </div>
         </div>`
             : ""}
@@ -574,10 +571,10 @@ function buildConsumableGroupCard(members) {
     const mixedCategories = categories.length > 1;
     const catLabel = mixedPaths
         ? categories.length === 1 && categories[0]
-            ? `<span style="font-size:0.8em;color:var(--text-muted);background:var(--nav-bg);padding:2px 8px;border-radius:12px;margin-left:5px;">${getCategoryLabel(categories[0])}</span>`
+            ? `<span class="badge-pill badge-pill--inline">${getCategoryLabel(categories[0])}</span>`
             : ""
         : getCategoryPath(first)
-          ? `<span style="font-size:0.8em;color:var(--text-muted);background:var(--nav-bg);padding:2px 8px;border-radius:12px;margin-left:5px;">${getCategoryPath(first)}</span>`
+          ? `<span class="badge-pill badge-pill--inline">${getCategoryPath(first)}</span>`
           : "";
 
     // Soronkénti hely: teljes útvonal, ha a kategória is más, eltérő helynél
@@ -590,7 +587,7 @@ function buildConsumableGroupCard(members) {
               ? getSubcategoryLabel(m.category, m.subcategory)
               : "Nincs alkategória";
         if (!text) return "";
-        return `<span class="cons-member-cat" style="font-size:0.8em;color:var(--text-muted);background:var(--card-bg);padding:2px 8px;border-radius:12px;white-space:nowrap;">${text}</span>`;
+        return `<span class="cons-member-cat cons-member-cat--card">${text}</span>`;
     };
 
     const rows = members
@@ -598,22 +595,22 @@ function buildConsumableGroupCard(members) {
             const packaging = getPackaging(m);
             const total = getTotalAmount(m);
             const packInfo = packaging !== 1
-                ? `<span class="cons-member-total" style="font-size:0.85em;color:var(--text-muted);">${buildAmountDetail(m)}</span>`
+                ? `<span class="cons-member-total">${buildAmountDetail(m)}</span>`
                 : "";
             return `
-            <div class="cons-member" data-item-id="${m.id}" data-total="${total}" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:var(--nav-bg);">
-                <span class="cons-member-qty" style="font-weight:700;min-width:60px;">${getQtyLabel(m)}</span>
+            <div class="cons-member" data-item-id="${m.id}" data-total="${total}">
+                <span class="cons-member-qty">${getQtyLabel(m)}</span>
                 ${memberPlace(m)}
                 ${packInfo}
-                ${m.location ? `<span style="font-size:0.8em;color:var(--text-muted);"><i class="ph ph-map-pin"></i> ${m.location}</span>` : ""}
-                ${m.description ? `<span style="font-size:0.8em;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px;" title="${m.description}">${m.description}</span>` : ""}
-                <span style="flex:1;"></span>
+                ${m.location ? `<span class="cons-member-place"><i class="ph ph-map-pin"></i> ${m.location}</span>` : ""}
+                ${m.description ? `<span class="cons-member-desc" title="${m.description}">${m.description}</span>` : ""}
+                <span class="cons-member-spacer"></span>
                 ${canManageConsumables()
-                    ? `<div style="display:flex;gap:4px;">
-                    <button class="btn-secondary" onclick="updateConsumableQty(${m.id}, -1)" title="Csökkentés" style="padding:4px 8px;"><i class="ph ph-minus"></i></button>
-                    <button class="btn-secondary" onclick="updateConsumableQty(${m.id}, 1)" title="Növelés" style="padding:4px 8px;"><i class="ph ph-plus"></i></button>
-                    <button class="btn-secondary" onclick="openEditConsumableModal(${m.id})" title="Szerkesztés" style="padding:4px 8px;"><i class="ph ph-pencil-simple"></i></button>
-                    <button class="btn-secondary" onclick="deleteConsumable(${m.id})" style="color:var(--danger-color);padding:4px 8px;" title="Törlés"><i class="ph ph-trash"></i></button>
+                    ? `<div class="cons-actions-group">
+                    <button class="btn-secondary btn-xs" onclick="updateConsumableQty(${m.id}, -1)" title="Csökkentés"><i class="ph ph-minus"></i></button>
+                    <button class="btn-secondary btn-xs" onclick="updateConsumableQty(${m.id}, 1)" title="Növelés"><i class="ph ph-plus"></i></button>
+                    <button class="btn-secondary btn-xs" onclick="openEditConsumableModal(${m.id})" title="Szerkesztés"><i class="ph ph-pencil-simple"></i></button>
+                    <button class="btn-secondary btn-xs text-danger" onclick="deleteConsumable(${m.id})" title="Törlés"><i class="ph ph-trash"></i></button>
                 </div>`
                     : ""}
             </div>
@@ -622,10 +619,10 @@ function buildConsumableGroupCard(members) {
         .join("");
     return `
         <div class="item-header">
-            <h3 style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">${first.name}${catLabel}</h3>
+            <h3>${first.name}${catLabel}</h3>
         </div>
         <div class="cons-total-badge" title="A tétel összes mennyisége">${formatQty(getGroupTotal(members))} ${getAmountUnit(first)}<small>${members.length} kiszerelés</small></div>
-        <div style="display:flex;flex-direction:column;gap:6px;margin-top:12px;">${rows}</div>
+        <div class="cons-member-list">${rows}</div>
     `;
 }
 
@@ -703,21 +700,21 @@ function buildConsumableModalFields(c) {
             <label>Alkategória:</label>
             <div id="consSubcatWrap">${buildSubcategorySelector(c?.category || "", c?.subcategory || "")}</div>
         </div>
-        <div style="display:flex;gap:10px;">
-            <div class="form-group" style="flex:1;">
+        <div class="modal-inline-row">
+            <div class="form-group flex-1">
                 <label>Mennyiség:</label>
                 <input type="number" id="consQty" step="0.01" value="${qty}" min="0" required />
             </div>
-            <div class="form-group" style="flex:1;">
+            <div class="form-group flex-1">
                 <label>Kiszerelés:</label>
                 <input type="number" id="consPackaging" step="0.01" min="0" value="${c?.packaging ?? ""}" placeholder="Üresen = 1" />
             </div>
-            <div class="form-group" style="flex:2;">
+            <div class="form-group flex-2">
                 <label>Mértékegység:</label>
                 ${buildUnitSelector(c?.unit || "")}
             </div>
         </div>
-        <p style="margin:-4px 0 10px; font-size:0.85em; color: var(--text-muted);">
+        <p class="field-hint field-hint-tight">
             Kiszerelés: egy egységnyi mennyiség hány mértékegységet tartalmaz (pl. 1 doboz = 12 db). Üresen hagyva 1-nek számít.
         </p>
         <div class="form-group">
@@ -813,10 +810,10 @@ if (consToggleAllBtn) {
             const icon = header?.querySelector(".dropdown-icon");
             if (shouldOpen) {
                 group.classList.add("expanded");
-                if (icon) icon.style.transform = "rotate(180deg)";
+                if (icon) icon.classList.add("is-open");
             } else {
                 group.classList.remove("expanded");
-                if (icon) icon.style.transform = "rotate(0deg)";
+                if (icon) icon.classList.remove("is-open");
             }
         });
         updateConsToggleBtn();
@@ -868,7 +865,7 @@ function renderBulkIssueList(filter = "") {
         : sorted;
 
     if (filtered.length === 0) {
-        container.innerHTML = `<p style="text-align:center; color:var(--text-muted); padding: 20px 0;">Nincs találat.</p>`;
+        container.innerHTML = `<p class="cons-status--sm text-muted">Nincs találat.</p>`;
         return;
     }
 
@@ -877,14 +874,14 @@ function renderBulkIssueList(filter = "") {
             const catLabel = getCategoryPath(c);
             const qty = formatQty(c.quantity);
             return `
-            <div class="bulk-issue-row" data-id="${c.id}" style="display:flex; align-items:center; gap:10px; padding: 8px 12px; border-radius:10px; background: var(--nav-bg); transition: background 0.15s;">
-                <div style="flex:1; min-width:0;">
-                    <div style="font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${c.name}</div>
-                    <div style="font-size:0.8em; color:var(--text-muted);">${catLabel}${catLabel && c.location ? " · " : ""}${c.location || ""}</div>
+            <div class="bulk-issue-row" data-id="${c.id}">
+                <div class="bulk-issue-info">
+                    <div class="bulk-issue-name">${c.name}</div>
+                    <div class="bulk-issue-meta">${catLabel}${catLabel && c.location ? " · " : ""}${c.location || ""}</div>
                 </div>
-                <span class="status szertarban" style="white-space:nowrap; font-size:0.95em;" id="bulk-stock-${c.id}">${getStockLabel(c)}</span>
-                <div style="display:flex; align-items:center; gap:6px; width:150px; flex-shrink:0;">
-                    <label style="font-size:0.8em; color:var(--text-muted); white-space:nowrap;">Kiadás:</label>
+                <span class="status szertarban status--qty" id="bulk-stock-${c.id}">${getStockLabel(c)}</span>
+                <div class="bulk-issue-input">
+                    <label>Kiadás:</label>
                     <input
                         type="number"
                         id="bulk-input-${c.id}"
@@ -893,10 +890,9 @@ function renderBulkIssueList(filter = "") {
                         step="0.01"
                         value=""
                         placeholder="0"
-                        style="width:70px; padding:5px 8px; border-radius:8px; border:1px solid var(--container-border); background:var(--input-bg); color:var(--text-main); font-size:0.95em; text-align:right;"
                         oninput="updateBulkIssueCount()"
                     />
-                    <span style="font-size:0.85em; color:var(--text-muted);">${getIssueUnitLabel(c)}</span>
+                    <span>${getIssueUnitLabel(c)}</span>
                 </div>
             </div>
         `;
@@ -950,7 +946,7 @@ function buildStockInFields() {
     return `
         <div class="form-group">
             <label>Fogyóeszköz:</label>
-            <select id="stockInItem" class="status-filter" style="width: 100%; margin-top: 5px;">
+            <select id="stockInItem" class="status-filter field-block">
                 ${options}
             </select>
         </div>
@@ -962,7 +958,7 @@ function buildStockInFields() {
             <label>Forrás / megjegyzés:</label>
             <input type="text" id="stockInNote" placeholder="Pl. vásárlás, adomány, visszahozott áru" />
         </div>
-        <p style="margin:-4px 0 0; font-size:0.85em; color: var(--text-muted);">
+        <p class="field-hint field-hint-tight">
             A mennyiséget a kiszerelések számában add meg (pl. 6 üveg), a készlet ezzel nő.
         </p>
     `;

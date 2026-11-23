@@ -76,9 +76,9 @@ function closeModal() {
 function resetModalButtons(submitText = "Mentés") {
     const cancelBtn = document.getElementById("modalCancelBtn");
     const submitBtn = document.getElementById("modalSubmitBtn");
-    if (cancelBtn) cancelBtn.style.display = "block";
+    if (cancelBtn) cancelBtn.classList.remove("is-hidden");
     if (submitBtn) {
-        submitBtn.style.display = "block";
+        submitBtn.classList.remove("is-hidden");
         submitBtn.innerHTML = submitText;
     }
 }
@@ -317,7 +317,7 @@ function openCheckoutModal(item) {
     resetModalButtons();
     currentModalAction = "checkout";
     currentModalItem = item;
-    modalTitle.innerHTML = `<i class="ph ph-export" style="color: var(--primary-color);"></i> Kiadás: ${item.nev}`;
+    modalTitle.innerHTML = `<i class="ph ph-export text-primary"></i> Kiadás: ${item.nev}`;
     modalDynamicFields.innerHTML = `
         <div class="form-group">
             <label for="modalBorrower">Kinek adod ki?</label>
@@ -340,7 +340,7 @@ function openEditModal(item) {
     resetModalButtons();
     currentModalAction = "edit";
     currentModalItem = item;
-    modalTitle.innerHTML = `<i class="ph ph-pencil-simple" style="color: var(--warning-color);"></i> Szerkesztés`;
+    modalTitle.innerHTML = `<i class="ph ph-pencil-simple text-warning"></i> Szerkesztés`;
     modalDynamicFields.innerHTML = `
         <div class="form-group">
             <label for="modalName">Név (Kötelező):</label>
@@ -363,7 +363,7 @@ function openEditModal(item) {
                 <div class="loc-card ${item.helyszin === "folyoso" ? "selected" : ""}" data-val="folyoso">Folyosó</div>
                 <div class="loc-card ${!["1. arkad", "2. arkad", "3. arkad", "folyoso"].includes(item.helyszin) ? "selected" : ""}" data-val="custom">Egyéb...</div>
             </div>
-            <input type="text" id="modalLocation" value="${item.helyszin || ""}" style="${!["1. arkad", "2. arkad", "3. arkad", "folyoso"].includes(item.helyszin) ? "display: block;" : "display: none;"}" />
+            <input type="text" id="modalLocation" value="${item.helyszin || ""}" class="${!["1. arkad", "2. arkad", "3. arkad", "folyoso"].includes(item.helyszin) ? "" : "is-hidden"}" />
         </div>
     `;
     appModal.classList.add("show");
@@ -378,7 +378,7 @@ function openGroupEditModal(nev, group) {
 
     const firstItem = group[0];
 
-    modalTitle.innerHTML = `<i class="ph ph-pencil-simple" style="color: var(--warning-color);"></i> Csoport Szerkesztése (${group.length} db)`;
+    modalTitle.innerHTML = `<i class="ph ph-pencil-simple text-warning"></i> Csoport Szerkesztése (${group.length} db)`;
     modalDynamicFields.innerHTML = `
         <div class="form-group">
             <label for="modalGroupName">Név:</label>
@@ -397,7 +397,7 @@ function openGroupEditModal(nev, group) {
                 <div class="loc-card ${firstItem.helyszin === "folyoso" ? "selected" : ""}" data-val="folyoso">Folyosó</div>
                 <div class="loc-card ${!["1. arkad", "2. arkad", "3. arkad", "folyoso"].includes(firstItem.helyszin) ? "selected" : ""}" data-val="custom">Egyéb...</div>
             </div>
-            <input type="text" id="modalGroupLocation" value="${firstItem.helyszin || ""}" style="${!["1. arkad", "2. arkad", "3. arkad", "folyoso"].includes(firstItem.helyszin) ? "display: block;" : "display: none;"}" />
+            <input type="text" id="modalGroupLocation" value="${firstItem.helyszin || ""}" class="${!["1. arkad", "2. arkad", "3. arkad", "folyoso"].includes(firstItem.helyszin) ? "" : "is-hidden"}" />
         </div>
     `;
     appModal.classList.add("show");
@@ -421,7 +421,7 @@ function openConfirmModal(
     currentModalItem = item;
     modalTitle.innerHTML = `<i class="ph ph-warning-circle" style="color: ${iconColor};"></i> ${title}`;
     modalDynamicFields.innerHTML = `
-        <p style="margin-bottom: 20px; font-size: 1.1em; color: var(--text-main);">${text}</p>
+        <p class="modal-text">${text}</p>
     `;
     appModal.classList.add("show");
 }
@@ -432,9 +432,9 @@ function openAlertModal(title, text, iconColor = "var(--primary-color)") {
     currentModalItem = null;
     modalTitle.innerHTML = `<i class="ph ph-info" style="color: ${iconColor};"></i> ${title}`;
     modalDynamicFields.innerHTML = `
-        <p style="margin-bottom: 20px; font-size: 1.1em; color: var(--text-main);">${text}</p>
+        <p class="modal-text">${text}</p>
     `;
-    document.getElementById("modalCancelBtn").style.display = "none";
+    document.getElementById("modalCancelBtn").classList.add("is-hidden");
     appModal.classList.add("show");
 }
 
@@ -451,11 +451,11 @@ function setupLocationCards(containerId, inputId) {
             cards.forEach((c) => c.classList.remove("selected"));
             card.classList.add("selected");
             if (card.dataset.val === "custom") {
-                customInput.style.display = "block";
+                customInput.classList.remove("is-hidden");
                 customInput.value = "";
                 customInput.focus();
             } else {
-                customInput.style.display = "none";
+                customInput.classList.add("is-hidden");
                 customInput.value = card.dataset.val;
             }
         });
