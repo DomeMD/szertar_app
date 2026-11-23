@@ -425,6 +425,24 @@ input:focus, select:focus, textarea:focus {
 }
 .status.szertarban { background-color: var(--success-bg); color: var(--success-color); }
 .status.elvitt { background-color: var(--warning-bg); color: var(--warning-color); }
+.status.repair { background-color: var(--danger-bg); color: var(--danger-color); }
+
+/* Jelölőnégyzetes form-sor (pl. "Javítás alatt") */
+.checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    text-transform: none;
+}
+.checkbox-row input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    accent-color: var(--danger-color);
+    cursor: pointer;
+}
 
 /* FOGYÓESZKÖZ ÖSSZES MENNYISÉG BADGE (mennyiség × kiszerelés) */
 .cons-total-badge {

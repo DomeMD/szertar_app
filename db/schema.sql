@@ -23,7 +23,8 @@ CREATE TABLE IF NOT EXISTS szertar (
     datum DATE,
     datum_ig DATE,
     kiadta VARCHAR(100),
-    leiras VARCHAR(100)
+    leiras VARCHAR(100),
+    javitas BOOLEAN NOT NULL DEFAULT FALSE
 );
 
 -- Szerepkörök (user / manager / admin)

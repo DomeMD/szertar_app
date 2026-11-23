@@ -258,6 +258,7 @@ async function renderItems() {
                         <span class="status ${item.allapot}">
                             <i class="ph ${statusIcon}"></i> ${statusText}
                         </span> 
+                        ${item.javitas ? `<span class="status repair"><i class="ph ph-wrench"></i> Javítás alatt</span>` : ""}
                         ${borrowedInfo}
                     </div>
                     ${item.leiras && item.leiras !== "NULL" ? `<p class="item-note"><i class="ph ph-note"></i> ${item.leiras}</p>` : ""}

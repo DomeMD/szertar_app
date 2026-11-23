@@ -35,7 +35,9 @@ Bejelentkezés az Ecset OIDC szolgáltatásán keresztül történik.
 ## Mit tud
 
 - **Készlet**: eszközök név szerinti csoportosítva, szűrés helyszín,
-  kategória és állapot szerint, darabszám- és állapotjelzéssel.
+  kategória és állapot szerint, darabszám- és állapotjelzéssel. A kiadás
+  állapotától független **„javítás alatt”** jelző is bekapcsolható
+  eszközönként (a szerkesztő modálban).
 - **Kiadás**: egy tárgy kiadása vagy több tárgy kötelező egyszerre (kötegelt
   kiadás), határidővel, kiadó és átvevő nevével.
 - **Aktív kiadások**: lejárt és aktuális kiadások, visszavétel egy mozdulattal.
@@ -260,6 +262,7 @@ törlődik a DOM-ból, nem csak elrejtődik.
 | ----------------------------- | ------------------------------------------------------ |
 | `003_consumable_events.sql`   | `events`, `consumable_movements`, `szertar.event_id`   |
 | `004_event_equipment_log.sql` | `events.equipment_log` (visszahozott eszközök naplója) |
+| `005_szertar_javitas.sql`     | `szertar.javitas` („javítás alatt” jelző)              |
 
 ```bash
 psql "$DATABASE_URL" -f migrations/003_consumable_events.sql

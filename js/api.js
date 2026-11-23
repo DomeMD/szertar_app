@@ -63,7 +63,7 @@ async function executeSQL(query, params = [], logMessage = null) {
 
 async function dbGetAllItems() {
     return await executeSQL(
-        "SELECT id, nev, kod, sorszam, helyszin, kategoria, allapot, elvitel, elvitte, datum, datum_ig, leiras, kiadta, event_id FROM szertar ORDER BY nev ASC, sorszam ASC",
+        "SELECT id, nev, kod, sorszam, helyszin, kategoria, allapot, javitas, elvitel, elvitte, datum, datum_ig, leiras, kiadta, event_id FROM szertar ORDER BY nev ASC, sorszam ASC",
     );
 }
 
@@ -90,8 +90,8 @@ async function dbUpdateItem(id, updatedFields) {
 
     return await executeSQL(
         `UPDATE szertar 
-         SET nev = $1, kod = $2, sorszam = $3, leiras = $4, helyszin = $5, kategoria = $6, allapot = $7, elvitel = $8, elvitte = $9, datum = $10, datum_ig = $11, kiadta = $12
-         WHERE id = $13`,
+         SET nev = $1, kod = $2, sorszam = $3, leiras = $4, helyszin = $5, kategoria = $6, allapot = $7, elvitel = $8, elvitte = $9, datum = $10, datum_ig = $11, kiadta = $12, javitas = $13
+         WHERE id = $14`,
         [
             updatedFields.name,
             updatedFields.code,
@@ -105,6 +105,7 @@ async function dbUpdateItem(id, updatedFields) {
             datum,
             datum_ig,
             kiadta,
+            Boolean(updatedFields.repair),
             id,
         ],
         logMsg

@@ -47,6 +47,7 @@ async function returnSzertarItem(item) {
         category: item.kategoria,
         status: "szertarban",
         oldStatus: "elvitt",
+        repair: Boolean(item.javitas),
         borrowedBy: null,
         borrowedDate: null,
         borrowedEndDate: null,
@@ -134,6 +135,7 @@ if (modalForm) {
                     location: currentModalItem.helyszin,
                     category: currentModalItem.kategoria,
                     status: "elvitt",
+                    repair: Boolean(currentModalItem.javitas),
                     borrowedBy: borrower,
                     borrowedDate: dateVal,
                     borrowedEndDate: endDateVal,
@@ -160,6 +162,9 @@ if (modalForm) {
                         : currentModalItem.helyszin,
                     category: currentModalItem.kategoria,
                     status: currentModalItem.allapot,
+                    repair: document.getElementById("modalRepair")
+                        ? document.getElementById("modalRepair").checked
+                        : Boolean(currentModalItem.javitas),
                     borrowedBy: currentModalItem.elvitte,
                     borrowedDate: currentModalItem.datum,
                     borrowedEndDate: currentModalItem.datum_ig,
@@ -185,6 +190,7 @@ if (modalForm) {
                         location: newLoc,
                         category: item.kategoria,
                         status: item.allapot,
+                        repair: Boolean(item.javitas),
                         borrowedBy: item.elvitte,
                         borrowedDate: item.datum,
                         borrowedEndDate: item.datum_ig,
@@ -360,6 +366,12 @@ function openEditModal(item) {
                 ${locationCardsHtml(item.helyszin)}
             </div>
             <input type="text" id="modalLocation" value="${item.helyszin || ""}" class="${LOCATION_LABELS[item.helyszin] ? "is-hidden" : ""}" />
+        </div>
+        <div class="form-group">
+            <label class="checkbox-row" for="modalRepair">
+                <input type="checkbox" id="modalRepair" ${item.javitas ? "checked" : ""} />
+                Javítás alatt (független a kiadás állapotától)
+            </label>
         </div>
     `;
     appModal.classList.add("show");
