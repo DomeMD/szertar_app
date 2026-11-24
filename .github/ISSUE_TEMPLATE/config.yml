@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Biztonsági hiba (privát)
+    url: https://github.com/DomeMD/szertar_app/security/advisories/new
+    about: Kérjük, ne nyilvános issue-ban jelezd. Lásd a SECURITY.md-t.
+  - name: Kérdés / segítség
+    url: https://github.com/DomeMD/szertar_app/blob/main/README.md
+    about: A telepítés és a testreszabás lépései a README-ben vannak.

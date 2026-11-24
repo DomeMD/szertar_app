@@ -16,7 +16,8 @@ export const APP_CONFIG = {
         defaultTheme: "dark",
         // Az első (beégetett) admin Ecset-kódja. Csak megjelenítéshez kell,
         // a jogosultságot a szerver az ADMIN_ECSET_KOD env változóból adja.
-        rootAdminKod: "AA5368-9",
+        // csak megjelenítéshez; nyilvános repóban hagyd üresen
+        rootAdminKod: "",
     },
 
     // Bármely CSS változó felülírható innen (a style.css :root értékei élnek,

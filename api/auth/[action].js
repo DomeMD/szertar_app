@@ -1,6 +1,26 @@
-// Az első admin Ecset-kódja (éles környezetben állítsd be az
-// ADMIN_ECSET_KOD környezeti változót).
-const ADMIN_ECSET_KOD = process.env.ADMIN_ECSET_KOD || "AA5368-9";
+// Az első admin Ecset-kódja. Nyilvános repóban nincs beégetett alapérték,
+// ezért az ADMIN_ECSET_KOD környezeti változót kötelező beállítani.
+const ADMIN_ECSET_KOD = process.env.ADMIN_ECSET_KOD || "";
+
+// OIDC szolgáltató. Az alapértelmezés a cserkész Ecset; más szolgáltatóhoz
+// (Keycloak, Google, Auth0, ...) állítsd be az OIDC_* környezeti változókat.
+const OIDC_AUTHORIZE_URL =
+    process.env.OIDC_AUTHORIZE_URL || "https://ecset.cserkesz.hu/o/authorize/";
+const OIDC_TOKEN_URL =
+    process.env.OIDC_TOKEN_URL || "https://ecset.cserkesz.hu/o/token/";
+const OIDC_USERINFO_URL =
+    process.env.OIDC_USERINFO_URL || "https://ecset.cserkesz.hu/o/userinfo/";
+const OIDC_SCOPE = process.env.OIDC_SCOPE || "openid email profile cserkesz";
+const OIDC_USERNAME_CLAIM = process.env.OIDC_USERNAME_CLAIM || "";
+
+// A felhasználó azonosítója: előbb a beállított claim, majd a szolgáltató
+// által adott alapértékek.
+function getSubjectCode(userData) {
+    if (OIDC_USERNAME_CLAIM && userData[OIDC_USERNAME_CLAIM]) {
+        return String(userData[OIDC_USERNAME_CLAIM]);
+    }
+    return userData.preferred_username || userData.sub || userData.ecset_kod;
+}
 
 function handleLogin(req, res) {
     const clientId = process.env.OIDC_CLIENT_ID;
@@ -9,7 +29,10 @@ function handleLogin(req, res) {
     const protocol = host.includes("localhost") ? "http" : "https";
 
     const redirectUri = `${protocol}://${host}/api/auth/callback`;
-    const authUrl = `https://ecset.cserkesz.hu/o/authorize/?response_type=code&client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=openid email profile cserkesz`;
+    const authUrl =
+        `${OIDC_AUTHORIZE_URL}?response_type=code&client_id=${clientId}` +
+        `&redirect_uri=${encodeURIComponent(redirectUri)}` +
+        `&scope=${encodeURIComponent(OIDC_SCOPE)}`;
 
     res.redirect(authUrl);
 }
@@ -29,7 +52,7 @@ async function handleCallback(req, res) {
     const redirectUri = `${protocol}://${host}/api/auth/callback`;
 
     try {
-        const tokenResponse = await fetch("https://ecset.cserkesz.hu/o/token/", {
+        const tokenResponse = await fetch(OIDC_TOKEN_URL, {
             method: "POST",
             headers: { "Content-Type": "application/x-www-form-urlencoded" },
             body: new URLSearchParams({
@@ -51,12 +74,12 @@ async function handleCallback(req, res) {
         
         // Fetch user info to store in DB
         try {
-            const userResponse = await fetch("https://ecset.cserkesz.hu/o/userinfo/", {
+            const userResponse = await fetch(OIDC_USERINFO_URL, {
                 headers: { "Authorization": `Bearer ${accessToken}` }
             });
             if (userResponse.ok) {
                 const userData = await userResponse.json();
-                const ecsetKod = userData.preferred_username || userData.sub || userData.ecset_kod;
+                const ecsetKod = getSubjectCode(userData);
                 const name = userData.name || `${userData.given_name || ''} ${userData.family_name || ''}`.trim() || "Ismeretlen";
                 
                 const neonUrl = process.env.DATABASE_URL;
@@ -102,7 +125,7 @@ async function handleMe(req, res) {
     
     const token = tokenCookie.split("=")[1];
     try {
-        const userResponse = await fetch("https://ecset.cserkesz.hu/o/userinfo/", {
+        const userResponse = await fetch(OIDC_USERINFO_URL, {
             headers: { "Authorization": `Bearer ${token}` }
         });
         
@@ -111,7 +134,7 @@ async function handleMe(req, res) {
         }
         
         const userData = await userResponse.json();
-        const ecsetKod = userData.preferred_username || userData.sub || userData.ecset_kod;
+        const ecsetKod = getSubjectCode(userData);
         
         // --- Fetch role from Database ---
         let role = "user"; // default role

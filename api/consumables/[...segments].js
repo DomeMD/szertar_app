@@ -1,6 +1,11 @@
-// Az első admin Ecset-kódja (éles környezetben állítsd be az
-// ADMIN_ECSET_KOD környezeti változót).
-const ADMIN_ECSET_KOD = process.env.ADMIN_ECSET_KOD || "AA5368-9";
+// Az első admin Ecset-kódja. Nyilvános repóban nincs beégetett alapérték,
+// ezért az ADMIN_ECSET_KOD környezeti változót kötelező beállítani.
+const ADMIN_ECSET_KOD = process.env.ADMIN_ECSET_KOD || "";
+
+// Az OIDC userinfo végpont. Alapértelmezés: Ecset; más szolgáltatónál állítsd
+// be az OIDC_USERINFO_URL környezeti változót.
+const OIDC_USERINFO_URL =
+    process.env.OIDC_USERINFO_URL || "https://ecset.cserkesz.hu/o/userinfo/";
 
 async function handleCollection(req, res) {
     // CORS headers
@@ -46,7 +51,7 @@ async function handleCollection(req, res) {
 
     try {
         // Verify token & get user info
-        const userResponse = await fetch("https://ecset.cserkesz.hu/o/userinfo/", {
+        const userResponse = await fetch(OIDC_USERINFO_URL, {
             headers: { "Authorization": `Bearer ${token}` }
         });
         if (!userResponse.ok) {
@@ -180,7 +185,7 @@ async function handleStock(req, res) {
     }
 
     try {
-        const userResponse = await fetch("https://ecset.cserkesz.hu/o/userinfo/", {
+        const userResponse = await fetch(OIDC_USERINFO_URL, {
             headers: { "Authorization": `Bearer ${token}` }
         });
         if (!userResponse.ok) {
@@ -295,7 +300,7 @@ async function handleItem(req, res) {
 
     try {
         // Verify token & get user info
-        const userResponse = await fetch("https://ecset.cserkesz.hu/o/userinfo/", {
+        const userResponse = await fetch(OIDC_USERINFO_URL, {
             headers: { "Authorization": `Bearer ${token}` }
         });
         if (!userResponse.ok) {

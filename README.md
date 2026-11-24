@@ -6,7 +6,8 @@ mozgással, kiadási események, szerepkörök és admin napló.
 
 Az alkalmazás statikus frontendből (HTML + natív JavaScript modulok) és
 Vercel serverless függvényekből áll, az adatokat Neon Postgres tárolja.
-Bejelentkezés az Ecset OIDC szolgáltatásán keresztül történik.
+Bejelentkezés az Ecset OIDC szolgáltatásán keresztül történik (más OIDC
+szolgáltató is beállítható). A kód [MIT licenc](LICENSE) alatt érhető el.
 
 ## Tartalom
 
@@ -141,22 +142,28 @@ címet is regisztrálni kell (a `vercel dev` alapból a 3000-es portot használj
 Az admin jogot kétféleképpen kaphatja meg valaki:
 
 - Az `ADMIN_ECSET_KOD` környezeti változóban megadott Ecset-kód mindig admin.
-  Éles üzem előtt **állítsd be a saját kódodra**.
+  A kódban **nincs beégetett alapérték**, ezért az első adminhoz ezt kötelező
+  beállítani (Vercel → Settings → Environment Variables).
 - Minden más felhasználó a `user_roles` táblából kap szerepkört; az admin a
   felületen tud `manager`/`admin` jogot adni.
 
 ## Környezeti változók
 
-| Változó               | Kötelező | Leírás                                  |
-| --------------------- | -------- | --------------------------------------- |
-| `DATABASE_URL`        | igen     | Neon Postgres connection string         |
-| `OIDC_CLIENT_ID`      | igen     | Ecset OIDC kliens azonosító             |
-| `OIDC_CLIENT_SECRET`  | igen     | Ecset OIDC kliens titok                 |
-| `ADMIN_ECSET_KOD`     | ajánlott | Az első admin Ecset-kódja               |
-| `EMAILJS_SERVICE_ID`  | nem      | EmailJS szolgáltatás (kiadási értesítő) |
-| `EMAILJS_TEMPLATE_ID` | nem      | EmailJS sablon                          |
-| `EMAILJS_PUBLIC_KEY`  | nem      | EmailJS public key                      |
-| `EMAILJS_PRIVATE_KEY` | nem      | EmailJS private key                     |
+| Változó               | Kötelező | Leírás                                       |
+| --------------------- | -------- | -------------------------------------------- |
+| `DATABASE_URL`        | igen     | Neon Postgres connection string              |
+| `OIDC_CLIENT_ID`      | igen     | OIDC kliens azonosító                        |
+| `OIDC_CLIENT_SECRET`  | igen     | OIDC kliens titok                            |
+| `ADMIN_ECSET_KOD`     | igen     | Az első admin azonosítója (nincs alapérték)  |
+| `OIDC_AUTHORIZE_URL`  | nem      | Alapértelmezés: Ecset `/o/authorize/`        |
+| `OIDC_TOKEN_URL`      | nem      | Alapértelmezés: Ecset `/o/token/`            |
+| `OIDC_USERINFO_URL`   | nem      | Alapértelmezés: Ecset `/o/userinfo/`         |
+| `OIDC_SCOPE`          | nem      | Alapértelmezés: `openid email profile cserkesz` |
+| `OIDC_USERNAME_CLAIM` | nem      | Melyik claim legyen a felhasználó azonosítója |
+| `EMAILJS_SERVICE_ID`  | nem      | EmailJS szolgáltatás (kiadási értesítő)      |
+| `EMAILJS_TEMPLATE_ID` | nem      | EmailJS sablon                               |
+| `EMAILJS_PUBLIC_KEY`  | nem      | EmailJS public key                           |
+| `EMAILJS_PRIVATE_KEY` | nem      | EmailJS private key                          |
 
 Helyi fejlesztéshez másold a `.env.example` fájlt `.env` néven, és töltsd ki.
 A `.env` a `.gitignore` miatt soha nem kerül a repóba.
@@ -197,7 +204,7 @@ export const APP_CONFIG = {
         organization: "47. (P.C.F.)", // a fejlécben a név után
         brandIcon: "ph-bold ph-package", // Phosphor ikon osztály
         defaultTheme: "dark", // "dark" | "light" | "ecset"
-        rootAdminKod: "AA5368-9", // csak megjelenítéshez (admin jelölés)
+        rootAdminKod: "", // csak megjelenítéshez; nyilvános repóban üresen
     },
     colors: {
         "--primary-color": "#0d6efd", // bármely CSS változó felülírható
@@ -234,12 +241,35 @@ Fontos szabályok:
   `document.documentElement` stílusán állítja be őket, így minden témára
   érvényesek.
 
-Ami **nem** a `js/config.js`-ben van, és tudatosan kód:
+A `rootAdminKod` csak megjelenítéshez kell (az admin listában kiemeli a
+tulajdonost). Nyilvános repóban hagyd üresen – a tényleges admin jogot a
+szerver az `ADMIN_ECSET_KOD` környezeti változó alapján adja.
 
-- az Ecset OIDC végpontok (`api/` mappa),
+Ami **nem** a `js/config.js`-ben van, és tudatosan kód vagy env változó:
+
+- az OIDC szolgáltató végpontjai (`OIDC_*` env változók, lásd lentebb),
 - az adatbázis tábla- és oszlopnevek (magyar, a meglévő adatokhoz igazodnak),
 - a szerepkör-nevek (`user`, `manager`, `admin`),
 - az admin napló és az SQL-jogosultság szabályai (`api/sql.js`).
+
+### Más identity provider (OIDC)
+
+Az `api/auth/[action].js` alapértelmezésben a cserkész Ecset végpontjait
+használja. Más szolgáltatóhoz (Keycloak, Google, Auth0, saját) elég a
+környezeti változókat beállítani, kódot nem kell módosítani:
+
+```bash
+OIDC_AUTHORIZE_URL=https://sajat-idp.example.com/authorize
+OIDC_TOKEN_URL=https://sajat-idp.example.com/token
+OIDC_USERINFO_URL=https://sajat-idp.example.com/userinfo
+OIDC_SCOPE="openid email profile"
+OIDC_USERNAME_CLAIM=preferred_username
+```
+
+A regisztrálandó callback URL: `https://<domain>/api/auth/callback`.
+A felhasználó azonosítója a `user_roles.ecset_kod` oszlopba kerül (a név
+történelmi okból maradt), és egyben a szerepkör kulcsa – szolgáltatóváltásnál
+ezért a szerepköröket újra ki kell osztani.
 
 ## Szerepkörök
 
@@ -337,8 +367,9 @@ helyi gépen, commit nélkül élt, nincs teendő.
 
 ## Ismert korlátok
 
-- Az Ecset OIDC végpontok és a scope-ok a kódban szerepelnek; más
-  identity providerhez a `api/` fájlokat kell módosítani.
+- Az OIDC szolgáltató állítható (`OIDC_*` env változók), de a bejelentkezés
+  profil-claimjei az Ecset mezőire épülnek; egzotikus szolgáltatónál a
+  `getSubjectCode` és a megjelenített név igazítást kérhet.
 - Nincs `package.json`, build lépés vagy automatizált teszt; a frontend natív
   ES modulokból áll, a visszajelzést a böngésző adja.
 - Az adatbázis-séma magyar oszlopneveket használ; ez a meglévő adatok miatt
@@ -348,16 +379,30 @@ helyi gépen, commit nélkül élt, nincs teendő.
 
 ## Licenc
 
-A projekthez még nincs licencfájl kiválasztva. Nyílt forráskódú közzétételhez
-érdemes licencet választani (pl. MIT a legmegengedőbb, GPL-3.0 a
-„maradjon nyílt" megközelítéshez), és a választott licenc szövegét `LICENSE`
-néven a repó gyökerébe tenni. Amíg nincs licenc, a kód jogilag „minden jog
-fenntartva" állapotú, még akkor is, ha a repó elérhető.
+A projekt [MIT licenc](LICENSE) alatt érhető el. Röviden: bárki szabadon
+használhatja, módosíthatja és üzemeltetheti (akár kereskedelmi céllal is),
+feltéve, hogy megtartja a szerzői jogi megjegyzést és a licencszöveget. A kód
+garancia nélkül kerül kiadásra: a telepítésért és az üzemeltetésért a
+telepítő felel.
+
+Cserkészcsapatoknak készült: ha a saját csapatodnak állítod be, nem kell külön
+engedélyt kérned. Ha továbbfejleszted, a módosított kód közzététele nem
+kötelező (MIT), de szívesen látjuk PR-ként.
+
+Ha később szigorúbb licencre váltanál (pl. AGPL-3.0), az csak a jövőbeli
+kiadásokra vonatkozik: a már MIT alatt kiadott verziók MIT alatt maradnak.
 
 ## Közreműködés
 
-- Hibát/javaslatot issue-ban jelezz, lehetőleg a lépésekkel, amivel
-  reprodukálható.
+A részletes útmutató a [CONTRIBUTING.md](CONTRIBUTING.md) fájlban van, a
+viselkedési szabályok a [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)-ban, a
+biztonsági hibák bejelentése pedig a [SECURITY.md](SECURITY.md)-ban.
+
+Röviden:
+
+- Hibát vagy javaslatot issue-ban jelezz, a lépésekkel, amivel
+  reprodukálható. **Kulcsot, jelszót, connection stringet vagy személyes
+  adatot ne írj issue-ba.**
 - Kódmódosításnál tartsd a magyar felületi szövegeket és a magyar
   kommenteket.
 - Új adatbázis-oszlop vagy tábla esetén új migrációs fájl és a
