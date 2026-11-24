@@ -461,6 +461,13 @@ async function renderBulkLoanItems() {
 function updateBulkCounter() {
     document.getElementById("bulkSelectedCount").textContent =
         bulkSelectedIds.size;
+    const meta = document.getElementById("bulkEquipmentMeta");
+    if (meta) {
+        meta.textContent =
+            bulkSelectedIds.size > 0
+                ? `${bulkSelectedIds.size} kiválasztva`
+                : "";
+    }
     const consumableCount = window.getBulkIssueSelection
         ? window.getBulkIssueSelection().length
         : 0;

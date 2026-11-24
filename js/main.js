@@ -86,4 +86,14 @@ document
     });
 
 
+// A "Több tétel kiadása" űrlap szakaszai összecsukhatók.
+document.querySelectorAll(".bulk-section-head").forEach((head) => {
+    head.addEventListener("click", () => {
+        const section = head.closest(".bulk-section");
+        if (!section) return;
+        const collapsed = section.classList.toggle("is-collapsed");
+        head.setAttribute("aria-expanded", String(!collapsed));
+    });
+});
+
 export { switchView };

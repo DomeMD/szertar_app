@@ -890,6 +890,8 @@ function updateBulkIssueCount() {
     });
     const span = document.getElementById("bulkIssueSelectedCount");
     if (span) span.textContent = count > 0 ? `${count} tétel érintett` : "";
+    const meta = document.getElementById("bulkIssueMeta");
+    if (meta) meta.textContent = count > 0 ? `${count} tétel` : "";
 
     // A "Kiadás Mentése" gomb akkor aktív, ha van kiválasztott eszköz vagy
     // fogyóeszköz.

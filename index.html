@@ -135,10 +135,24 @@
                         kiadása
                     </h2>
                     <div class="bulk-loan-container">
-                        <div class="bulk-selection-area">
-                            <h3 class="section-label">
-                                Válaszd ki a kiadandó tételeket:
-                            </h3>
+                        <div class="bulk-selection-area bulk-section">
+                            <button
+                                type="button"
+                                class="bulk-section-head"
+                                aria-expanded="true"
+                            >
+                                <i
+                                    class="ph ph-caret-down bulk-section-caret"
+                                ></i>
+                                <span class="bulk-section-title"
+                                    >Válaszd ki a kiadandó tételeket:</span
+                                >
+                                <span
+                                    class="bulk-section-meta"
+                                    id="bulkEquipmentMeta"
+                                ></span>
+                            </button>
+                            <div class="bulk-section-body">
                             <div
                                 id="bulkLocationTabs"
                                 class="tabs-container mb-10"
@@ -170,6 +184,7 @@
                                 id="bulkLoanList"
                                 class="item-grid bulk-grid"
                             ></div>
+                            </div>
                         </div>
                         <div class="bulk-form-area">
                             <div class="sticky-form">
@@ -253,17 +268,29 @@
                             </div>
                         </div>
                     </div>
-                    <div id="bulkIssuePanel" class="panel mt-24">
-                        <div class="flex-between mb-14">
-                            <h3 class="heading-inline">
+                    <div id="bulkIssuePanel" class="panel mt-24 bulk-section">
+                        <button
+                            type="button"
+                            class="bulk-section-head"
+                            aria-expanded="true"
+                        >
+                            <i
+                                class="ph ph-caret-down bulk-section-caret"
+                            ></i>
+                            <span class="bulk-section-title">
                                 <i class="ph ph-drop text-primary"></i>
                                 Fogyóeszközök (opcionális)
-                            </h3>
-                            <span class="fs-085 text-muted">
-                                A mennyiség a kiszerelések számában értendő (pl.
-                                2 üveg).
                             </span>
-                        </div>
+                            <span
+                                class="bulk-section-meta"
+                                id="bulkIssueMeta"
+                            ></span>
+                        </button>
+                        <div class="bulk-section-body">
+                        <p class="fs-085 text-muted bulk-section-hint">
+                            A mennyiség a kiszerelések számában értendő (pl. 2
+                            üveg).
+                        </p>
                         <input
                             type="text"
                             id="bulkIssueSearch"
@@ -281,6 +308,7 @@
                             >
                                 <i class="ph ph-eraser"></i> Kiválasztás törlése
                             </button>
+                        </div>
                         </div>
                     </div>
                 </section>
