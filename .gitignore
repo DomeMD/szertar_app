@@ -1,7 +1,4 @@
 .vscode/
-szert.sql
-szertar_alap_neon.sql
-update_sql.js
 fogyo.csv
 csv_to_sql.py
 .freebuff/
