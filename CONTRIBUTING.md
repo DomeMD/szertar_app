@@ -32,10 +32,8 @@ tartja egyben a kódot.
 
 ## Adatbázis
 
-- Meglévő adatbázisnál **új, sorszámozott** fájl a `migrations/` mappába
-  (pl. `005_valami.sql`), és ugyanaz a változás a `db/schema.sql`-be is.
-- A migrációk legyenek idempotensek (`IF NOT EXISTS`), hogy újrafuttathatók
-  legyenek.
+- Minden adatbázis-változás a `db/schema.sql`-be kerüljön, idempotensen
+  (`IF NOT EXISTS`), hogy új adatbázison és meglévőn is lefuttatható legyen.
 - Meglévő oszlopnevet vagy `value` mezőt ne nevezz át; a régi rekordok
   elszakadnának.
 

@@ -6,8 +6,8 @@ mozgással, kiadási események, szerepkörök és admin napló.
 
 Az alkalmazás statikus frontendből (HTML + natív JavaScript modulok) és
 Vercel serverless függvényekből áll, az adatokat Neon Postgres tárolja.
-Bejelentkezés az Ecset OIDC szolgáltatásán keresztül történik (más OIDC
-szolgáltató is beállítható). A kód [MIT licenc](LICENSE) alatt érhető el.
+Bejelentkezés az Ecset OIDC szolgáltatásán keresztül történik. A kód
+[MIT licenc](LICENSE) alatt érhető el.
 
 ## Tartalom
 
@@ -24,12 +24,9 @@ szolgáltató is beállítható). A kód [MIT licenc](LICENSE) alatt érhető el
     - [Helyi fejlesztés](#helyi-fejlesztés)
     - [Testreszabás](#testreszabás)
     - [Szerepkörök](#szerepkörök)
-    - [Adatbázis és migrációk](#adatbázis-és-migrációk)
-    - [Biztonság: kulcsok és git history](#biztonság-kulcsok-és-git-history)
-        - [Amit a kód tartalmaz](#amit-a-kód-tartalmaz)
-        - [„A múltban lehet, hogy beírtam kulcsot a kódba" – így derítsd ki](#a-múltban-lehet-hogy-beírtam-kulcsot-a-kódba--így-derítsd-ki)
-        - [Amit érdemes betartani](#amit-érdemes-betartani)
+    - [Biztonság](#biztonság)
     - [Ismert korlátok](#ismert-korlátok)
+    - [Kiadások](#kiadások)
     - [Licenc](#licenc)
     - [Közreműködés](#közreműködés)
 
@@ -76,8 +73,7 @@ api/                  Vercel serverless függvények (ESM)
   roles.js            szerepkör kezelés (admin)
   logs.js             admin napló (admin)
   email.js            EmailJS értesítő (opcionális)
-db/schema.sql         teljes séma új adatbázishoz
-migrations/           inkrementális migrációk meglévő adatbázishoz
+db/schema.sql         teljes adatbázis séma (idempotens)
 vercel.json           URL átírások (pl. /api/consumables → _index)
 ```
 
@@ -102,29 +98,43 @@ A saját példányhoz három dolog kell: egy Neon adatbázis, egy Ecset OIDC kli
     psql "$DATABASE_URL" -f db/schema.sql
     ```
 
-4. Ha már van adatbázisod egy korábbi verzióból, ne a `db/schema.sql`-t
-   futtasd, hanem csak a hiányzó migrációkat (lásd lentebb).
+    A séma idempotens (`IF NOT EXISTS`), így egy korábbi verzió adatbázisán is
+    nyugodtan lefuttatható.
 
 Üres adatbázissal az alkalmazás elindul, de a készlet üres lesz. Az első
 tárgyakat az „Új tárgy" nézetben (manager/admin) lehet felvenni.
 
 ### 2. Ecset OIDC kliens
 
-A bejelentkezés az Ecset (`https://ecset.cserkesz.hu`) OIDC szolgáltatását
-használja. Regisztráltatni kell egy klienst, amelynek a visszairányító címe:
+A bejelentkezés az Ecset (`https://ecset.cserkesz.hu`)
+[OIDC](https://ecset.cserkesz.hu/szolgaltatas/ecset/oldalak/fejlesztes/oidc-hitelesites/)
+szolgáltatását használja. A klienst az
+[Ecset alkalmazások](https://ecset.cserkesz.hu/o/applications/) oldalon kell
+regisztrálni, az alábbi mezőkkel:
+
+| Mező                      | Beállítás                                   |
+| ------------------------- | ------------------------------------------- |
+| Név                       | A projekted neve, szabadon választott       |
+| Client ID                 | Automatikusan generált – másold ki          |
+| Client secret             | Automatikusan generált – másold ki          |
+| Client type               | Titkos                                      |
+| Hash client secret        | TRUE                                        |
+| Authorization grant type  | Engedélyezési kód                           |
+| Redirect URIs             | `https://<a-te-domained>/api/auth/callback` |
+| Post logout redirect URIs | Maradhat **üres**                           |
+| Allowed origins           | Maradhat **üres**                           |
+| Algoritmus                | RSA with SHA-2 256                          |
+
+A visszairányító cím **pontosan** ez legyen – protokollal, elérési úttal együtt,
+mert a kód a kérés `Host` fejlécéből építi fel:
 
 ```
 https://<a-te-domained>/api/auth/callback
 ```
 
-A klienshez tartozó `OIDC_CLIENT_ID` és `OIDC_CLIENT_SECRET` kerül a környezeti
-változók közé. Helyi fejlesztéshez a `http://localhost:3000/api/auth/callback`
-címet is regisztrálni kell (a `vercel dev` alapból a 3000-es portot használja).
-
-> A jelenlegi kód az Ecset végpontjait (`/o/authorize/`, `/o/token/`,
-> `/o/userinfo/`) közvetlenül tartalmazza. Más SSO szolgáltató használatához
-> ezeket a `api/auth/[action].js`, `api/sql.js` és a többi API fájlban kell
-> átírni – ez tudatosan nincs még kiemelve konfigurációba.
+> A `Client ID` és a `Client secret` csak a létrehozáskor másolható ki, később
+> már nem jelenik meg. Tedd őket azonnal a Vercel környezeti változói közé
+> (`OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`).
 
 ### 3. Vercel
 
@@ -149,21 +159,16 @@ Az admin jogot kétféleképpen kaphatja meg valaki:
 
 ## Környezeti változók
 
-| Változó               | Kötelező | Leírás                                       |
-| --------------------- | -------- | -------------------------------------------- |
-| `DATABASE_URL`        | igen     | Neon Postgres connection string              |
-| `OIDC_CLIENT_ID`      | igen     | OIDC kliens azonosító                        |
-| `OIDC_CLIENT_SECRET`  | igen     | OIDC kliens titok                            |
-| `ADMIN_ECSET_KOD`     | igen     | Az első admin azonosítója (nincs alapérték)  |
-| `OIDC_AUTHORIZE_URL`  | nem      | Alapértelmezés: Ecset `/o/authorize/`        |
-| `OIDC_TOKEN_URL`      | nem      | Alapértelmezés: Ecset `/o/token/`            |
-| `OIDC_USERINFO_URL`   | nem      | Alapértelmezés: Ecset `/o/userinfo/`         |
-| `OIDC_SCOPE`          | nem      | Alapértelmezés: `openid email profile cserkesz` |
-| `OIDC_USERNAME_CLAIM` | nem      | Melyik claim legyen a felhasználó azonosítója |
-| `EMAILJS_SERVICE_ID`  | nem      | EmailJS szolgáltatás (kiadási értesítő)      |
-| `EMAILJS_TEMPLATE_ID` | nem      | EmailJS sablon                               |
-| `EMAILJS_PUBLIC_KEY`  | nem      | EmailJS public key                           |
-| `EMAILJS_PRIVATE_KEY` | nem      | EmailJS private key                          |
+| Változó               | Kötelező | Leírás                                      |
+| --------------------- | -------- | ------------------------------------------- |
+| `DATABASE_URL`        | igen     | Neon Postgres connection string             |
+| `OIDC_CLIENT_ID`      | igen     | OIDC kliens azonosító                       |
+| `OIDC_CLIENT_SECRET`  | igen     | OIDC kliens titok                           |
+| `ADMIN_ECSET_KOD`     | igen     | Az első admin azonosítója (nincs alapérték) |
+| `EMAILJS_SERVICE_ID`  | nem      | EmailJS szolgáltatás (kiadási értesítő)     |
+| `EMAILJS_TEMPLATE_ID` | nem      | EmailJS sablon                              |
+| `EMAILJS_PUBLIC_KEY`  | nem      | EmailJS public key                          |
+| `EMAILJS_PRIVATE_KEY` | nem      | EmailJS private key                         |
 
 Helyi fejlesztéshez másold a `.env.example` fájlt `.env` néven, és töltsd ki.
 A `.env` a `.gitignore` miatt soha nem kerül a repóba.
@@ -247,29 +252,10 @@ szerver az `ADMIN_ECSET_KOD` környezeti változó alapján adja.
 
 Ami **nem** a `js/config.js`-ben van, és tudatosan kód vagy env változó:
 
-- az OIDC szolgáltató végpontjai (`OIDC_*` env változók, lásd lentebb),
+- az OIDC kliens adatai (`OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` env változók),
 - az adatbázis tábla- és oszlopnevek (magyar, a meglévő adatokhoz igazodnak),
 - a szerepkör-nevek (`user`, `manager`, `admin`),
 - az admin napló és az SQL-jogosultság szabályai (`api/sql.js`).
-
-### Más identity provider (OIDC)
-
-Az `api/auth/[action].js` alapértelmezésben a cserkész Ecset végpontjait
-használja. Más szolgáltatóhoz (Keycloak, Google, Auth0, saját) elég a
-környezeti változókat beállítani, kódot nem kell módosítani:
-
-```bash
-OIDC_AUTHORIZE_URL=https://sajat-idp.example.com/authorize
-OIDC_TOKEN_URL=https://sajat-idp.example.com/token
-OIDC_USERINFO_URL=https://sajat-idp.example.com/userinfo
-OIDC_SCOPE="openid email profile"
-OIDC_USERNAME_CLAIM=preferred_username
-```
-
-A regisztrálandó callback URL: `https://<domain>/api/auth/callback`.
-A felhasználó azonosítója a `user_roles.ecset_kod` oszlopba kerül (a név
-történelmi okból maradt), és egyben a szerepkör kulcsa – szolgáltatóváltásnál
-ezért a szerepköröket újra ki kell osztani.
 
 ## Szerepkörök
 
@@ -282,105 +268,46 @@ ezért a szerepköröket újra ki kell osztani.
 A `user` szerepkörnél a tiltott nézetek HTML-je a bejelentkezés után ki is
 törlődik a DOM-ból, nem csak elrejtődik.
 
-## Adatbázis és migrációk
+## Biztonság
 
-- **Új adatbázis**: `db/schema.sql` (teljes, idempotens séma).
-- **Meglévő adatbázis**: csak a `migrations/` mappában lévő, még nem futtatott
-  fájlok, növekvő sorrendben.
-
-| Fájl                          | Mit ad hozzá                                           |
-| ----------------------------- | ------------------------------------------------------ |
-| `003_consumable_events.sql`   | `events`, `consumable_movements`, `szertar.event_id`   |
-| `004_event_equipment_log.sql` | `events.equipment_log` (visszahozott eszközök naplója) |
-| `005_szertar_javitas.sql`     | `szertar.javitas` („javítás alatt” jelző)              |
-
-```bash
-psql "$DATABASE_URL" -f migrations/003_consumable_events.sql
-psql "$DATABASE_URL" -f migrations/004_event_equipment_log.sql
-```
-
-Új migrációt mindig új, sorszámozott fájlba írj, és a `db/schema.sql`-be is
-vedd át, hogy a friss telepítés naprakész legyen.
-
-## Biztonság: kulcsok és git history
-
-### Amit a kód tartalmaz
-
-A repóban jelenleg **nincs beégetett titok**: minden kulcs a
-`process.env.*` változókon keresztül jön (`DATABASE_URL`, `OIDC_CLIENT_SECRET`,
-`EMAILJS_*`). A `.gitignore` kizárja a `.env` fájlokat és a helyi adatmentéseket
-(`szert.sql`, `fogyo.csv`, `update_sql.js`, `csv_to_sql.py`).
-
-### „A múltban lehet, hogy beírtam kulcsot a kódba" – így derítsd ki
-
-A git history nem tűnik el attól, hogy egy fájlt később átírtál vagy
-töröltél. Sorrendben ezt érdemes csinálni:
-
-1. **GitHub oldali ellenőrzés**: a repóban _Settings → Code security_ alatt
-   kapcsold be a **Secret scanning**-t és a **Push protection**-öt. A GitHub a
-   teljes history-t átvizsgálja, a találatokat a _Security → Secret scanning
-   alerts_ alatt listázza. Nyilvános repóknál ez ingyenes és alapból fut;
-   privát repóhoz a fizetős GitHub Secret Protection (Advanced Security) kell,
-   ezért privát repónál a helyi szkennelés a biztos út.
-2. **Helyi szkennelés** a teljes history-n:
-
-    ```bash
-    # gitleaks: https://github.com/gitleaks/gitleaks
-    gitleaks detect --source . --report-format json --report-path leaks.json
-
-    # vagy titok-kulcsszavakra keresve a history-ban
-    git log -S "DATABASE_URL" --all --oneline
-    git log -S "client_secret" --all --oneline
-    git grep -I "postgres://" $(git rev-list --all) -- "*.js" "*.html" "*.json"
-    ```
-
-3. **Kulcs rotálása minden találatnál.** Ez a lényeg: ha egy kulcs valaha
-   bekerült a repóba (akár privát, akár megosztott), tekintsd kompromittáltnak.
-    - Neon: a szerepkör jelszavának resetje / új connection string.
-    - Ecset OIDC: új `client_secret` a kliensnél.
-    - EmailJS: új kulcsok generálása.
-    - Utána frissítsd a Vercel env változókat, és deployolj újra.
-4. **History tisztítása (opcionális, rotálás után).** A régi commitokban maradt
-   érték eltüntethető, de ez átírja a history-t, ezért csak friss
-   klónokkal/koordináltan csináld:
-
-    ```bash
-    # git-filter-repo: https://github.com/newren/git-filter-repo
-    git filter-repo --replace-text <(echo 'REGI_KULCS==>REDACTED')
-    ```
-
-    Erősebb, de kockázatosabb alternatíva a BFG Repo-Cleaner. Utána a régi
-    commit-hash-ek megváltoznak, mindenkinek újra kell klónoznia.
-
-Rotálás nélkül a history tisztítása nem elég: a kulcs a forkokban, a
-Vercel-logokban és a letöltött klónokban is megmaradhat. Ha a kulcs csak a
-helyi gépen, commit nélkül élt, nincs teendő.
-
-### Amit érdemes betartani
-
-- Titkot soha ne írj a kódba, commitba, issue-ba vagy chatbe. Használj
-  `.env` fájlt helyben és Vercel Environment Variables-t élesben.
-- Az `api/` végpontok minden kérése a szerveren ellenőrzi a tokent és a
-  szerepkört; a frontend csak a felületet rejti el, védelmet nem ad.
-- Az SQL-t mindig paraméterezve kell küldeni (`$1`, `$2`, ...), sosem
-  string-összefűzéssel.
+A repóban nincs beégetett titok: minden kulcs a `process.env.*` változókon
+keresztül jön (`DATABASE_URL`, `OIDC_CLIENT_SECRET`, `EMAILJS_*`), a `.env`
+fájlt pedig a `.gitignore` zárja ki. Ha egy kulcs valaha bekerült a repóba
+(akár csak a git history-ba), tekintsd kompromittáltnak, és rotáld a
+szolgáltatónál: Neon connection string, Ecset `client_secret`, EmailJS kulcsok.
+Utána frissítsd a Vercel környezeti változókat.
 
 ## Ismert korlátok
 
-- Az OIDC szolgáltató állítható (`OIDC_*` env változók), de a bejelentkezés
-  profil-claimjei az Ecset mezőire épülnek; egzotikus szolgáltatónál a
-  `getSubjectCode` és a megjelenített név igazítást kérhet.
 - Nincs `package.json`, build lépés vagy automatizált teszt; a frontend natív
   ES modulokból áll, a visszajelzést a böngésző adja.
 - Az adatbázis-séma magyar oszlopneveket használ; ez a meglévő adatok miatt
-  szándékos, átnevezés migrációt igényelne.
+  szándékos, és nem érdemes átnevezni.
 - Az értesítő email az EmailJS-re épül, és csak akkor megy ki, ha mind a négy
   `EMAILJS_*` változó be van állítva.
+
+## Kiadások
+
+A verziókat [sematikus verziózás](https://semver.org/lang/hu/) szerint
+számozzuk (`vMAJOR.MINOR.PATCH`), és annotált git tag jelöli őket a `main`
+ágon.
+
+- A változások listája: [CHANGELOG.md](CHANGELOG.md)
+- Kiadási jegyzetek és letölthető állapotok:
+  [GitHub Releases](https://github.com/DomeMD/szertar_app/releases)
+
+Új kiadásnál a CHANGELOG `Nem kiadott` szakasza kap verziószámot és dátumot,
+ez kerül commitba, és erre a commitra kerül a tag:
+
+```bash
+git tag -a v1.1.0 -m "1.1.0 – rövid összefoglaló"
+git push origin main --tags
+```
 
 ## Licenc
 
 A projekt [MIT licenc](LICENSE) alatt érhető el. Röviden: bárki szabadon
-használhatja, módosíthatja és üzemeltetheti (akár kereskedelmi céllal is),
+használhatja, módosíthatja és üzemeltetheti,
 feltéve, hogy megtartja a szerzői jogi megjegyzést és a licencszöveget. A kód
 garancia nélkül kerül kiadásra: a telepítésért és az üzemeltetésért a
 telepítő felel.
@@ -388,9 +315,6 @@ telepítő felel.
 Cserkészcsapatoknak készült: ha a saját csapatodnak állítod be, nem kell külön
 engedélyt kérned. Ha továbbfejleszted, a módosított kód közzététele nem
 kötelező (MIT), de szívesen látjuk PR-ként.
-
-Ha később szigorúbb licencre váltanál (pl. AGPL-3.0), az csak a jövőbeli
-kiadásokra vonatkozik: a már MIT alatt kiadott verziók MIT alatt maradnak.
 
 ## Közreműködés
 
@@ -405,5 +329,5 @@ Röviden:
   adatot ne írj issue-ba.**
 - Kódmódosításnál tartsd a magyar felületi szövegeket és a magyar
   kommenteket.
-- Új adatbázis-oszlop vagy tábla esetén új migrációs fájl és a
-  `db/schema.sql` frissítése is kell.
+- Új adatbázis-oszlop vagy tábla esetén a `db/schema.sql`-t is frissíteni
+  kell.

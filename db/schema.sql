@@ -4,9 +4,8 @@
 --  Használat (Neon SQL Editorban beillesztve, vagy psql-lel):
 --      psql "$DATABASE_URL" -f db/schema.sql
 --
---  MÁR LÉTEZŐ adatbázisnál NE ezt futtasd, hanem csak a migrations/
---  mappában lévő, még nem alkalmazott fájlokat (003, 004, ...).
---  Ez a fájl szándékosan idempotens: többször is lefuttatható.
+--  A fájl szándékosan idempotens: többször is lefuttatható, meglévő
+--  adatbázison is.
 -- =====================================================================
 
 -- Eszközök

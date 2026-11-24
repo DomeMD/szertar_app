@@ -12,6 +12,6 @@
 
 - [ ] A magyar felületi szövegek és kommentek megmaradtak
 - [ ] Nincs új titok, kulcs vagy személyes adat a kódban és a commitban
-- [ ] Adatbázis-változásnál új migráció a `migrations/` mappában és a `db/schema.sql`-ben is
+- [ ] Adatbázis-változásnál a `db/schema.sql` is frissült (idempotensen)
 - [ ] A jogosultságot a szerver ellenőrzi (nem csak a felület rejti el)
 - [ ] Az SQL paraméterezett (`$1`, `$2`, …)

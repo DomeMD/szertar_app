@@ -39,6 +39,9 @@ leírásban.
 
 ## Támogatott verzió
 
-Ez a projekt nem ad ki verziószámozott release-eket: mindig a `main` ág
-legfrissebb állapota a támogatott. Ha saját példányt üzemeltetsz, kövesd a
-`main`-t és a `migrations/` mappát.
+A támogatott verzió a legutóbbi kiadás (`v1.x`, annotált git tag a `main`
+ágon) és a `main` legfrissebb állapota. A korábbi kiadásokhoz nem adunk ki
+javítást; ha saját példányt üzemeltetsz, kövesd a `main`-t, és nézd meg a
+[CHANGELOG.md](CHANGELOG.md)-t, hogy milyen változásokat hozott az új verzió.
+
+Biztonsági hibát a legutóbbi kiadásra és a `main`-re fogadunk el.

@@ -1,0 +1,72 @@
+# Változások
+
+Minden jelentős változás ebben a fájlban szerepel. A formátum a
+[Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) szerinti, a
+verziószámok pedig a [sematikus verziózást](https://semver.org/lang/hu/)
+követik (`vMAJOR.MINOR.PATCH`).
+
+- **MAJOR**: a meglévő telepítést elrontó változás (átnevezett vagy törölt
+  oszlop/tábla, megváltozott API útvonal, session/cookie csere).
+- **MINOR**: új funkció, új nézet, új (hozzáadó) adatbázis-oszlop vagy tábla.
+- **PATCH**: hibajavítás, stílus, dokumentáció.
+
+## [Nem kiadott]
+
+## [1.0.0] - 2026-11-24
+
+Az első kiadás: a teljes készlet- és fogyóeszköz-kezelés, eseményekhez kötött
+kiadással, Ecset-bejelentkezéssel és szerepkör-alapú jogosultságokkal.
+
+### Hozzáadva
+
+- Készletkezelés: tárgyak listája, helyszín/kategória/állapot szerinti szűrés,
+  helyszínenkénti csoportosítás (összes kinyitása/csukása), felvétel,
+  szerkesztés és törlés.
+- Kiadás és visszavétel: egy tárgy kiadható és visszavehető, a kiadás dátuma,
+  határideje és a kiadó személye tárolva.
+- Több tétel kiadása: eszközök és fogyóeszközök egy űrlapon, közös kiadással,
+  helyszín fülekkel, kereséssel, rendezéssel és kijelöléssel.
+- Fogyóeszközök: készlet nyilvántartása kiszereléssel és egységgel,
+  alcsoport-szűrővel.
+- Fogyóeszköz-mozgások naplója (`beerkezes`, `kiadas`, `visszahozott`,
+  `felhasznalt`, `korrekcio`), eseményhez kötve.
+- Kiadási események („Aktív Kiadások” nézet): egy kivitel egy esemény, több
+tétellel, opcionális eseménynévvel és kezdő/végdátummal; lezárás és
+fogyóeszköz-elszámolás (visszahozott / felhasznált) eseményenként. A
+visszavett eszközök naplója (`events.equipment_log`) megmarad a lezárt esemény
+kártyáján.
+- „Javítás alatt” jelző a tárgyakon (`szertar.javitas`), a kiadás
+  állapotától függetlenül; jelvényként jelenik meg a listában és
+  bekapcsolható a szerkesztő modálban, a kiadást nem tiltja.
+- Ecset OIDC bejelentkezés (`ecset_token` cookie), kijelentkezéssel.
+- Szerepkörök (`user`, `manager`, `admin`) az adatbázisban, szerveroldali
+  ellenőrzéssel; a tiltott nézetek HTML-je bejelentkezés után törlődik a DOM-ból.
+- Admin nézet: napló (`activity_logs`), felhasználónkénti szerepkör
+  hozzáadása és törlése, kereshető felhasználói lista és összesítő számok.
+- Opcionális értesítő email a kiadásról EmailJS-en keresztül, szerveroldalról.
+- Mobil nézet, összecsukható szakaszok a kiadási űrlapon.
+- Dokumentáció: `README.md` (telepítés, környezeti változók, testreszabás),
+  `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, issue- és
+  PR-sablonok, MIT licenc.
+
+### Biztonság
+
+- A repóban nincs beégetett titok: minden kulcs `process.env` változókból jön,
+  a `.env` fájlt a `.gitignore` zárja ki.
+- A git historyból a korábban bekerült Neon connection string és EmailJS kulcsok
+  eltávolítva, a kulcsok rotálva.
+- Az általános SQL-hívások a jogosultság-ellenőrzött `api/sql.js` kapun
+  mennek át (szerepkör adatbázisból, nem adminnak tilos a `user_roles` és a
+  többszörös parancs); a fogyóeszköz-, esemény-, szerepkör- és napló-végpontok
+  saját, szintén szerepkör-ellenőrzött és paraméterezett lekérdezéseket
+  használnak.
+
+### Megjegyzés
+
+- Nincs `package.json` és build lépés: statikus frontend ES modulokból, Vercel
+  serverless függvényekből és Neon Postgresből áll.
+- Az adatbázis-séma (`db/schema.sql`) idempotens, ezért friss telepítésnél és
+  meglévő adatbázison is ugyanaz a fájl futtatható.
+
+[Nem kiadott]: https://github.com/DomeMD/szertar_app/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/DomeMD/szertar_app/releases/tag/v1.0.0
