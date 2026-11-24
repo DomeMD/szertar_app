@@ -16,6 +16,7 @@ Bejelentkezés az Ecset OIDC szolgáltatásán keresztül történik. A kód
     - [Mit tud](#mit-tud)
     - [Felépítés](#felépítés)
     - [Saját példány telepítése](#saját-példány-telepítése)
+        - [0. A repó lemásolása](#0-a-repó-lemásolása)
         - [1. Adatbázis (Neon)](#1-adatbázis-neon)
         - [2. Ecset OIDC kliens](#2-ecset-oidc-kliens)
         - [3. Vercel](#3-vercel)
@@ -23,6 +24,7 @@ Bejelentkezés az Ecset OIDC szolgáltatásán keresztül történik. A kód
     - [Környezeti változók](#környezeti-változók)
     - [Helyi fejlesztés](#helyi-fejlesztés)
     - [Testreszabás](#testreszabás)
+        - [Módosítások commitolása](#módosítások-commitolása)
     - [Szerepkörök](#szerepkörök)
     - [Biztonság](#biztonság)
     - [Ismert korlátok](#ismert-korlátok)
@@ -83,9 +85,40 @@ majd az adatbázisban tárolt szerepkör alapján dönt a jogosultságról.
 
 ## Saját példány telepítése
 
-A saját példányhoz három dolog kell: egy Neon adatbázis, egy Ecset OIDC kliens
-és egy Vercel projekt. A kód nem igényel build lépést és nem használ
-`package.json`-t.
+A saját példányhoz négy dolog kell: a repó saját másolata, egy Neon adatbázis,
+egy Ecset OIDC kliens és egy Vercel projekt. A kód nem igényel build lépést és
+nem használ `package.json`-t.
+
+### 0. A repó lemásolása
+
+Először a kódot a saját fiókodba kell másolnod, mert a fenti repóba (upstream)
+közvetlenül nem tudsz commitolni. Két út van:
+
+- **Fork** – a GitHub oldalán a _Fork_ gomb: a repó a saját fiókodba kerül, a
+  teljes historyval együtt. Így később pull requestet is tudsz küldeni.
+- **Sablon** – _Use this template_ → _Create a new repository_: tiszta másolat,
+  a korábbi commitok nélkül. Egy saját, testreszabott példánynál ez az
+  egyszerűbb.
+
+Utána helyben:
+
+```bash
+git clone https://github.com/<sajat-fiokod>/szertar_app.git
+cd szertar_app
+code .          # vagy bármelyik szerkesztő
+```
+
+A módosításaidat **mindig a saját forkodba vagy másolatodba** commitold, ne az
+eredeti repóba: oda csak pull requesten keresztül kerül be kód. A Vercel is a
+te repódhoz kapcsolódik, ezért a saját commitjaidból fog deployolni.
+
+Ha forkot használsz, az eredeti repó változásait így tudod behúzni:
+
+```bash
+git remote add upstream https://github.com/DomeMD/szertar_app.git
+git fetch upstream
+git merge upstream/main
+```
 
 ### 1. Adatbázis (Neon)
 
@@ -256,6 +289,33 @@ Ami **nem** a `js/config.js`-ben van, és tudatosan kód vagy env változó:
 - az adatbázis tábla- és oszlopnevek (magyar, a meglévő adatokhoz igazodnak),
 - a szerepkör-nevek (`user`, `manager`, `admin`),
 - az admin napló és az SQL-jogosultság szabályai (`api/sql.js`).
+
+### Módosítások commitolása
+
+A `js/config.js` (vagy bármely más fájl) átírása után a szokásos git lépések
+jönnek, a saját másolatodban:
+
+```bash
+git add js/config.js
+git commit -m "config: saját csapat neve és helyszínek"
+git push
+```
+
+- A Vercel a `main` ágra pusholt commitból automatikusan újra deployol, külön
+  lépés nem kell.
+- Helyi szerkesztés nélkül is működik: a forkodban nyisd meg a `js/config.js`-t
+  a GitHubon → ceruza ikon (_Edit_) → módosítás → _Commit changes_ → a `main`
+  ágra. Ugyanaz az eredmény, és a Vercel ezt is kiszolgálja.
+- Egy commit egy témát vigyen (pl. „config: helyszínek”, „config: színek”), így
+  később visszakereshető, mi változott és miért.
+- Ha a beállítások sokáig nem működnek, nézd meg a Vercel _Deployments_
+  oldalát: a legutolsó deploy állapota és logja megmutatja, elindult-e a
+  build a commit után.
+
+> **Titkot soha ne commitolj a `js/config.js`-be.** Ez a fájl a böngészőben fut,
+> minden látogató letöltheti. Az érzékeny értékek (`DATABASE_URL`,
+> `OIDC_CLIENT_SECRET`, `ADMIN_ECSET_KOD`, `EMAILJS_*`) a Vercel környezeti
+> változóiba valók, a `.env` fájl pedig soha nem kerül a repóba.
 
 ## Szerepkörök
 
