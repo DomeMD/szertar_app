@@ -22,6 +22,11 @@ function applyBranding() {
     const loginTitle = document.querySelector(".login-title");
     if (loginTitle) loginTitle.textContent = app.title;
 
+    const versionEl = document.getElementById("appVersion");
+    if (versionEl && app.version) {
+        versionEl.textContent = `${app.title} v${app.version}`;
+    }
+
     Object.entries(colors || {}).forEach(([name, value]) => {
         if (value) document.documentElement.style.setProperty(name, value);
     });

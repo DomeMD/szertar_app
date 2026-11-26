@@ -10,10 +10,12 @@ követik (`vMAJOR.MINOR.PATCH`).
 - **MINOR**: új funkció, új nézet, új (hozzáadó) adatbázis-oszlop vagy tábla.
 - **PATCH**: hibajavítás, stílus, dokumentáció.
 
-## [Nem kiadott]
+## [1.1.0] - 2026-11-26
 
 ### Hozzáadva
 
+- Lábléc: a lap alján kis méretben megjelenik a verziószám, a
+  `js/config.js` `app.version` értékéből.
 - Telepíthető app (PWA): a `manifest.webmanifest` és a fejlécben is használt
   Phosphor `ph-package` jelet ábrázoló `icons/` ikonkészlet miatt Androidon
   a kezdőképernyőre téve saját ablakban, ugyanazzal az ikonnal indul az

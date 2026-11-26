@@ -248,6 +248,7 @@ fájlokban keresgélni.
 export const APP_CONFIG = {
     app: {
         title: "Szertár App", // böngészőfül + fejléc + login kártya
+        version: "1.1.0", // a láblécben jelenik meg
         organization: "47. (P.C.F.)", // a fejlécben a név után
         brandIcon: "ph ph-package", // Phosphor ikon osztály
         defaultTheme: "dark", // "dark" | "light" | "ecset"
@@ -392,7 +393,9 @@ számozzuk (`vMAJOR.MINOR.PATCH`), és annotált git tag jelöli őket a `main`
   [GitHub Releases](https://github.com/DomeMD/szertar_app/releases)
 
 Új kiadásnál a CHANGELOG `Nem kiadott` szakasza kap verziószámot és dátumot,
-ez kerül commitba, és erre a commitra kerül a tag:
+ez kerül commitba, és erre a commitra kerül a tag. Ilyenkor a
+`js/config.js` `app.version` értékét is írd át, mert azt mutatja a lap
+alján a lábléc:
 
 ```bash
 git tag -a v1.1.0 -m "1.1.0 – rövid összefoglaló"
