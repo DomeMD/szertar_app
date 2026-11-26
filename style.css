@@ -126,6 +126,9 @@ body {
     min-height: 100vh;
     padding: 0;
     margin: 0;
+    /* Rövid tartalomnál is a lap alján maradjon a lábléc. */
+    display: flex;
+    flex-direction: column;
     transition: background 0.4s ease, color 0.4s ease;
 }
 
@@ -144,6 +147,7 @@ body {
 
 /* --- Lábléc (verziószám) --- */
 .app-footer {
+    margin-top: auto;
     padding: 16px 20px calc(16px + env(safe-area-inset-bottom, 0px));
     text-align: center;
     font-size: 0.78em;
@@ -1735,7 +1739,7 @@ input:focus, select:focus, textarea:focus {
 
     body { padding: 0; }
     .view-section {
-        padding: 0 calc(12px + env(safe-area-inset-right, 0px)) 48px
+        padding: 0 calc(12px + env(safe-area-inset-right, 0px)) 20px
             calc(12px + env(safe-area-inset-left, 0px));
     }
     /* The entrance transform makes `position: fixed` children scroll with the
@@ -1764,6 +1768,9 @@ input:focus, select:focus, textarea:focus {
     .nav-actions {
         flex: 0 0 auto;
         gap: 4px;
+        /* Hosszú névnél a gombok külön sorba tördelnek: jobbra igazítva,
+           a menü gomb pedig a legszélre kerül, amerre a fiók nyílik. */
+        margin-left: auto;
     }
     .nav-menu-toggle {
         display: flex;
@@ -1957,7 +1964,6 @@ input:focus, select:focus, textarea:focus {
     }
     .list-controls.toolbar > .tabs-container,
     .list-controls.toolbar > .field,
-    .list-controls.toolbar > .search-wide,
     .list-controls.toolbar > #consSortSelect {
         grid-column: 1 / -1;
     }
@@ -2078,8 +2084,9 @@ input:focus, select:focus, textarea:focus {
 /* --- Bulk loan: submit reachable while scrolling the item list --- */
 @media (max-width: 900px) {
     #view-bulk-loan { padding-bottom: 96px; }
-    /* A fix kiadás-sáv (~66px) alatt maradjon hely a láblécnek. */
-    .app-footer {
+    /* Csak a kiadás nézetnek van fix alsó sávja: ott marad hely a lábléc
+       alatt, más nézeteken nincs fölösleges üres hely. */
+    body:has(#view-bulk-loan.active) .app-footer {
         padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px));
     }
     .bulk-mobile-bar {

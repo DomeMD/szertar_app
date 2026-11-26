@@ -79,16 +79,6 @@
                 </div>
             </div>
             <div class="nav-actions">
-                <button
-                    type="button"
-                    class="nav-menu-toggle"
-                    id="navMenuToggle"
-                    aria-label="Menü"
-                    aria-expanded="false"
-                    aria-controls="navMenu"
-                >
-                    <i class="ph ph-list"></i>
-                </button>
                 <a
                     href="/api/auth/logout"
                     id="logoutBtn"
@@ -108,18 +98,22 @@
                 >
                     <i class="ph ph-moon"></i>
                 </button>
+                <button
+                    type="button"
+                    class="nav-menu-toggle"
+                    id="navMenuToggle"
+                    aria-label="Menü"
+                    aria-expanded="false"
+                    aria-controls="navMenu"
+                >
+                    <i class="ph ph-list"></i>
+                </button>
             </div>
             <div class="nav-menu-backdrop" id="navMenuBackdrop"></div>
         </nav>
         <div class="container main-container">
             <main>
                 <section id="view-inventory" class="view-section active">
-                    <input
-                        type="text"
-                        id="invSearchInput"
-                        placeholder="Keresés név vagy kód alapján..."
-                        class="field search-wide"
-                    />
                     <div class="list-controls">
                         <div id="locationTabs" class="tabs-container"></div>
                         <div class="controls-row">
@@ -142,6 +136,12 @@
                             </div>
                         </div>
                     </div>
+                    <input
+                        type="text"
+                        id="invSearchInput"
+                        placeholder="Keresés név vagy kód alapján..."
+                        class="field search-wide"
+                    />
                     <div class="flex-end mb-15 w-full">
                         <button
                             id="toggleAllGroupsBtn"
@@ -490,12 +490,6 @@
                     </div>
 
                     <div class="list-controls toolbar">
-                        <input
-                            type="text"
-                            id="consSearchInput"
-                            placeholder="Keresés a fogyóeszközök között..."
-                            class="field field-grow"
-                        />
                         <div
                             id="consLocationTabs"
                             class="tabs-container toolbar-tabs"
@@ -545,6 +539,12 @@
                             <span id="consToggleAllText">Összes kinyitása</span>
                         </button>
                     </div>
+                    <input
+                        type="text"
+                        id="consSearchInput"
+                        placeholder="Keresés a fogyóeszközök között..."
+                        class="field search-wide"
+                    />
                     <div id="consumablesList" class="item-grid">
                         <p class="cons-status text-muted">Töltés...</p>
                     </div>
