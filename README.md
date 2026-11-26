@@ -76,6 +76,7 @@ api/                  Vercel serverless függvények (ESM)
   logs.js             admin napló (admin)
   email.js            EmailJS értesítő (opcionális)
 db/schema.sql         teljes adatbázis séma (idempotens)
+import/               CSV → SQL import fogyóeszközökhöz
 vercel.json           URL átírások (pl. /api/consumables → _index)
 ```
 
@@ -136,6 +137,11 @@ git merge upstream/main
 
 Üres adatbázissal az alkalmazás elindul, de a készlet üres lesz. Az első
 tárgyakat az „Új tárgy" nézetben (manager/admin) lehet felvenni.
+
+Ha a készlet már megvan táblázatban (Excel, Google Táblázat), nem kell
+kézzel felvinni: az `import/csv_to_sql.py` a CSV-t a `consumables` tábla
+`INSERT` utasításaivá fordítja. A várt oszlopokat az `import/minta.csv`
+mutatja, a részletek az [import/README.md](import/README.md)-ben vannak.
 
 ### 2. Ecset OIDC kliens
 

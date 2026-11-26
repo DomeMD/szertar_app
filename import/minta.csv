@@ -1,0 +1,7 @@
+﻿id;name;quantity;unit;packaging;location;description;updated_at;category;subcategory
+1;széles metélt;11;g;400;2. arkad;leves;2026.11.22 18:00;elelmiszer;teszta
+2;rizs;6;g;1000;2. arkad;B osztály;2026.11.22 18:00;elelmiszer;
+3;só;4;csomag;1000;1. arkad;;2026.11.22 18:00;fuszer;bontatlan
+4;mosogatószer;2;liter;1;folyoso;;2026.11.22 18:00;vegyszer;
+5;wc papír;8;guriga;8;folyoso;;2026.11.22 18:00;higiena;
+6;cserkész nyakkendő;3;db;1;3. arkad;kék;2026.11.22 18:00;egyeb;nyakkendo

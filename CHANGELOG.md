@@ -12,6 +12,30 @@ követik (`vMAJOR.MINOR.PATCH`).
 
 ## [Nem kiadott]
 
+### Hozzáadva
+
+- Készlet: a fő lista keresőmezővel szűrhető név, kód, kategória,
+  helyszín és megjegyzés szerint.
+- Fogyóeszközök: a lista felső sávjában keresőmező szűri a tételeket név,
+  kategória, alkategória, helyszín, mértékegység és megjegyzés szerint.
+- Fogyóeszköz import: az `import/csv_to_sql.py` a CSV-t a `consumables` tábla
+  `INSERT` utasításaivá fordítja, az `import/minta.csv` mutatja a várt
+  oszlopokat, az `import/README.md` pedig a használatot.
+
+### Javítva
+
+- Több tétel kiadása: a fogyóeszközök szakasz fejléce, szűrősora és
+  összecsukása ugyanúgy néz ki, mint az eszközök szakaszé (a cím előtti
+  ikon eltűnt, a kártyakeret pedig nem hagy üres sávot csukott
+  állapotban). A fogyóeszköz sorok mennyiség-oszlopa soronként egy
+  vonalban áll, szűk képernyőn pedig a sorok tördelhetők, így semmi nem
+  lóg ki a szakaszból.
+
+### Eltávolítva
+
+- A generált `fogyo_import.sql` kikerült a verziókövetésből (a `.gitignore`
+  zárja ki); a scripttel bármikor újra előállítható.
+
 ## [1.0.0] - 2026-11-24
 
 Az első kiadás: a teljes készlet- és fogyóeszköz-kezelés, eseményekhez kötött

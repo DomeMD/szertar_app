@@ -1,7 +1,10 @@
 .vscode/
-fogyo.csv
-csv_to_sql.py
 .freebuff/
+
+# Saját fogyóeszköz-export és a belőle generált SQL
+/fogyo.csv
+/fogyo_import.sql
+import/*_import.sql
 
 # Helyi környezeti változók (soha ne kerüljenek a repóba)
 .env

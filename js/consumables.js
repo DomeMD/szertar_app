@@ -364,6 +364,21 @@ function buildSubcategoryFilterOptions() {
         : "all";
 }
 
+// Keresés a listában: név, kategória, alkategória, helyszín, mértékegység
+// és megjegyzés alapján (a normál tételek keresőjéhez hasonlóan).
+function matchesConsumableSearch(c, term) {
+    return [
+        c.name,
+        c.category ? getCategoryLabel(c.category) : "",
+        c.category,
+        getSubcategoryLabel(c.category, c.subcategory),
+        c.subcategory,
+        c.location,
+        c.unit,
+        c.description,
+    ].some((v) => v && String(v).toLowerCase().includes(term));
+}
+
 function renderConsumables() {
     const list = document.getElementById("consumablesList");
     if (!list) return;
@@ -376,6 +391,11 @@ function renderConsumables() {
         document.getElementById("consSubcategoryFilter")?.value || "all";
     const sortVal =
         document.getElementById("consSortSelect")?.value || "name_asc";
+    const searchVal = (
+        document.getElementById("consSearchInput")?.value || ""
+    )
+        .trim()
+        .toLowerCase();
 
     // Filter
     let items =
@@ -388,6 +408,9 @@ function renderConsumables() {
 
     if (subFilter !== "all")
         items = items.filter((c) => c.subcategory === subFilter);
+
+    if (searchVal)
+        items = items.filter((c) => matchesConsumableSearch(c, searchVal));
 
     // Ugyanaz a tétel különböző kiszereléssel → egy kártyába vonva
     const merged = mergeConsumables(items);
@@ -404,7 +427,9 @@ function renderConsumables() {
     });
 
     if (merged.length === 0) {
-        list.innerHTML = `<p class="cons-status text-muted">Nincs megjeleníthető fogyóeszköz.</p>`;
+        list.innerHTML = searchVal
+            ? `<p class="cons-status text-muted">Nincs a keresésnek megfelelő fogyóeszköz.</p>`
+            : `<p class="cons-status text-muted">Nincs megjeleníthető fogyóeszköz.</p>`;
         return;
     }
 
@@ -738,6 +763,9 @@ function initConsumableCategoryFilter() {
 initConsumableCategoryFilter();
 
 // Consumables filter/sort/group event listeners
+document
+    .getElementById("consSearchInput")
+    ?.addEventListener("input", renderConsumables);
 document
     .getElementById("consCategoryFilter")
     ?.addEventListener("change", renderConsumables);

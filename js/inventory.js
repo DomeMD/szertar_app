@@ -86,6 +86,11 @@ if (statusTabs) {
 if (categoryFilterDropdown)
     categoryFilterDropdown.addEventListener("change", renderItems);
 
+// Keresőmező a fő listán: minden gépelésre újraszűri a listát.
+const invSearchInput = document.getElementById("invSearchInput");
+if (invSearchInput)
+    invSearchInput.addEventListener("input", renderItems);
+
 function renderTabs(items) {
     if (!tabsContainer) return;
     const defaultLocations = APP_CONFIG.inventory.locations.map(
@@ -158,6 +163,26 @@ async function renderItems() {
         );
     }
 
+    // Szöveges keresés: név, kód, kategória, helyszín és megjegyzés
+    const searchVal = (
+        document.getElementById("invSearchInput")?.value || ""
+    )
+        .trim()
+        .toLowerCase();
+    if (searchVal) {
+        filteredItems = filteredItems.filter((item) =>
+            [
+                item.nev,
+                item.kod,
+                item.kategoria,
+                item.helyszin,
+                item.leiras,
+            ].some(
+                (v) => v && String(v).toLowerCase().includes(searchVal),
+            ),
+        );
+    }
+
     storageList.innerHTML = "";
 
     if (toggleAllGroupsText) {
@@ -167,7 +192,12 @@ async function renderItems() {
     }
 
     if (filteredItems.length === 0) {
-        if (noItemsMessage) noItemsMessage.classList.remove("is-hidden");
+        if (noItemsMessage) {
+            noItemsMessage.textContent = searchVal
+                ? "Nincs a keresésnek megfelelő tétel."
+                : "Nincs megjeleníthető elem.";
+            noItemsMessage.classList.remove("is-hidden");
+        }
         return;
     } else {
         if (noItemsMessage) noItemsMessage.classList.add("is-hidden");

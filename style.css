@@ -1612,8 +1612,10 @@ input:focus, select:focus, textarea:focus {
     padding: 8px 12px;
     border-radius: 10px;
     background: var(--nav-bg);
+    /* Szűk képernyőn a mennyiség-igazítás törjön új sorba. */
+    flex-wrap: wrap;
 }
-.bulk-issue-info { flex: 1; min-width: 0; }
+.bulk-issue-info { flex: 1 1 140px; min-width: 0; }
 .bulk-issue-name {
     font-weight: 600;
     white-space: nowrap;
@@ -1621,19 +1623,24 @@ input:focus, select:focus, textarea:focus {
     text-overflow: ellipsis;
 }
 .bulk-issue-meta { font-size: 0.8em; color: var(--text-muted); }
+/* Fix szélesség: a sorok jobb széléhez igazítva minden sorban ugyanott
+   áll a számmező, a mértékegység pedig a maradék helyet kapja. */
 .bulk-issue-input {
     display: flex;
     align-items: center;
     gap: 6px;
-    width: 150px;
-    flex-shrink: 0;
+    margin-left: auto;
+    flex: 0 1 200px;
+    min-width: 0;
 }
 .bulk-issue-input label {
+    flex: 0 0 auto;
     font-size: 0.8em;
     color: var(--text-muted);
     white-space: nowrap;
 }
 .bulk-issue-input input {
+    flex: 0 0 70px;
     width: 70px;
     padding: 5px 8px;
     border-radius: 8px;
@@ -1643,7 +1650,20 @@ input:focus, select:focus, textarea:focus {
     font-size: 0.95em;
     text-align: right;
 }
-.bulk-issue-input span { font-size: 0.85em; color: var(--text-muted); }
+.bulk-issue-input span {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 0.85em;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+@media (max-width: 600px) {
+    .bulk-issue-info { flex-basis: 100%; }
+    .bulk-issue-input { margin-left: 0; }
+}
 
 /* --- Events --- */
 .event-status { padding: 20px 0; }

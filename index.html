@@ -74,6 +74,12 @@
         <div class="container main-container">
             <main>
                 <section id="view-inventory" class="view-section active">
+                    <input
+                        type="text"
+                        id="invSearchInput"
+                        placeholder="Keresés név vagy kód alapján..."
+                        class="field search-wide"
+                    />
                     <div class="list-controls">
                         <div id="locationTabs" class="tabs-container"></div>
                         <div class="controls-row">
@@ -176,7 +182,7 @@
                                     class="btn-secondary btn-tight"
                                     id="bulkClearSelectionBtn"
                                 >
-                                    <i class="ph ph-trash"></i> Kijelölések
+                                    <i class="ph ph-eraser"></i> Kijelölések
                                     törlése
                                 </button>
                             </div>
@@ -268,7 +274,7 @@
                             </div>
                         </div>
                     </div>
-                    <div id="bulkIssuePanel" class="panel mt-24 bulk-section">
+                    <div id="bulkIssuePanel" class="mt-24 bulk-section">
                         <button
                             type="button"
                             class="bulk-section-head"
@@ -278,7 +284,6 @@
                                 class="ph ph-caret-down bulk-section-caret"
                             ></i>
                             <span class="bulk-section-title">
-                                <i class="ph ph-drop text-primary"></i>
                                 Fogyóeszközök (opcionális)
                             </span>
                             <span
@@ -291,24 +296,27 @@
                             A mennyiség a kiszerelések számában értendő (pl. 2
                             üveg).
                         </p>
-                        <input
-                            type="text"
-                            id="bulkIssueSearch"
-                            placeholder="Keresés a fogyóeszközök között..."
-                            class="add-form search-wide"
-                            oninput="filterBulkIssueList()"
-                        />
-                        <div id="bulkIssueList" class="bulk-issue-list"></div>
-                        <div class="flex-end mt-16">
-                            <span id="bulkIssueSelectedCount" class="text-muted fs-09 mr-auto"></span>
+                        <div class="list-controls toolbar">
+                            <input
+                                type="text"
+                                id="bulkIssueSearch"
+                                placeholder="Keresés a fogyóeszközök között..."
+                                class="field field-grow"
+                                oninput="filterBulkIssueList()"
+                            />
                             <button
                                 type="button"
-                                class="btn-secondary"
+                                class="btn-secondary btn-tight"
                                 onclick="clearBulkIssueInputs()"
                             >
-                                <i class="ph ph-eraser"></i> Kiválasztás törlése
+                                <i class="ph ph-eraser"></i> Kijelölések törlése
                             </button>
                         </div>
+                        <div id="bulkIssueList" class="bulk-issue-list"></div>
+                        <p
+                            id="bulkIssueSelectedCount"
+                            class="text-muted fs-09 mt-10"
+                        ></p>
                         </div>
                     </div>
                 </section>
@@ -439,6 +447,12 @@
                     </div>
 
                     <div class="list-controls toolbar">
+                        <input
+                            type="text"
+                            id="consSearchInput"
+                            placeholder="Keresés a fogyóeszközök között..."
+                            class="field field-grow"
+                        />
                         <div id="consLocationTabs" class="tabs-container toolbar-tabs"></div>
                         <select
                             id="consCategoryFilter"
