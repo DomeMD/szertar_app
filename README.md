@@ -24,6 +24,7 @@ Bejelentkezés az Ecset OIDC szolgáltatásán keresztül történik. A kód
     - [Környezeti változók](#környezeti-változók)
     - [Helyi fejlesztés](#helyi-fejlesztés)
     - [Testreszabás](#testreszabás)
+        - [Telepítés telefonra (PWA)](#telepítés-telefonra-pwa)
         - [Módosítások commitolása](#módosítások-commitolása)
     - [Szerepkörök](#szerepkörök)
     - [Biztonság](#biztonság)
@@ -57,6 +58,8 @@ Bejelentkezés az Ecset OIDC szolgáltatásán keresztül történik. A kód
 ```
 index.html            a teljes felület (egyoldalas, nézetváltással)
 style.css             minden stílus, témák és a mobil réteg
+manifest.webmanifest  web app manifest (telepíthető app neve, ikonjai)
+icons/                kezdőképernyő-ikonok (192, 512, maskable, Apple)
 js/
   config.js           ★ testreszabható beállítások (név, helyszínek, színek)
   main.js             nézetváltó + márkanév betöltése a configból
@@ -246,7 +249,7 @@ export const APP_CONFIG = {
     app: {
         title: "Szertár App", // böngészőfül + fejléc + login kártya
         organization: "47. (P.C.F.)", // a fejlécben a név után
-        brandIcon: "ph-bold ph-package", // Phosphor ikon osztály
+        brandIcon: "ph ph-package", // Phosphor ikon osztály
         defaultTheme: "dark", // "dark" | "light" | "ecset"
         rootAdminKod: "", // csak megjelenítéshez; nyilvános repóban üresen
     },
@@ -295,6 +298,32 @@ Ami **nem** a `js/config.js`-ben van, és tudatosan kód vagy env változó:
 - az adatbázis tábla- és oszlopnevek (magyar, a meglévő adatokhoz igazodnak),
 - a szerepkör-nevek (`user`, `manager`, `admin`),
 - az admin napló és az SQL-jogosultság szabályai (`api/sql.js`).
+
+### Telepítés telefonra (PWA)
+
+A `manifest.webmanifest` és az `icons/` mappa teszi lehetővé, hogy a telefon
+saját alkalmazásként (nem böngészőfülben) nyissa meg az oldalt. Androidon a
+Chrome menüjében (⋮) ilyenkor a **Hozzáadás a kezdőképernyőhöz** /
+**Alkalmazás telepítése** már külön ablakban induló appot készít, a saját
+ikonjával. A böngésző csak akkor ajánlja fel, ha az oldal HTTPS-en fut, a
+manifest elérhető, és tartalmaz nevet, `start_url`-t, `display: standalone`-t,
+valamint 192 és 512 pixeles ikont.
+
+Ha a csapat nevét vagy a színeket átírod, ezeket is igazítsd hozzá:
+
+- `manifest.webmanifest`: `name`, `short_name`, `theme_color`,
+  `background_color` (a `start_url` és a `scope` maradjon `/`),
+- `icons/icon-192.png`, `icons/icon-512.png`, `icons/icon-512-maskable.png`,
+  `icons/apple-touch-icon.png`: ugyanaz a kép négy méretben (a maskable
+  változatnál a minta a kép középső ~80%-án belül legyen).
+
+Az ikonok a fejlécben is használt Phosphor `ph-package` (regular) jelet
+ábrázolják a fejléc sötét színén (`#212529`).
+
+Telepítés után a kezdőképernyőn maradt régi parancsikont töröld, és
+telepítsd újra az appot, különben továbbra is böngészőben nyílik meg.
+Service worker nincs a projektben, ezért az app internet nélkül nem tölt be
+(az adatok amúgy is a szerverről jönnek).
 
 ### Módosítások commitolása
 

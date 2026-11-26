@@ -11,7 +11,7 @@ export const APP_CONFIG = {
         // A fejlécben a név után megjelenő szervezet (üresen hagyható)
         organization: "47. (P.C.F.)",
         // A fejléc ikonja (Phosphor Icons osztály)
-        brandIcon: "ph-bold ph-package",
+        brandIcon: "ph ph-package",
         // Alapértelmezett téma: "dark" | "light" | "ecset"
         defaultTheme: "dark",
         // Az első (beégetett) admin Ecset-kódja. Csak megjelenítéshez kell,

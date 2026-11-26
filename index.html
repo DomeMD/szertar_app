@@ -2,11 +2,22 @@
 <html lang="hu">
     <head>
         <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+        />
         <title>Szertár App</title>
+        <link rel="manifest" href="/manifest.webmanifest" />
+        <meta name="theme-color" content="#212529" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="Szertár" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+        <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
         <link
             rel="icon"
-            href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📦</text></svg>"
+            type="image/png"
+            sizes="192x192"
+            href="/icons/icon-192.png"
         />
         <!-- Phosphor Icons -->
         <script src="https://unpkg.com/@phosphor-icons/web"></script>
@@ -16,46 +27,74 @@
     <body>
         <nav class="top-nav">
             <div class="nav-brand">
-                <i class="ph-bold ph-package"></i> Szertár App - 47. (P.C.F.)
+                <i class="ph ph-package"></i>
+                <span>Szertár App - 47. (P.C.F.)</span>
             </div>
-            <div class="nav-buttons">
-                <button class="nav-btn active" data-view="view-inventory">
-                    <i class="ph ph-archive-box"></i> Készlet
-                </button>
-                <button class="nav-btn" data-view="view-bulk-loan">
-                    <i class="ph ph-shopping-cart-simple"></i> Új Kiadás
-                </button>
-                <button class="nav-btn" data-view="view-manage-loans">
-                    <i class="ph ph-list-checks"></i> Aktív Kiadások
-                </button>
-                <button class="nav-btn" data-view="view-add-item">
-                    <i class="ph ph-plus-circle"></i> Új Tárgy
-                </button>
+            <div class="nav-menu" id="navMenu">
+                <div class="nav-menu-head">
+                    <span class="nav-menu-title">Menü</span>
+                    <button
+                        type="button"
+                        class="nav-menu-close"
+                        id="navMenuClose"
+                        aria-label="Menü bezárása"
+                    >
+                        <i class="ph ph-x"></i>
+                    </button>
+                </div>
+                <div class="nav-buttons">
+                    <button class="nav-btn active" data-view="view-inventory">
+                        <i class="ph ph-archive-box"></i> Készlet
+                    </button>
+                    <button class="nav-btn" data-view="view-bulk-loan">
+                        <i class="ph ph-shopping-cart-simple"></i> Új Kiadás
+                    </button>
+                    <button class="nav-btn" data-view="view-manage-loans">
+                        <i class="ph ph-list-checks"></i> Aktív Kiadások
+                    </button>
+                    <button class="nav-btn" data-view="view-add-item">
+                        <i class="ph ph-plus-circle"></i> Új Tárgy
+                    </button>
+                    <button
+                        class="nav-btn is-hidden"
+                        data-view="view-consumables"
+                        id="navConsumablesBtn"
+                    >
+                        <i class="ph ph-drop"></i> Fogyóeszközök
+                    </button>
+                    <button
+                        class="nav-btn is-hidden"
+                        data-view="view-admin"
+                        id="navAdminBtn"
+                    >
+                        <i class="ph ph-shield-check"></i> Admin
+                    </button>
+                    <a
+                        href="/api/auth/login"
+                        id="loginBtn"
+                        class="nav-btn text-primary"
+                    >
+                        <i class="ph ph-sign-in"></i> Belépés
+                    </a>
+                </div>
+            </div>
+            <div class="nav-actions">
                 <button
-                    class="nav-btn is-hidden"
-                    data-view="view-consumables"
-                    id="navConsumablesBtn"
+                    type="button"
+                    class="nav-menu-toggle"
+                    id="navMenuToggle"
+                    aria-label="Menü"
+                    aria-expanded="false"
+                    aria-controls="navMenu"
                 >
-                    <i class="ph ph-drop"></i> Fogyóeszközök
+                    <i class="ph ph-list"></i>
                 </button>
-                <button
-                    class="nav-btn is-hidden"
-                    data-view="view-admin"
-                    id="navAdminBtn"
-                >
-                    <i class="ph ph-shield-check"></i> Admin
-                </button>
-                <a
-                    href="/api/auth/login"
-                    id="loginBtn"
-                    class="nav-btn text-primary"
-                >
-                    <i class="ph ph-sign-in"></i> Belépés
-                </a>
                 <a
                     href="/api/auth/logout"
                     id="logoutBtn"
                     class="nav-btn is-hidden text-danger nav-logout"
+                    title="Kilépés"
+                    aria-label="Kilépés"
                 >
                     <b><i class="ph ph-sign-out shrink-0"></i></b>
                     <span class="nav-user-name"
@@ -70,6 +109,7 @@
                     <i class="ph ph-moon"></i>
                 </button>
             </div>
+            <div class="nav-menu-backdrop" id="navMenuBackdrop"></div>
         </nav>
         <div class="container main-container">
             <main>
@@ -159,37 +199,41 @@
                                 ></span>
                             </button>
                             <div class="bulk-section-body">
-                            <div
-                                id="bulkLocationTabs"
-                                class="tabs-container mb-10"
-                            ></div>
-                            <div class="list-controls toolbar">
-                                <input
-                                    type="text"
-                                    id="bulkSearchInput"
-                                    placeholder="Keresés név vagy kód alapján..."
-                                    class="field field-grow"
-                                />
-                                <select
-                                    id="bulkSortSelect"
-                                    class="status-filter field"
-                                >
-                                    <option value="name_asc">Név (A-Z)</option>
-                                    <option value="name_desc">Név (Z-A)</option>
-                                </select>
-                                <button
-                                    type="button"
-                                    class="btn-secondary btn-tight"
-                                    id="bulkClearSelectionBtn"
-                                >
-                                    <i class="ph ph-eraser"></i> Kijelölések
-                                    törlése
-                                </button>
-                            </div>
-                            <div
-                                id="bulkLoanList"
-                                class="item-grid bulk-grid"
-                            ></div>
+                                <div
+                                    id="bulkLocationTabs"
+                                    class="tabs-container mb-10"
+                                ></div>
+                                <div class="list-controls toolbar">
+                                    <input
+                                        type="text"
+                                        id="bulkSearchInput"
+                                        placeholder="Keresés név vagy kód alapján..."
+                                        class="field field-grow"
+                                    />
+                                    <select
+                                        id="bulkSortSelect"
+                                        class="status-filter field"
+                                    >
+                                        <option value="name_asc">
+                                            Név (A-Z)
+                                        </option>
+                                        <option value="name_desc">
+                                            Név (Z-A)
+                                        </option>
+                                    </select>
+                                    <button
+                                        type="button"
+                                        class="btn-secondary btn-tight"
+                                        id="bulkClearSelectionBtn"
+                                    >
+                                        <i class="ph ph-eraser"></i> Kijelölések
+                                        törlése
+                                    </button>
+                                </div>
+                                <div
+                                    id="bulkLoanList"
+                                    class="item-grid bulk-grid"
+                                ></div>
                             </div>
                         </div>
                         <div class="bulk-form-area">
@@ -280,9 +324,7 @@
                             class="bulk-section-head"
                             aria-expanded="true"
                         >
-                            <i
-                                class="ph ph-caret-down bulk-section-caret"
-                            ></i>
+                            <i class="ph ph-caret-down bulk-section-caret"></i>
                             <span class="bulk-section-title">
                                 Fogyóeszközök (opcionális)
                             </span>
@@ -292,31 +334,35 @@
                             ></span>
                         </button>
                         <div class="bulk-section-body">
-                        <p class="fs-085 text-muted bulk-section-hint">
-                            A mennyiség a kiszerelések számában értendő (pl. 2
-                            üveg).
-                        </p>
-                        <div class="list-controls toolbar">
-                            <input
-                                type="text"
-                                id="bulkIssueSearch"
-                                placeholder="Keresés a fogyóeszközök között..."
-                                class="field field-grow"
-                                oninput="filterBulkIssueList()"
-                            />
-                            <button
-                                type="button"
-                                class="btn-secondary btn-tight"
-                                onclick="clearBulkIssueInputs()"
-                            >
-                                <i class="ph ph-eraser"></i> Kijelölések törlése
-                            </button>
-                        </div>
-                        <div id="bulkIssueList" class="bulk-issue-list"></div>
-                        <p
-                            id="bulkIssueSelectedCount"
-                            class="text-muted fs-09 mt-10"
-                        ></p>
+                            <p class="fs-085 text-muted bulk-section-hint">
+                                A mennyiség a kiszerelések számában értendő (pl.
+                                2 üveg).
+                            </p>
+                            <div class="list-controls toolbar">
+                                <input
+                                    type="text"
+                                    id="bulkIssueSearch"
+                                    placeholder="Keresés a fogyóeszközök között..."
+                                    class="field field-grow"
+                                    oninput="filterBulkIssueList()"
+                                />
+                                <button
+                                    type="button"
+                                    class="btn-secondary btn-tight"
+                                    onclick="clearBulkIssueInputs()"
+                                >
+                                    <i class="ph ph-eraser"></i> Kijelölések
+                                    törlése
+                                </button>
+                            </div>
+                            <div
+                                id="bulkIssueList"
+                                class="bulk-issue-list"
+                            ></div>
+                            <p
+                                id="bulkIssueSelectedCount"
+                                class="text-muted fs-09 mt-10"
+                            ></p>
                         </div>
                     </div>
                 </section>
@@ -416,10 +462,7 @@
                             />
                         </div>
 
-                        <button
-                            type="submit"
-                            class="btn-primary mt-10"
-                        >
+                        <button type="submit" class="btn-primary mt-10">
                             <i class="ph ph-floppy-disk"></i> Hozzáadás
                         </button>
                     </form>
@@ -453,7 +496,10 @@
                             placeholder="Keresés a fogyóeszközök között..."
                             class="field field-grow"
                         />
-                        <div id="consLocationTabs" class="tabs-container toolbar-tabs"></div>
+                        <div
+                            id="consLocationTabs"
+                            class="tabs-container toolbar-tabs"
+                        ></div>
                         <select
                             id="consCategoryFilter"
                             class="status-filter cons-filter-select"
@@ -500,9 +546,7 @@
                         </button>
                     </div>
                     <div id="consumablesList" class="item-grid">
-                        <p class="cons-status text-muted">
-                            Töltés...
-                        </p>
+                        <p class="cons-status text-muted">Töltés...</p>
                     </div>
                 </section>
 
@@ -525,7 +569,10 @@
 
                     <div class="stats-grid">
                         <div class="stat-card">
-                            <h3 class="stat-value text-primary" id="stat-total-users">
+                            <h3
+                                class="stat-value text-primary"
+                                id="stat-total-users"
+                            >
                                 -
                             </h3>
                             <p class="stat-label">
@@ -533,7 +580,10 @@
                             </p>
                         </div>
                         <div class="stat-card">
-                            <h3 class="stat-value stat-value--manager" id="stat-managers">
+                            <h3
+                                class="stat-value stat-value--manager"
+                                id="stat-managers"
+                            >
                                 -
                             </h3>
                             <p class="stat-label">
@@ -576,10 +626,7 @@
                                     <option value="admin">Admin</option>
                                 </select>
                             </div>
-                            <button
-                                type="submit"
-                                class="btn-primary btn-tall"
-                            >
+                            <button type="submit" class="btn-primary btn-tall">
                                 <i class="ph ph-floppy-disk"></i> Mentés
                             </button>
                         </form>
@@ -602,21 +649,11 @@
                         <table class="data-table" id="adminUsersTable">
                             <thead>
                                 <tr>
-                                    <th>
-                                        Név
-                                    </th>
-                                    <th>
-                                        Ecset Kód
-                                    </th>
-                                    <th>
-                                        Jogosultság
-                                    </th>
-                                    <th>
-                                        Utolsó belépés
-                                    </th>
-                                    <th class="text-right">
-                                        Műveletek
-                                    </th>
+                                    <th>Név</th>
+                                    <th>Ecset Kód</th>
+                                    <th>Jogosultság</th>
+                                    <th>Utolsó belépés</th>
+                                    <th class="text-right">Műveletek</th>
                                 </tr>
                             </thead>
                             <tbody id="adminRolesListBody">
@@ -646,15 +683,9 @@
                         <table class="data-table" id="adminLogsTable">
                             <thead class="is-sticky">
                                 <tr>
-                                    <th>
-                                        Időpont
-                                    </th>
-                                    <th>
-                                        Felhasználó
-                                    </th>
-                                    <th>
-                                        Művelet
-                                    </th>
+                                    <th>Időpont</th>
+                                    <th>Felhasználó</th>
+                                    <th>Művelet</th>
                                 </tr>
                             </thead>
                             <tbody id="adminLogsListBody">
@@ -673,10 +704,8 @@
         <!-- Login Overlay -->
         <div id="loginOverlay" class="login-overlay">
             <div class="login-card">
-                <i class="ph-bold ph-package login-brand-icon"></i>
-                <h1 class="login-title">
-                    Szertár App
-                </h1>
+                <i class="ph ph-package login-brand-icon"></i>
+                <h1 class="login-title">Szertár App</h1>
                 <p id="loginOverlayText" class="login-text">
                     <i class="ph ph-spinner ph-spin login-spinner"></i
                     >Hitelesítés folyamatban...

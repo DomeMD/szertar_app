@@ -1,5 +1,9 @@
 import { APP_CONFIG } from "./config.js";
-import { renderItems, renderBulkLoanItems, renderManageLoans } from "./inventory.js";
+import {
+    renderItems,
+    renderBulkLoanItems,
+    renderManageLoans,
+} from "./inventory.js";
 import { loadConsumables, renderBulkIssueList } from "./consumables.js";
 import { renderActiveEvents } from "./events.js";
 import { checkAuth } from "./auth.js";
@@ -12,7 +16,7 @@ function applyBranding() {
     const brand = document.querySelector(".nav-brand");
     if (brand) {
         const suffix = app.organization ? ` - ${app.organization}` : "";
-        brand.innerHTML = `<i class="${app.brandIcon}"></i> ${app.title}${suffix}`;
+        brand.innerHTML = `<i class="${app.brandIcon}"></i> <span>${app.title}${suffix}</span>`;
     }
 
     const loginTitle = document.querySelector(".login-title");
@@ -39,9 +43,7 @@ function switchView(viewId) {
     document
         .querySelectorAll(".nav-btn")
         .forEach((btn) => btn.classList.remove("active"));
-    const activeBtn = document.querySelector(
-        `.nav-btn[data-view="${viewId}"]`,
-    );
+    const activeBtn = document.querySelector(`.nav-btn[data-view="${viewId}"]`);
     if (activeBtn) activeBtn.classList.add("active");
 
     // Trigger Data Refreshes based on view
@@ -68,9 +70,68 @@ function switchView(viewId) {
 document.querySelectorAll(".nav-btn").forEach((btn) => {
     btn.addEventListener("click", (e) => {
         const target = e.target.closest(".nav-btn");
+        // A Belépés/Kilépés linkek nem nézetek, ne töröljék a látható
+        // szakaszt.
+        if (!target?.dataset.view) return;
         switchView(target.dataset.view);
+        setMenuOpen(false);
     });
 });
+
+// --- MOBIL MENÜ (hamburger + fiók) ---
+const topNav = document.querySelector(".top-nav");
+const navMenuToggle = document.getElementById("navMenuToggle");
+const navMenu = document.getElementById("navMenu");
+const navMenuBackdrop = document.getElementById("navMenuBackdrop");
+const navMenuClose = document.getElementById("navMenuClose");
+
+const isMenuOpen = () => document.body.classList.contains("nav-open");
+const closeMenu = () => setMenuOpen(false);
+
+function setMenuOpen(open) {
+    if (!navMenuToggle || isMenuOpen() === open) return;
+    document.body.classList.toggle("nav-open", open);
+    navMenuToggle.setAttribute("aria-expanded", String(open));
+    if (open) {
+        navMenu?.querySelector(".nav-btn")?.focus();
+    } else if (document.activeElement?.closest("#navMenu")) {
+        navMenuToggle.focus();
+    }
+}
+
+navMenuToggle?.addEventListener("click", () => setMenuOpen(!isMenuOpen()));
+navMenuClose?.addEventListener("click", closeMenu);
+navMenuBackdrop?.addEventListener("click", closeMenu);
+document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeMenu();
+});
+// Régi böngészőkben nincs addEventListener a MediaQueryList-en; ott nem
+// baj, ha kimarad a bezárás.
+window.matchMedia("(min-width: 769px)").addEventListener?.("change", (e) => {
+    if (e.matches) closeMenu();
+});
+
+// Sima felhasználónál csak két nézet van: ott nincs fiók, a két fül
+// egymás alatt, a fejléc második sorában jelenik meg.
+function refreshNavMode() {
+    if (!topNav) return;
+    const visible = topNav.querySelectorAll(
+        ".nav-buttons .nav-btn[data-view]:not(.is-hidden)",
+    ).length;
+    const compact = visible > 0 && visible <= 2;
+    topNav.classList.toggle("nav-compact", compact);
+    if (compact) closeMenu();
+}
+refreshNavMode();
+if (navMenu) {
+    // A szerepkör szerinti gombeltávolítás után újra kell számolni.
+    new MutationObserver(refreshNavMode).observe(navMenu, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["class"],
+    });
+}
 
 document
     .getElementById("bulkSearchInput")
@@ -84,7 +145,6 @@ document
         bulkSelectedIds.clear();
         renderBulkLoanItems();
     });
-
 
 // A "Több tétel kiadása" űrlap szakaszai összecsukhatók.
 document.querySelectorAll(".bulk-section-head").forEach((head) => {

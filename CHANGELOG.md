@@ -14,6 +14,13 @@ követik (`vMAJOR.MINOR.PATCH`).
 
 ### Hozzáadva
 
+- Telepíthető app (PWA): a `manifest.webmanifest` és a fejlécben is használt
+  Phosphor `ph-package` jelet ábrázoló `icons/` ikonkészlet miatt Androidon
+  a kezdőképernyőre téve saját ablakban, ugyanazzal az ikonnal indul az
+  oldal.
+- Mobil menü: keskeny képernyőn a vízszintesen görgethető sáv helyett
+  hamburger gomb és jobbról beúszó menü; a két nézetet látó
+  felhasználóknál a fülek a fejléc második sorában maradnak.
 - Készlet: a fő lista keresőmezővel szűrhető név, kód, kategória,
   helyszín és megjegyzés szerint.
 - Fogyóeszközök: a lista felső sávjában keresőmező szűri a tételeket név,
