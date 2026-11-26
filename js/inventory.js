@@ -152,7 +152,10 @@ async function renderItems() {
         currentTab === "All"
             ? items
             : items.filter((item) => item.helyszin === currentTab);
-    if (currentStatus !== "all") {
+    if (currentStatus === "javitas") {
+        // A "Javítás alatt" jelző független a kiadás állapotától.
+        filteredItems = filteredItems.filter((item) => item.javitas);
+    } else if (currentStatus !== "all") {
         filteredItems = filteredItems.filter(
             (item) => item.allapot === currentStatus,
         );

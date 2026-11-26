@@ -83,6 +83,12 @@ document.querySelectorAll(".nav-btn").forEach((btn) => {
     });
 });
 
+// A fejléc címsorára kattintva visszatérünk a főoldalra (Készlet).
+document.getElementById("navBrand")?.addEventListener("click", () => {
+    switchView("view-inventory");
+    setMenuOpen(false);
+});
+
 // --- MOBIL MENÜ (hamburger + fiók) ---
 const topNav = document.querySelector(".top-nav");
 const navMenuToggle = document.getElementById("navMenuToggle");
