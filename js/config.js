@@ -8,9 +8,9 @@ export const APP_CONFIG = {
     app: {
         // A böngészőfülön és a fejlécben megjelenő név
         title: "Szertár App",
-        // Az alkalmazás verziója: a láblécben jelenik meg. Kiadásnál
-        // tartsd egy szinten a CHANGELOG.md legfrissebb bejegyzésével.
-        version: "1.1.0",
+        // A láblécben megjelenő verziószám. A legutóbbi minor kiadás
+        // (pl. v1.1.0) óta minden javító commit eggyel növeli a patch számot.
+        version: "1.1.4",
         // A fejlécben a név után megjelenő szervezet (üresen hagyható)
         organization: "47. (P.C.F.)",
         // A fejléc ikonja (Phosphor Icons osztály)

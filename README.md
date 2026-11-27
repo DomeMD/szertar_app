@@ -80,6 +80,7 @@ api/                  Vercel serverless függvények (ESM)
   email.js            EmailJS értesítő (opcionális)
 db/schema.sql         teljes adatbázis séma (idempotens)
 import/               CSV → SQL import fogyóeszközökhöz
+scripts/bump-version.py  verziószám (és kiadásnál a CHANGELOG) frissítése
 vercel.json           URL átírások (pl. /api/consumables → _index)
 ```
 
@@ -248,7 +249,7 @@ fájlokban keresgélni.
 export const APP_CONFIG = {
     app: {
         title: "Szertár App", // böngészőfül + fejléc + login kártya
-        version: "1.1.0", // a láblécben jelenik meg
+        version: "1.1.4", // a láblécben jelenik meg
         organization: "47. (P.C.F.)", // a fejlécben a név után
         brandIcon: "ph ph-package", // Phosphor ikon osztály
         defaultTheme: "dark", // "dark" | "light" | "ecset"
@@ -394,8 +395,19 @@ számozzuk (`vMAJOR.MINOR.PATCH`), és annotált git tag jelöli őket a `main`
 
 Új kiadásnál a CHANGELOG `Nem kiadott` szakasza kap verziószámot és dátumot,
 ez kerül commitba, és erre a commitra kerül a tag. Ilyenkor a
-`js/config.js` `app.version` értékét is írd át, mert azt mutatja a lap
-alján a lábléc:
+`js/config.js` `app.version` értéke is kapja meg ugyanezt a számot, mert azt
+mutatja a lábléc. Minor kiadások között minden javító commit eggyel növeli a
+patch számot (v1.1.0 után v1.1.1, v1.1.2, v1.1.3), így a lábléc a kiadás
+előtti állapotot is jelzi, a git taggel nem kell egyeznie.
+
+A verziószámot és a CHANGELOG szakaszt a `scripts/bump-version.py` is
+kezeli (Python 3, külön csomag nélkül):
+
+```bash
+py -3 scripts/bump-version.py --check          # aktuális verzió + ellenőrzések
+py -3 scripts/bump-version.py 1.1.5            # patch szám növelése (kiadás nélkül)
+py -3 scripts/bump-version.py 1.2.0 --release  # kiadás: CHANGELOG szakasz + dátum
+```
 
 ```bash
 git tag -a v1.1.0 -m "1.1.0 – rövid összefoglaló"

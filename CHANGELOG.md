@@ -19,6 +19,9 @@ követik (`vMAJOR.MINOR.PATCH`).
   hogy a tárgy ki van-e adva).
 - Fejléc: a fejléc címére kattintva bármelyik nézetből visszatér a
   készlethez (közben a mobil menü bezárul).
+- Eszközök: `scripts/bump-version.py` a verziószámhoz (kiadásnál a CHANGELOG
+  szakaszhoz is), `--check` módban azt is kiszúrja, ha a HTML-be verziószám
+  került; a CRLF sorvégéket megtartja.
 
 ### Javítva
 
@@ -37,6 +40,9 @@ követik (`vMAJOR.MINOR.PATCH`).
 
 ### Változtatva
 
+- Lábléc: a verziószám a legutóbbi minor kiadás óta patch számként nő
+  (jelenleg v1.1.4), tehát a lap a még ki nem adott állapotot is jelzi, nem
+  kell megvárni a következő taget.
 - Kódformázás: az egész projekt (CSS, JS, SQL, YAML, Markdown) egységes
   formázást kapott; érdemi működés nem változott.
 
