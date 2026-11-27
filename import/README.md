@@ -14,17 +14,17 @@ id;name;quantity;unit;packaging;location;description;updated_at;category;subcate
 1;széles metélt;11;g;400;2. arkad;leves;2026.11.22 18:00;elelmiszer;teszta
 ```
 
-| Oszlop        | Jelentés                                                          |
-| ------------- | ----------------------------------------------------------------- |
-| `id`          | Kihagyható, a script nem használja (az adatbázis `SERIAL`-ja adja) |
-| `name`        | A fogyóeszköz neve (kötelező; üres név esetén a sor kimarad)      |
-| `quantity`    | Mennyiség (a `packaging` kiszerelés egységeiben, pl. 3 üveg)       |
-| `unit`        | Mértékegység, pl. `g`, `liter`, `db`, `csomag`                     |
-| `packaging`   | Egy kiszerelés mérete, pl. `400` (400 g-os csomag)                |
-| `location`    | Helyszín, a `js/config.js` `inventory.locations` értékei közül    |
-| `description` | Megjegyzés (üresen hagyható)                                      |
-| `updated_at`  | `2026.11.22 18:00` vagy ISO formátum; üresen hagyható             |
-| `category`    | `elelmiszer`, `fuszer`, `vegyszer`, `higiena`, `gyogyszer`, `egyeb` |
+| Oszlop        | Jelentés                                                             |
+| ------------- | -------------------------------------------------------------------- |
+| `id`          | Kihagyható, a script nem használja (az adatbázis `SERIAL`-ja adja)   |
+| `name`        | A fogyóeszköz neve (kötelező; üres név esetén a sor kimarad)         |
+| `quantity`    | Mennyiség (a `packaging` kiszerelés egységeiben, pl. 3 üveg)         |
+| `unit`        | Mértékegység, pl. `g`, `liter`, `db`, `csomag`                       |
+| `packaging`   | Egy kiszerelés mérete, pl. `400` (400 g-os csomag)                   |
+| `location`    | Helyszín, a `js/config.js` `inventory.locations` értékei közül       |
+| `description` | Megjegyzés (üresen hagyható)                                         |
+| `updated_at`  | `2026.11.22 18:00` vagy ISO formátum; üresen hagyható                |
+| `category`    | `elelmiszer`, `fuszer`, `vegyszer`, `higiena`, `gyogyszer`, `egyeb`  |
 | `subcategory` | A kategória alkategóriája, pl. `teszta`, `konzerv` (üresen hagyható) |
 
 A `category`, `subcategory` és `unit` értékek a `js/config.js`

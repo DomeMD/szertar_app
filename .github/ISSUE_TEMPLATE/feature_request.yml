@@ -2,35 +2,35 @@ name: Fejlesztési javaslat
 description: Új funkció vagy egyszerűsítés ötlete
 labels: ["enhancement"]
 body:
-  - type: textarea
-    id: problema
-    attributes:
-      label: Milyen problémát oldana meg?
-      description: Melyik nézetben, milyen helyzetben hiányzik most valami?
-    validations:
-      required: true
-  - type: textarea
-    id: otlet
-    attributes:
-      label: Javasolt megoldás
-      description: Hogyan képzeled el a működést?
-    validations:
-      required: true
-  - type: dropdown
-    id: kit-erint
-    attributes:
-      label: Kit érintene?
-      multiple: true
-      options:
-        - Készlet nézet
-        - Kiadás / visszavétel
-        - Fogyóeszközök
-        - Események
-        - Admin felület
-        - Telepítés / testreszabás
-  - type: checkboxes
-    id: vallal
-    attributes:
-      label: Közreműködés
-      options:
-        - label: Szívesen megírnám a kódot PR-ban
+    - type: textarea
+      id: problema
+      attributes:
+          label: Milyen problémát oldana meg?
+          description: Melyik nézetben, milyen helyzetben hiányzik most valami?
+      validations:
+          required: true
+    - type: textarea
+      id: otlet
+      attributes:
+          label: Javasolt megoldás
+          description: Hogyan képzeled el a működést?
+      validations:
+          required: true
+    - type: dropdown
+      id: kit-erint
+      attributes:
+          label: Kit érintene?
+          multiple: true
+          options:
+              - Készlet nézet
+              - Kiadás / visszavétel
+              - Fogyóeszközök
+              - Események
+              - Admin felület
+              - Telepítés / testreszabás
+    - type: checkboxes
+      id: vallal
+      attributes:
+          label: Közreműködés
+          options:
+              - label: Szívesen megírnám a kódot PR-ban

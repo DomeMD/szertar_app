@@ -10,6 +10,36 @@ követik (`vMAJOR.MINOR.PATCH`).
 - **MINOR**: új funkció, új nézet, új (hozzáadó) adatbázis-oszlop vagy tábla.
 - **PATCH**: hibajavítás, stílus, dokumentáció.
 
+## [Nem kiadott]
+
+### Hozzáadva
+
+- Készlet: a fő lista tetején „Készlet" címsor, a szűrősorban pedig új
+  „Javítás alatt" szűrő, amely a `javitas` jelzőre szűr (függetlenül attól,
+  hogy a tárgy ki van-e adva).
+- Fejléc: a fejléc címére kattintva bármelyik nézetből visszatér a
+  készlethez (közben a mobil menü bezárul).
+
+### Javítva
+
+- Keresőmezők: a készlet és a fogyóeszközök keresője a szűrősorok alá
+  került, így szűk képernyőn is teljes szélességben látszik.
+- Mobil elrendezés: a menüsor jobbra igazodik (a hamburger gomb a legszélre
+  került), a lábléc rövid tartalomnál is a lap aljára tapad, a szakaszok
+  alsó margója pedig 48-ról 20 pixelre csökkent. A tömeges kiadás
+  nézetében a lábléc helyet hagy a lebegő sávnak, hogy ne takarja el.
+- App ikonok: a doboz glifje a hivatalos Phosphor `package` SVG-ből,
+  célonként eltérő arányban készült újra (maskable 58%, any 70%,
+  apple-touch-icon 68%), így a kezdőképernyőn és indításkor nem vész el a
+  kép a háttérben. A `manifest.webmanifest` `short_name` és az
+  `apple-mobile-web-app-title` is „Szertár App" lett, hogy a launcher és az
+  iOS felirat egyezzen.
+
+### Változtatva
+
+- Kódformázás: az egész projekt (CSS, JS, SQL, YAML, Markdown) egységes
+  formázást kapott; érdemi működés nem változott.
+
 ## [1.1.0] - 2026-11-26
 
 ### Hozzáadva
@@ -64,10 +94,10 @@ kiadással, Ecset-bejelentkezéssel és szerepkör-alapú jogosultságokkal.
 - Fogyóeszköz-mozgások naplója (`beerkezes`, `kiadas`, `visszahozott`,
   `felhasznalt`, `korrekcio`), eseményhez kötve.
 - Kiadási események („Aktív Kiadások” nézet): egy kivitel egy esemény, több
-tétellel, opcionális eseménynévvel és kezdő/végdátummal; lezárás és
-fogyóeszköz-elszámolás (visszahozott / felhasznált) eseményenként. A
-visszavett eszközök naplója (`events.equipment_log`) megmarad a lezárt esemény
-kártyáján.
+  tétellel, opcionális eseménynévvel és kezdő/végdátummal; lezárás és
+  fogyóeszköz-elszámolás (visszahozott / felhasznált) eseményenként. A
+  visszavett eszközök naplója (`events.equipment_log`) megmarad a lezárt esemény
+  kártyáján.
 - „Javítás alatt” jelző a tárgyakon (`szertar.javitas`), a kiadás
   állapotától függetlenül; jelvényként jelenik meg a listában és
   bekapcsolható a szerkesztő modálban, a kiadást nem tiltja.

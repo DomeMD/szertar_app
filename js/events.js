@@ -134,7 +134,12 @@ function buildEventCard(ev) {
 
     card.querySelectorAll(".event-settle-btn").forEach((btn) => {
         btn.addEventListener("click", () =>
-            settleLine(ev.id, parseInt(btn.dataset.consumableId, 10), card, btn),
+            settleLine(
+                ev.id,
+                parseInt(btn.dataset.consumableId, 10),
+                card,
+                btn,
+            ),
         );
     });
 
@@ -244,7 +249,9 @@ async function renderActiveEvents() {
                     : "Még nincs rögzített kiadás."
             }</p>`;
         } else {
-            openEvents.forEach((ev) => container.appendChild(buildEventCard(ev)));
+            openEvents.forEach((ev) =>
+                container.appendChild(buildEventCard(ev)),
+            );
         }
 
         if (closedEvents.length > 0) {

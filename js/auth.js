@@ -2,8 +2,6 @@ import { switchView } from "./main.js";
 import { loadAdminData } from "./admin.js";
 import { APP_CONFIG } from "./config.js";
 
-
-
 // Theme Toggle Logic
 const themeToggleBtn = document.getElementById("themeToggle");
 const themeIcon = themeToggleBtn.querySelector("i");
@@ -33,14 +31,20 @@ async function checkAuth() {
             document.getElementById("logoutBtn").classList.add("is-hidden");
             document.getElementById("loginOverlayText").innerHTML =
                 "A folytatáshoz bejelentkezés szükséges.";
-            document.getElementById("loginOverlayBtn").classList.remove("is-hidden");
-            document.getElementById("loginOverlay").classList.remove("is-hidden");
+            document
+                .getElementById("loginOverlayBtn")
+                .classList.remove("is-hidden");
+            document
+                .getElementById("loginOverlay")
+                .classList.remove("is-hidden");
         }
     } catch (e) {
         console.error("Auth check failed:", e);
         document.getElementById("loginOverlayText").innerHTML =
             "Hiba történt a hitelesítés során.";
-        document.getElementById("loginOverlayBtn").classList.remove("is-hidden");
+        document
+            .getElementById("loginOverlayBtn")
+            .classList.remove("is-hidden");
         document.getElementById("loginOverlay").classList.remove("is-hidden");
     }
 }
@@ -69,8 +73,8 @@ function enforceRoleUI() {
         // A fogyóeszközök oldal a sima felhasználóknak is elérhető,
         // de csak a tartalmat és a szűrőket látják (kezelő gombok nélkül).
         if (btnConsumables) btnConsumables.classList.remove("is-hidden");
-        ["stockInBtn", "addConsumableBtn", "bulkIssuePanel"].forEach(
-            (id) => document.getElementById(id)?.remove(),
+        ["stockInBtn", "addConsumableBtn", "bulkIssuePanel"].forEach((id) =>
+            document.getElementById(id)?.remove(),
         );
 
         // Hard erase the HTML from the DOM so it cannot be inspected
@@ -118,7 +122,8 @@ function applyTheme(theme) {
     } else if (theme === "ecset") {
         document.body.classList.add("ecset-mode");
         themeIcon.className = "ph ph-palette";
-    } else { // light
+    } else {
+        // light
         themeIcon.className = "ph ph-moon";
     }
     localStorage.setItem("theme", theme);
@@ -132,6 +137,5 @@ themeToggleBtn.addEventListener("click", () => {
     else if (current === "ecset") applyTheme("light");
     else applyTheme("dark");
 });
-
 
 export { checkAuth, enforceRoleUI };

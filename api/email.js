@@ -9,19 +9,21 @@ const OIDC_USERINFO_URL =
 
 export default async function handler(req, res) {
     if (req.method !== "POST") return res.status(405).end();
-    
+
     // Auth Check
     const cookies = req.headers.cookie || "";
-    const tokenCookie = cookies.split("; ").find(c => c.startsWith("ecset_token="));
+    const tokenCookie = cookies
+        .split("; ")
+        .find((c) => c.startsWith("ecset_token="));
     if (!tokenCookie) {
         return res.status(401).json({ error: "Nincs jogosultságod!" });
     }
 
     const token = tokenCookie.split("=")[1];
-    
+
     const neonUrl = process.env.DATABASE_URL;
     if (!neonUrl) {
-         return res.status(500).json({ error: "DATABASE_URL nincs beállítva." });
+        return res.status(500).json({ error: "DATABASE_URL nincs beállítva." });
     }
     const urlObj = new URL(neonUrl);
     const neonSqlUrl = `https://${urlObj.hostname}/sql`;
@@ -29,12 +31,14 @@ export default async function handler(req, res) {
     try {
         // Verify token
         const userResponse = await fetch(OIDC_USERINFO_URL, {
-            headers: { "Authorization": `Bearer ${token}` }
+            headers: { Authorization: `Bearer ${token}` },
         });
-        if (!userResponse.ok) return res.status(401).json({ error: "Érvénytelen token." });
-        
+        if (!userResponse.ok)
+            return res.status(401).json({ error: "Érvénytelen token." });
+
         const userData = await userResponse.json();
-        const ecsetKod = userData.preferred_username || userData.sub || userData.ecset_kod;
+        const ecsetKod =
+            userData.preferred_username || userData.sub || userData.ecset_kod;
 
         // Fetch role
         let role = "user";
@@ -43,8 +47,14 @@ export default async function handler(req, res) {
         } else {
             const roleRes = await fetch(neonSqlUrl, {
                 method: "POST",
-                headers: { "Neon-Connection-String": neonUrl, "Content-Type": "application/json" },
-                body: JSON.stringify({ query: "SELECT role FROM user_roles WHERE ecset_kod = $1", params: [ecsetKod] })
+                headers: {
+                    "Neon-Connection-String": neonUrl,
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    query: "SELECT role FROM user_roles WHERE ecset_kod = $1",
+                    params: [ecsetKod],
+                }),
             });
             if (roleRes.ok) {
                 const roleData = await roleRes.json();
@@ -55,10 +65,13 @@ export default async function handler(req, res) {
         }
 
         if (role === "user") {
-            return res.status(403).json({ error: "Nincs jogosultságod emailt küldeni." });
+            return res
+                .status(403)
+                .json({ error: "Nincs jogosultságod emailt küldeni." });
         }
 
-        const issuerName = userData.name || userData.preferred_username || "Ismeretlen";
+        const issuerName =
+            userData.name || userData.preferred_username || "Ismeretlen";
 
         const { borrower, reason, duration, itemsListHtml } = req.body;
 
@@ -73,16 +86,19 @@ export default async function handler(req, res) {
                 duration: duration || "Ismeretlen",
                 itemsListHtml: itemsListHtml,
                 person: issuerName,
-            }
+            },
         };
 
-        const emailRes = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
+        const emailRes = await fetch(
+            "https://api.emailjs.com/api/v1.0/email/send",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify(emailJsPayload),
             },
-            body: JSON.stringify(emailJsPayload)
-        });
+        );
 
         if (!emailRes.ok) {
             const errText = await emailRes.text();

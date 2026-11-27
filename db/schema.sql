@@ -7,7 +7,6 @@
 --  A fájl szándékosan idempotens: többször is lefuttatható, meglévő
 --  adatbázison is.
 -- =====================================================================
-
 -- Eszközök
 CREATE TABLE IF NOT EXISTS szertar (
     id SERIAL PRIMARY KEY,
@@ -25,7 +24,6 @@ CREATE TABLE IF NOT EXISTS szertar (
     leiras VARCHAR(100),
     javitas BOOLEAN NOT NULL DEFAULT FALSE
 );
-
 -- Szerepkörök (user / manager / admin)
 CREATE TABLE IF NOT EXISTS user_roles (
     ecset_kod VARCHAR(100) PRIMARY KEY,
@@ -33,7 +31,6 @@ CREATE TABLE IF NOT EXISTS user_roles (
     name VARCHAR(255),
     last_login TIMESTAMP
 );
-
 -- Fogyóeszközök
 CREATE TABLE IF NOT EXISTS consumables (
     id SERIAL PRIMARY KEY,
@@ -47,7 +44,6 @@ CREATE TABLE IF NOT EXISTS consumables (
     description TEXT,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
-
 -- Admin napló
 CREATE TABLE IF NOT EXISTS activity_logs (
     id SERIAL PRIMARY KEY,
@@ -56,7 +52,6 @@ CREATE TABLE IF NOT EXISTS activity_logs (
     action TEXT,
     timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
-
 -- Kiadási események (egy kivitel = egy esemény, több eszközzel)
 CREATE TABLE IF NOT EXISTS events (
     id SERIAL PRIMARY KEY,
@@ -70,26 +65,34 @@ CREATE TABLE IF NOT EXISTS events (
     closed_at TIMESTAMP,
     equipment_log JSONB DEFAULT '[]'::jsonb
 );
-
-ALTER TABLE szertar ADD COLUMN IF NOT EXISTS event_id INTEGER REFERENCES events(id) ON DELETE SET NULL;
-
+ALTER TABLE szertar
+ADD COLUMN IF NOT EXISTS event_id INTEGER REFERENCES events(id) ON DELETE
+SET NULL;
 -- Fogyóeszköz mozgások
 -- A quantity mindig a consumables.quantity "kiszerelés darabszám" egységében
 -- értendő (pl. 3 üveg), a unit/packaging a pillanatnyi állapot másolata.
 CREATE TABLE IF NOT EXISTS consumable_movements (
     id SERIAL PRIMARY KEY,
     consumable_id INTEGER NOT NULL REFERENCES consumables(id) ON DELETE CASCADE,
-    kind VARCHAR(20) NOT NULL CHECK (kind IN ('beerkezes', 'kiadas', 'visszahozott', 'felhasznalt', 'korrekcio')),
+    kind VARCHAR(20) NOT NULL CHECK (
+        kind IN (
+            'beerkezes',
+            'kiadas',
+            'visszahozott',
+            'felhasznalt',
+            'korrekcio'
+        )
+    ),
     quantity DECIMAL(10, 2) NOT NULL,
     unit VARCHAR(50) NOT NULL,
     packaging DECIMAL(10, 2),
-    event_id INTEGER REFERENCES events(id) ON DELETE SET NULL,
-    partner VARCHAR(120),
-    note TEXT,
-    created_by VARCHAR(100),
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    event_id INTEGER REFERENCES events(id) ON DELETE
+    SET NULL,
+        partner VARCHAR(120),
+        note TEXT,
+        created_by VARCHAR(100),
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
-
 -- Indexek
 CREATE INDEX IF NOT EXISTS idx_consumable_movements_item ON consumable_movements (consumable_id);
 CREATE INDEX IF NOT EXISTS idx_consumable_movements_event ON consumable_movements (event_id);

@@ -1,7 +1,7 @@
 {
     "id": "/",
     "name": "Szertár App - 47. (P.C.F.)",
-    "short_name": "Szertár",
+    "short_name": "Szertár App",
     "description": "Szertár készlet- és kiadásnyilvántartás cserkészeknek.",
     "lang": "hu",
     "start_url": "/",

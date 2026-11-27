@@ -15,17 +15,17 @@ async function loadAdminData() {
         const res = await fetch("/api/roles");
         if (!res.ok) throw new Error(await res.text());
         const data = await res.json();
-        
+
         window.allAdminData = data;
 
         // Stats
         const total = data.length;
-        const managers = data.filter(d => d.role === 'manager').length;
-        const admins = data.filter(d => d.role === 'admin').length;
+        const managers = data.filter((d) => d.role === "manager").length;
+        const admins = data.filter((d) => d.role === "admin").length;
 
-        document.getElementById('stat-total-users').innerText = total;
-        document.getElementById('stat-managers').innerText = managers;
-        document.getElementById('stat-admins').innerText = admins;
+        document.getElementById("stat-total-users").innerText = total;
+        document.getElementById("stat-managers").innerText = managers;
+        document.getElementById("stat-admins").innerText = admins;
 
         renderAdminTable();
         loadActivityLogs(); // Also refresh logs
@@ -50,34 +50,40 @@ async function loadActivityLogs() {
             return;
         }
 
-        tbody.innerHTML = data.map(log => {
-            const dateStr = log.timestamp ? new Date(log.timestamp).toLocaleString('hu-HU') : '-';
-            const nameStr = log.name || log.ecset_kod || 'Ismeretlen';
-            
-            return `
+        tbody.innerHTML = data
+            .map((log) => {
+                const dateStr = log.timestamp
+                    ? new Date(log.timestamp).toLocaleString("hu-HU")
+                    : "-";
+                const nameStr = log.name || log.ecset_kod || "Ismeretlen";
+
+                return `
             <tr>
                 <td class="cell-muted text-nowrap">${dateStr}</td>
                 <td><strong>${nameStr}</strong></td>
                 <td>${log.action}</td>
             </tr>
             `;
-        }).join('');
+            })
+            .join("");
     } catch (e) {
         tbody.innerHTML = `<tr><td colspan="3" class="table-status text-danger">Hiba: ${e.message}</td></tr>`;
     }
-};
+}
 
 function renderAdminTable() {
     const tbody = document.getElementById("adminRolesListBody");
     const searchInput = document.getElementById("adminSearchInput");
     if (!tbody || !window.allAdminData) return;
-    
-    const term = (searchInput ? searchInput.value.toLowerCase() : "");
 
-    const filtered = window.allAdminData.filter(user => {
-        return (user.ecset_kod && user.ecset_kod.toLowerCase().includes(term)) || 
-               (user.name && user.name.toLowerCase().includes(term)) ||
-               (user.role && user.role.toLowerCase().includes(term));
+    const term = searchInput ? searchInput.value.toLowerCase() : "";
+
+    const filtered = window.allAdminData.filter((user) => {
+        return (
+            (user.ecset_kod && user.ecset_kod.toLowerCase().includes(term)) ||
+            (user.name && user.name.toLowerCase().includes(term)) ||
+            (user.role && user.role.toLowerCase().includes(term))
+        );
     });
 
     if (filtered.length === 0) {
@@ -85,38 +91,41 @@ function renderAdminTable() {
         return;
     }
 
-    tbody.innerHTML = filtered.map(r => {
-        const dateStr = r.last_login ? new Date(r.last_login).toLocaleString('hu-HU') : 'Még nem lépett be';
-        const nameStr = r.name || 'Ismeretlen';
-        const isAdmin =
-            r.ecset_kod === APP_CONFIG.app.rootAdminKod;
-        
-        let roleBadgeClass = 'szertarban';
-        if (r.role === 'admin') roleBadgeClass = 'elvitt';
-        if (r.role === 'manager') roleBadgeClass = 'manager-badge'; // We might need to add this CSS or just use inline
+    tbody.innerHTML = filtered
+        .map((r) => {
+            const dateStr = r.last_login
+                ? new Date(r.last_login).toLocaleString("hu-HU")
+                : "Még nem lépett be";
+            const nameStr = r.name || "Ismeretlen";
+            const isAdmin = r.ecset_kod === APP_CONFIG.app.rootAdminKod;
 
-        return `
+            let roleBadgeClass = "szertarban";
+            if (r.role === "admin") roleBadgeClass = "elvitt";
+            if (r.role === "manager") roleBadgeClass = "manager-badge"; // We might need to add this CSS or just use inline
+
+            return `
         <tr>
             <td><strong>${nameStr}</strong></td>
             <td>${r.ecset_kod}</td>
             <td><span class="status ${roleBadgeClass}">${r.role}</span></td>
             <td class="cell-muted">${dateStr}</td>
             <td class="text-right">
-                ${isAdmin ? 
-                    '<span class="fs-08 text-muted">Fő Admin</span>' : 
-                    `<button class="btn-secondary btn-slim btn-outline-danger" onclick="deleteRole('${r.ecset_kod}')"><i class="ph ph-trash"></i></button>`
+                ${
+                    isAdmin
+                        ? '<span class="fs-08 text-muted">Fő Admin</span>'
+                        : `<button class="btn-secondary btn-slim btn-outline-danger" onclick="deleteRole('${r.ecset_kod}')"><i class="ph ph-trash"></i></button>`
                 }
             </td>
         </tr>
         `;
-    }).join('');
+        })
+        .join("");
 }
 
 const searchInputElem = document.getElementById("adminSearchInput");
-if(searchInputElem) {
-    searchInputElem.addEventListener('input', renderAdminTable);
+if (searchInputElem) {
+    searchInputElem.addEventListener("input", renderAdminTable);
 }
-
 
 async function deleteRole(ecset_kod) {
     if (!confirm(`Biztos törlöd a jogosultságot: ${ecset_kod}?`)) return;
@@ -131,7 +140,7 @@ async function deleteRole(ecset_kod) {
     } catch (e) {
         alert("Hiba: " + e.message);
     }
-};
+}
 
 const adminRoleForm = document.getElementById("adminRoleForm");
 if (adminRoleForm) {
@@ -163,7 +172,6 @@ if (adminRoleForm) {
         }
     });
 }
-
 
 export { loadAdminData, renderAdminTable, loadActivityLogs, deleteRole };
 window.loadAdminData = loadAdminData;

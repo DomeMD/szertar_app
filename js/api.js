@@ -1,5 +1,3 @@
-
-
 // --- BACKEND API ENDPOINT ---
 // (A backend biztonságosan végzi a kapcsolódást az /api/sql végponton keresztül)
 
@@ -24,7 +22,6 @@ async function sendEmailNotification(items, borrower, reason, duration) {
         console.error("Email hiba:", err);
     }
 }
-
 
 // --- CORE DATABASE ENGINE ---
 async function executeSQL(query, params = [], logMessage = null) {
@@ -72,21 +69,21 @@ async function dbUpdateItem(id, updatedFields) {
     const elvitte =
         updatedFields.status === "elvitt" ? updatedFields.borrowedBy : null;
     const datum =
-        updatedFields.status === "elvitt"
-            ? updatedFields.borrowedDate
-            : null;
+        updatedFields.status === "elvitt" ? updatedFields.borrowedDate : null;
     const datum_ig =
         updatedFields.status === "elvitt"
             ? updatedFields.borrowedEndDate
             : null;
-    const kiadta = 
-        updatedFields.status === "elvitt" 
-            ? updatedFields.issuerName 
-            : null;
+    const kiadta =
+        updatedFields.status === "elvitt" ? updatedFields.issuerName : null;
 
     let logMsg = `Módosította: ${updatedFields.name}`;
     if (elvitel) logMsg = `Kiadta: ${updatedFields.name} -> ${elvitte}-nak`;
-    if (updatedFields.status === "szertarban" && updatedFields.oldStatus === "elvitt") logMsg = `Visszavette: ${updatedFields.name}`;
+    if (
+        updatedFields.status === "szertarban" &&
+        updatedFields.oldStatus === "elvitt"
+    )
+        logMsg = `Visszavette: ${updatedFields.name}`;
 
     return await executeSQL(
         `UPDATE szertar 
@@ -108,9 +105,8 @@ async function dbUpdateItem(id, updatedFields) {
             Boolean(updatedFields.repair),
             id,
         ],
-        logMsg
+        logMsg,
     );
 }
-
 
 export { executeSQL, sendEmailNotification, dbGetAllItems, dbUpdateItem };

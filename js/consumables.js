@@ -166,7 +166,8 @@ function buildUnitSelector(selectedUnit) {
 
 // Build location card picker HTML (for modals)
 function buildLocationPicker(selectedLoc) {
-    const isCustom = selectedLoc && !CONS_LOCATIONS.includes(selectedLoc);
+    const isCustom = selectedLoc && !CONS_LOCATIONS.includes(selectedLoc);
+
     return `
         <div class="location-grid" id="consLocationGrid">
             ${CONS_LOCATIONS.map((l) => `<div class="loc-card${selectedLoc === l ? " selected" : ""}" data-val="${l}">${formatLocation(l)}</div>`).join("")}
@@ -269,7 +270,8 @@ function renderConsLocationTabs() {
         ]),
     ];
     if (!locs.includes(consCurrentLocation)) consCurrentLocation = "All";
-    container.innerHTML = "";
+    container.innerHTML = "";
+
     locs.forEach((loc) => {
         const btn = document.createElement("button");
         btn.className = `tab-btn${loc === consCurrentLocation ? " active" : ""}`;
@@ -353,10 +355,7 @@ function buildSubcategoryFilterOptions() {
     subSelect.innerHTML =
         `<option value="all">Minden alkategória</option>` +
         options
-            .map(
-                (o) =>
-                    `<option value="${o.value}">${o.label}</option>`,
-            )
+            .map((o) => `<option value="${o.value}">${o.label}</option>`)
             .join("");
     // A korábbi választás megmarad, ha még létezik
     subSelect.value = options.some((o) => o.value === previous)
@@ -391,9 +390,7 @@ function renderConsumables() {
         document.getElementById("consSubcategoryFilter")?.value || "all";
     const sortVal =
         document.getElementById("consSortSelect")?.value || "name_asc";
-    const searchVal = (
-        document.getElementById("consSearchInput")?.value || ""
-    )
+    const searchVal = (document.getElementById("consSearchInput")?.value || "")
         .trim()
         .toLowerCase();
 
@@ -475,7 +472,10 @@ function renderConsumables() {
                 subContainer.classList.toggle("expanded");
                 header
                     .querySelector(".dropdown-icon")
-                    .classList.toggle("is-open", subContainer.classList.contains("expanded"));
+                    .classList.toggle(
+                        "is-open",
+                        subContainer.classList.contains("expanded"),
+                    );
                 updateConsToggleBtn();
             });
 
@@ -508,8 +508,9 @@ function buildConsumableCard(c) {
             ${c.location ? `<p><i class="ph ph-map-pin"></i> <strong>Helyszín:</strong> ${c.location}</p>` : ""}
             ${c.description ? `<p><i class="ph ph-text-align-left"></i> ${c.description}</p>` : ""}
         </div>
-        ${canManageConsumables()
-            ? `<div class="cons-actions">
+        ${
+            canManageConsumables()
+                ? `<div class="cons-actions">
             <div class="cons-actions-group cons-actions-group--grow">
                 <button class="btn-secondary btn-qty" onclick="updateConsumableQty(${c.id}, -1)" title="Csökkentés"><i class="ph ph-minus"></i></button>
                 <button class="btn-secondary btn-qty" onclick="updateConsumableQty(${c.id}, 1)"  title="Növelés"><i class="ph ph-plus"></i></button>
@@ -519,7 +520,8 @@ function buildConsumableCard(c) {
                 <button class="btn-secondary text-danger" onclick="deleteConsumable(${c.id})" title="Törlés"><i class="ph ph-trash"></i></button>
             </div>
         </div>`
-            : ""}
+                : ""
+        }
     `;
 }
 
@@ -574,9 +576,10 @@ function buildConsumableGroupCard(members) {
         .map((m) => {
             const packaging = getPackaging(m);
             const total = getTotalAmount(m);
-            const packInfo = packaging !== 1
-                ? `<span class="cons-member-total">${buildAmountDetail(m)}</span>`
-                : "";
+            const packInfo =
+                packaging !== 1
+                    ? `<span class="cons-member-total">${buildAmountDetail(m)}</span>`
+                    : "";
             return `
             <div class="cons-member" data-item-id="${m.id}" data-total="${total}">
                 <span class="cons-member-qty">${getQtyLabel(m)}</span>
@@ -585,14 +588,16 @@ function buildConsumableGroupCard(members) {
                 ${m.location ? `<span class="cons-member-place"><i class="ph ph-map-pin"></i> ${m.location}</span>` : ""}
                 ${m.description ? `<span class="cons-member-desc" title="${m.description}">${m.description}</span>` : ""}
                 <span class="cons-member-spacer"></span>
-                ${canManageConsumables()
-                    ? `<div class="cons-actions-group">
+                ${
+                    canManageConsumables()
+                        ? `<div class="cons-actions-group">
                     <button class="btn-secondary btn-xs" onclick="updateConsumableQty(${m.id}, -1)" title="Csökkentés"><i class="ph ph-minus"></i></button>
                     <button class="btn-secondary btn-xs" onclick="updateConsumableQty(${m.id}, 1)" title="Növelés"><i class="ph ph-plus"></i></button>
                     <button class="btn-secondary btn-xs" onclick="openEditConsumableModal(${m.id})" title="Szerkesztés"><i class="ph ph-pencil-simple"></i></button>
                     <button class="btn-secondary btn-xs text-danger" onclick="deleteConsumable(${m.id})" title="Törlés"><i class="ph ph-trash"></i></button>
                 </div>`
-                    : ""}
+                        : ""
+                }
             </div>
         `;
         })
@@ -824,10 +829,7 @@ function getBulkIssueSelection() {
     document.querySelectorAll("[id^='bulk-input-']").forEach((inp) => {
         const amount = parseFloat(inp.value);
         if (!amount || amount <= 0) return;
-        const consumableId = parseInt(
-            inp.id.replace("bulk-input-", ""),
-            10,
-        );
+        const consumableId = parseInt(inp.id.replace("bulk-input-", ""), 10);
         const c = consumablesData.find((x) => x.id === consumableId);
         if (!c) return;
         selected.push({

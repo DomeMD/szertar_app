@@ -54,7 +54,6 @@ async function returnSzertarItem(item) {
     });
 }
 
-
 // --- MODAL LOGIC ---
 const appModal = document.getElementById("appModal");
 const modalTitle = document.getElementById("modalTitle");
@@ -112,20 +111,24 @@ if (modalForm) {
 
         // Kiszerelés: üres / 0 → null (a megjelenítésnél 1-nek számít)
         const readPackaging = () => {
-            const raw = (document.getElementById("consPackaging")?.value || "").trim();
+            const raw = (
+                document.getElementById("consPackaging")?.value || ""
+            ).trim();
             const n = parseFloat(raw);
-            return (!raw || isNaN(n) || n <= 0) ? null : n;
+            return !raw || isNaN(n) || n <= 0 ? null : n;
         };
 
         try {
             if (currentModalAction === "checkout") {
-                const borrower =
-                    document.getElementById("modalBorrower").value;
+                const borrower = document.getElementById("modalBorrower").value;
                 const dateVal =
                     document.getElementById("modalBorrowDate").value;
                 const endDateVal =
                     document.getElementById("modalBorrowEndDate").value;
-                const issuerName = window.loggedInUser?.name || window.loggedInUser?.preferred_username || "Ismeretlen";
+                const issuerName =
+                    window.loggedInUser?.name ||
+                    window.loggedInUser?.preferred_username ||
+                    "Ismeretlen";
 
                 const updatedFields = {
                     name: currentModalItem.nev,
@@ -172,10 +175,8 @@ if (modalForm) {
                 };
                 await dbUpdateItem(currentModalItem.id, updatedFields);
             } else if (currentModalAction === "edit_group") {
-                const newName =
-                    document.getElementById("modalGroupName").value;
-                const newDesc =
-                    document.getElementById("modalGroupDesc").value;
+                const newName = document.getElementById("modalGroupName").value;
+                const newDesc = document.getElementById("modalGroupDesc").value;
                 const newLoc = document.getElementById("modalGroupLocation")
                     ? document.getElementById("modalGroupLocation").value
                     : currentModalItem[0].helyszin;
@@ -202,15 +203,22 @@ if (modalForm) {
             } else if (currentModalAction === "return") {
                 await returnSzertarItem(currentModalItem);
             } else if (currentModalAction === "delete") {
-                await executeSQL("DELETE FROM szertar WHERE id = $1", [
-                    currentModalItem.id,
-                ], `Törölte: ${currentModalItem.nev} (${currentModalItem.kod})`);
+                await executeSQL(
+                    "DELETE FROM szertar WHERE id = $1",
+                    [currentModalItem.id],
+                    `Törölte: ${currentModalItem.nev} (${currentModalItem.kod})`,
+                );
             } else if (currentModalAction === "add_consumable") {
                 const newConsumable = {
                     name: document.getElementById("consName").value,
-                    category: document.getElementById("consCategory")?.value || null,
-                    subcategory: document.getElementById("consSubcategory")?.value || null,
-                    quantity: parseFloat(document.getElementById("consQty").value) || 0,
+                    category:
+                        document.getElementById("consCategory")?.value || null,
+                    subcategory:
+                        document.getElementById("consSubcategory")?.value ||
+                        null,
+                    quantity:
+                        parseFloat(document.getElementById("consQty").value) ||
+                        0,
                     unit: document.getElementById("consUnit").value,
                     packaging: readPackaging(),
                     location: document.getElementById("consLocation").value,
@@ -219,7 +227,7 @@ if (modalForm) {
                 const res = await fetch("/api/consumables", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(newConsumable)
+                    body: JSON.stringify(newConsumable),
                 });
                 if (res.ok) {
                     loadConsumables();
@@ -230,19 +238,27 @@ if (modalForm) {
                 const updatedConsumable = {
                     ...currentModalItem,
                     name: document.getElementById("consName").value,
-                    category: document.getElementById("consCategory")?.value || null,
-                    subcategory: document.getElementById("consSubcategory")?.value || null,
-                    quantity: parseFloat(document.getElementById("consQty").value) || 0,
+                    category:
+                        document.getElementById("consCategory")?.value || null,
+                    subcategory:
+                        document.getElementById("consSubcategory")?.value ||
+                        null,
+                    quantity:
+                        parseFloat(document.getElementById("consQty").value) ||
+                        0,
                     unit: document.getElementById("consUnit").value,
                     packaging: readPackaging(),
                     location: document.getElementById("consLocation").value,
                     description: document.getElementById("consDesc").value,
                 };
-                const res = await fetch(`/api/consumables/${currentModalItem.id}`, {
-                    method: "PUT",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(updatedConsumable)
-                });
+                const res = await fetch(
+                    `/api/consumables/${currentModalItem.id}`,
+                    {
+                        method: "PUT",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(updatedConsumable),
+                    },
+                );
                 if (res.ok) {
                     loadConsumables();
                 } else {
@@ -261,7 +277,9 @@ if (modalForm) {
                     .value.trim();
 
                 if (!consumableId || !(quantity > 0)) {
-                    throw new Error("Adj meg egy fogyóeszközt és pozitív mennyiséget.");
+                    throw new Error(
+                        "Adj meg egy fogyóeszközt és pozitív mennyiséget.",
+                    );
                 }
 
                 const res = await fetch("/api/consumables/stock", {
@@ -271,7 +289,9 @@ if (modalForm) {
                 });
                 if (!res.ok) {
                     const data = await res.json().catch(() => ({}));
-                    throw new Error(data.error || "Hiba a beérkezés rögzítésekor.");
+                    throw new Error(
+                        data.error || "Hiba a beérkezés rögzítésekor.",
+                    );
                 }
                 loadConsumables();
             } else if (currentModalAction === "return_all") {
@@ -279,14 +299,11 @@ if (modalForm) {
                     await returnSzertarItem(item);
                 }
             } else if (currentModalAction === "close_event") {
-                const res = await fetch(
-                    `/api/events/${currentModalItem.id}`,
-                    {
-                        method: "PUT",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ action: "close" }),
-                    },
-                );
+                const res = await fetch(`/api/events/${currentModalItem.id}`, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ action: "close" }),
+                });
                 if (!res.ok) {
                     const data = await res.json().catch(() => ({}));
                     throw new Error(data.error || "Hiba a lezárás során.");
@@ -406,10 +423,7 @@ function openGroupEditModal(nev, group) {
     `;
     appModal.classList.add("show");
     setupLocationCards("groupEditLocationGrid", "modalGroupLocation");
-    setTimeout(
-        () => document.getElementById("modalGroupName").focus(),
-        100,
-    );
+    setTimeout(() => document.getElementById("modalGroupName").focus(), 100);
 }
 
 function openConfirmModal(
@@ -441,7 +455,6 @@ function openAlertModal(title, text, iconColor = "var(--primary-color)") {
     document.getElementById("modalCancelBtn").classList.add("is-hidden");
     appModal.classList.add("show");
 }
-
 
 // --- UI HELPERS ---
 function setupLocationCards(containerId, inputId) {
@@ -516,5 +529,19 @@ renderAddItemGrids();
 setupLocationCards("addLocationGrid", "itemLocation");
 setupLocationCards("addCategoryGrid", "itemCategory");
 
-
-export { appModal, modalTitle, modalDynamicFields, setModalState, formatLocation, cleanCheckoutNotes, closeModal, resetModalButtons, openCheckoutModal, openEditModal, openGroupEditModal, openConfirmModal, openAlertModal, setupLocationCards };
+export {
+    appModal,
+    modalTitle,
+    modalDynamicFields,
+    setModalState,
+    formatLocation,
+    cleanCheckoutNotes,
+    closeModal,
+    resetModalButtons,
+    openCheckoutModal,
+    openEditModal,
+    openGroupEditModal,
+    openConfirmModal,
+    openAlertModal,
+    setupLocationCards,
+};

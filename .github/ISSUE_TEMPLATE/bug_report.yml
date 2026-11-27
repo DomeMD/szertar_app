@@ -2,45 +2,45 @@ name: Hibajelentés
 description: Valami nem úgy működik, ahogy kellene
 labels: ["bug"]
 body:
-  - type: markdown
-    attributes:
-      value: |
-        Köszönjük a jelentést! **Ne** írj ide kulcsot, jelszót, connection
-        stringet vagy személyes adatot. Biztonsági hibát ne itt jelezz – lásd
-        a SECURITY.md fájlt.
-  - type: textarea
-    id: mi-tortent
-    attributes:
-      label: Mi történt?
-      description: Rövid leírás a hibáról.
-    validations:
-      required: true
-  - type: textarea
-    id: lepesek
-    attributes:
-      label: Reprodukálás lépései
-      placeholder: |
-        1. Belépés manager szerepkörrel
-        2. Készlet nézet → ...
-        3. ...
-    validations:
-      required: true
-  - type: textarea
-    id: vart
-    attributes:
-      label: Várt eredmény
-      description: Mit vártál volna?
-    validations:
-      required: true
-  - type: input
-    id: kornyezet
-    attributes:
-      label: Környezet
-      description: Böngésző, eszköz, szerepkör (user / manager / admin)
-      placeholder: Chrome 120, Android telefon, manager
-  - type: textarea
-    id: hibauzenet
-    attributes:
-      label: Konzol- vagy hálózati hiba
-      description: Fejlesztői konzol üzenete, ha van (token és kulcs nélkül!)
-      render: shell
+    - type: markdown
+      attributes:
+          value: |
+              Köszönjük a jelentést! **Ne** írj ide kulcsot, jelszót, connection
+              stringet vagy személyes adatot. Biztonsági hibát ne itt jelezz – lásd
+              a SECURITY.md fájlt.
+    - type: textarea
+      id: mi-tortent
+      attributes:
+          label: Mi történt?
+          description: Rövid leírás a hibáról.
+      validations:
+          required: true
+    - type: textarea
+      id: lepesek
+      attributes:
+          label: Reprodukálás lépései
+          placeholder: |
+              1. Belépés manager szerepkörrel
+              2. Készlet nézet → ...
+              3. ...
+      validations:
+          required: true
+    - type: textarea
+      id: vart
+      attributes:
+          label: Várt eredmény
+          description: Mit vártál volna?
+      validations:
+          required: true
+    - type: input
+      id: kornyezet
+      attributes:
+          label: Környezet
+          description: Böngésző, eszköz, szerepkör (user / manager / admin)
+          placeholder: Chrome 120, Android telefon, manager
+    - type: textarea
+      id: hibauzenet
+      attributes:
+          label: Konzol- vagy hálózati hiba
+          description: Fejlesztői konzol üzenete, ha van (token és kulcs nélkül!)
+          render: shell

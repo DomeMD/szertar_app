@@ -1,7 +1,14 @@
 import { APP_CONFIG } from "./config.js";
 import { executeSQL, dbGetAllItems, sendEmailNotification } from "./api.js";
 import { switchView } from "./main.js";
-import { formatLocation, openCheckoutModal, openEditModal, openGroupEditModal, openConfirmModal, setupLocationCards } from "./ui.js";
+import {
+    formatLocation,
+    openCheckoutModal,
+    openEditModal,
+    openGroupEditModal,
+    openConfirmModal,
+    setupLocationCards,
+} from "./ui.js";
 
 const storageList = document.getElementById("storageList");
 const tabsContainer = document.getElementById("locationTabs");
@@ -13,7 +20,6 @@ let currentBulkTab = "All";
 let currentStatus = "all";
 let bulkSelectedIds = new Set(); // Stores IDs selected for bulk loan
 
-
 // --- VIEW 1: INVENTORY LOGIC ---
 const statusTabs = document.getElementById("statusTabs");
 const categoryFilterDropdown = document.getElementById("categoryFilter");
@@ -22,9 +28,7 @@ const toggleAllGroupsText = document.getElementById("toggleAllGroupsText");
 
 function updateToggleAllBtnState() {
     if (!toggleAllGroupsBtn || !toggleAllGroupsText) return;
-    const allGroups = document.querySelectorAll(
-        "#storageList .group-content",
-    );
+    const allGroups = document.querySelectorAll("#storageList .group-content");
     if (allGroups.length === 0) return;
     const openGroups = document.querySelectorAll(
         "#storageList .group-content.expanded",
@@ -88,14 +92,11 @@ if (categoryFilterDropdown)
 
 // Keresőmező a fő listán: minden gépelésre újraszűri a listát.
 const invSearchInput = document.getElementById("invSearchInput");
-if (invSearchInput)
-    invSearchInput.addEventListener("input", renderItems);
+if (invSearchInput) invSearchInput.addEventListener("input", renderItems);
 
 function renderTabs(items) {
     if (!tabsContainer) return;
-    const defaultLocations = APP_CONFIG.inventory.locations.map(
-        (l) => l.value,
-    );
+    const defaultLocations = APP_CONFIG.inventory.locations.map((l) => l.value);
     const dbLocations = items.map((i) => i.helyszin).filter(Boolean);
     const locations = [
         "All",
@@ -167,9 +168,7 @@ async function renderItems() {
     }
 
     // Szöveges keresés: név, kód, kategória, helyszín és megjegyzés
-    const searchVal = (
-        document.getElementById("invSearchInput")?.value || ""
-    )
+    const searchVal = (document.getElementById("invSearchInput")?.value || "")
         .trim()
         .toLowerCase();
     if (searchVal) {
@@ -180,9 +179,7 @@ async function renderItems() {
                 item.kategoria,
                 item.helyszin,
                 item.leiras,
-            ].some(
-                (v) => v && String(v).toLowerCase().includes(searchVal),
-            ),
+            ].some((v) => v && String(v).toLowerCase().includes(searchVal)),
         );
     }
 
@@ -245,8 +242,7 @@ async function renderItems() {
                 openGroupEditModal(nev, group);
                 return;
             }
-            const isExpanded =
-                subItemsContainer.classList.toggle("expanded");
+            const isExpanded = subItemsContainer.classList.toggle("expanded");
             header
                 .querySelector(".dropdown-icon")
                 .classList.toggle("is-open", isExpanded);
@@ -301,8 +297,7 @@ async function renderItems() {
 
             // Add Event Listeners for the actions
             if (window.userRole !== "user") {
-                const toggleBtn =
-                    subItem.querySelector(".toggle-status-btn");
+                const toggleBtn = subItem.querySelector(".toggle-status-btn");
                 toggleBtn.addEventListener("click", (e) => {
                     e.stopPropagation();
                     if (isSzertar) {
@@ -348,15 +343,12 @@ async function renderItems() {
     }
 }
 
-
 // --- VIEW 2: BULK LOAN LOGIC (ÚJ KIADÁS) ---
 function renderBulkTabs(items) {
     const tabsContainer = document.getElementById("bulkLocationTabs");
     if (!tabsContainer) return;
 
-    const defaultLocations = APP_CONFIG.inventory.locations.map(
-        (l) => l.value,
-    );
+    const defaultLocations = APP_CONFIG.inventory.locations.map((l) => l.value);
     const dbLocations = items.map((i) => i.helyszin).filter(Boolean);
     const locations = [
         "All",
@@ -392,8 +384,7 @@ async function renderBulkLoanItems() {
     }
 
     const searchVal =
-        document.getElementById("bulkSearchInput")?.value.toLowerCase() ||
-        "";
+        document.getElementById("bulkSearchInput")?.value.toLowerCase() || "";
     const sortVal =
         document.getElementById("bulkSortSelect")?.value || "name_asc";
 
@@ -438,9 +429,7 @@ async function renderBulkLoanItems() {
 
         const selectAllBtn = document.createElement("button");
         selectAllBtn.className = "btn-secondary btn-slim";
-        const allSelected = group.every((item) =>
-            bulkSelectedIds.has(item.id),
-        );
+        const allSelected = group.every((item) => bulkSelectedIds.has(item.id));
         if (allSelected) {
             selectAllBtn.innerHTML =
                 "<i class='ph ph-x-square'></i> Csoport törlése";
@@ -519,8 +508,7 @@ document
     .addEventListener("submit", async (e) => {
         e.preventDefault();
         const borrowedBy = document.getElementById("bulkBorrowedBy").value;
-        const borrowedDate =
-            document.getElementById("bulkBorrowedDate").value;
+        const borrowedDate = document.getElementById("bulkBorrowedDate").value;
         const borrowedEndDate = document.getElementById(
             "bulkBorrowedEndDate",
         ).value;
@@ -604,8 +592,8 @@ document
         await sendEmailNotification(
             [
                 ...itemNamesForEmail,
-                ...consumableItems.map(
-                    (i) => `${i.name} ${i.quantity} ${i.unitLabel}`.trim(),
+                ...consumableItems.map((i) =>
+                    `${i.name} ${i.quantity} ${i.unitLabel}`.trim(),
                 ),
             ],
             borrowedBy,
@@ -632,7 +620,6 @@ document
         submitBtn.disabled = false;
     });
 
-
 // --- VIEW 3: MANAGE LOANS LOGIC ---
 async function renderManageLoans() {
     const items = await dbGetAllItems();
@@ -656,8 +643,7 @@ async function renderManageLoans() {
         const date = item.datum || "Nincs";
         const endDate = item.datum_ig || "Nincs";
         const kiadta = item.kiadta || "Ismeretlen";
-        const note =
-            item.leiras && item.leiras !== "NULL" ? item.leiras : "";
+        const note = item.leiras && item.leiras !== "NULL" ? item.leiras : "";
         const key = `${borrower}_${date}_${endDate}_${note}_${kiadta}`;
 
         if (!groupedLoans[key]) {
@@ -728,8 +714,7 @@ async function renderManageLoans() {
             `;
 
             // Setup single return button functionality
-            const returnSingleBtn =
-                itemRow.querySelector(".return-single-btn");
+            const returnSingleBtn = itemRow.querySelector(".return-single-btn");
             returnSingleBtn.addEventListener("click", () => {
                 openConfirmModal(
                     "Visszavétel",
@@ -750,63 +735,57 @@ async function renderManageLoans() {
     });
 }
 
-
 // --- VIEW 4: ADD NEW ITEM LOGIC ---
 
-document
-    .getElementById("addItemForm")
-    .addEventListener("submit", async (e) => {
-        e.preventDefault();
+document.getElementById("addItemForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
 
-        const name = document.getElementById("itemName").value;
-        const code = document.getElementById("itemCode").value;
-        const description =
-            document.getElementById("itemDescription").value;
-        const location = document.getElementById("itemLocation").value;
-        const category = document.getElementById("itemCategory").value;
-        const status = "szertarban";
-        const elvitel = false;
-        const elvitte = null;
-        const datum = null;
-        const datum_ig = null;
+    const name = document.getElementById("itemName").value;
+    const code = document.getElementById("itemCode").value;
+    const description = document.getElementById("itemDescription").value;
+    const location = document.getElementById("itemLocation").value;
+    const category = document.getElementById("itemCategory").value;
+    const status = "szertarban";
+    const elvitel = false;
+    const elvitte = null;
+    const datum = null;
+    const datum_ig = null;
 
-        const submitBtn = e.target.querySelector('button[type="submit"]');
-        const originalText = submitBtn.innerHTML;
-        submitBtn.innerHTML =
-            '<i class="ph ph-spinner ph-spin"></i> Hozzáadás...';
-        submitBtn.disabled = true;
+    const submitBtn = e.target.querySelector('button[type="submit"]');
+    const originalText = submitBtn.innerHTML;
+    submitBtn.innerHTML = '<i class="ph ph-spinner ph-spin"></i> Hozzáadás...';
+    submitBtn.disabled = true;
 
-        await executeSQL(
-            `INSERT INTO szertar (nev, kod, sorszam, helyszin, allapot, elvitel, elvitte, datum, datum_ig, leiras, kategoria)
+    await executeSQL(
+        `INSERT INTO szertar (nev, kod, sorszam, helyszin, allapot, elvitel, elvitte, datum, datum_ig, leiras, kategoria)
          VALUES ($1, $2, (SELECT COALESCE(MAX(sorszam), 0) + 1 FROM szertar), $3, $4, $5, $6, $7, $8, $9, $10)`,
-            [
-                name,
-                code,
-                location,
-                status,
-                elvitel,
-                elvitte,
-                datum,
-                datum_ig,
-                description,
-                category,
-            ],
-            `Létrehozta: ${name} (${code})`
-        );
+        [
+            name,
+            code,
+            location,
+            status,
+            elvitel,
+            elvitte,
+            datum,
+            datum_ig,
+            description,
+            category,
+        ],
+        `Létrehozta: ${name} (${code})`,
+    );
 
-        document.getElementById("addItemForm").reset();
-        openAlertModal(
-            "Siker!",
-            "Új elem sikeresen hozzáadva!",
-            "var(--success-color)",
-        );
-        switchView("view-inventory");
+    document.getElementById("addItemForm").reset();
+    openAlertModal(
+        "Siker!",
+        "Új elem sikeresen hozzáadva!",
+        "var(--success-color)",
+    );
+    switchView("view-inventory");
 
-        submitBtn.innerHTML = originalText;
-        submitBtn.disabled = false;
-    });
+    submitBtn.innerHTML = originalText;
+    submitBtn.disabled = false;
+});
 
 // Boot up the main view on load is now handled in checkAuth()
-
 
 export { renderItems, renderTabs, renderBulkLoanItems, renderManageLoans };

@@ -38,7 +38,10 @@ function handleLogin(req, res) {
 }
 
 function handleLogout(req, res) {
-    res.setHeader("Set-Cookie", `ecset_token=; HttpOnly; Path=/; Max-Age=0; Secure; SameSite=Lax`);
+    res.setHeader(
+        "Set-Cookie",
+        `ecset_token=; HttpOnly; Path=/; Max-Age=0; Secure; SameSite=Lax`,
+    );
     res.redirect("/");
 }
 
@@ -46,9 +49,9 @@ async function handleCallback(req, res) {
     const { code } = req.query;
     const clientId = process.env.OIDC_CLIENT_ID;
     const clientSecret = process.env.OIDC_CLIENT_SECRET;
-    
-    const host = req.headers.host || 'localhost:3000';
-    const protocol = host.includes('localhost') ? 'http' : 'https';
+
+    const host = req.headers.host || "localhost:3000";
+    const protocol = host.includes("localhost") ? "http" : "https";
     const redirectUri = `${protocol}://${host}/api/auth/callback`;
 
     try {
@@ -60,8 +63,8 @@ async function handleCallback(req, res) {
                 client_secret: clientSecret,
                 code: code,
                 redirect_uri: redirectUri,
-                grant_type: "authorization_code"
-            })
+                grant_type: "authorization_code",
+            }),
         });
 
         if (!tokenResponse.ok) {
@@ -71,44 +74,53 @@ async function handleCallback(req, res) {
 
         const tokenData = await tokenResponse.json();
         const accessToken = tokenData.access_token;
-        
+
         // Fetch user info to store in DB
         try {
             const userResponse = await fetch(OIDC_USERINFO_URL, {
-                headers: { "Authorization": `Bearer ${accessToken}` }
+                headers: { Authorization: `Bearer ${accessToken}` },
             });
             if (userResponse.ok) {
                 const userData = await userResponse.json();
                 const ecsetKod = getSubjectCode(userData);
-                const name = userData.name || `${userData.given_name || ''} ${userData.family_name || ''}`.trim() || "Ismeretlen";
-                
+                const name =
+                    userData.name ||
+                    `${userData.given_name || ""} ${userData.family_name || ""}`.trim() ||
+                    "Ismeretlen";
+
                 const neonUrl = process.env.DATABASE_URL;
                 if (neonUrl && ecsetKod) {
                     const urlObj = new URL(neonUrl);
                     const neonSqlUrl = `https://${urlObj.hostname}/sql`;
-                    
+
                     const query = `
                         INSERT INTO user_roles (ecset_kod, role, name, last_login) 
                         VALUES ($1, 'user', $2, NOW()) 
                         ON CONFLICT (ecset_kod) 
                         DO UPDATE SET name = $2, last_login = NOW()
                     `;
-                    
+
                     await fetch(neonSqlUrl, {
                         method: "POST",
                         headers: {
                             "Neon-Connection-String": neonUrl,
-                            "Content-Type": "application/json"
+                            "Content-Type": "application/json",
                         },
-                        body: JSON.stringify({ query, params: [ecsetKod, name] })
+                        body: JSON.stringify({
+                            query,
+                            params: [ecsetKod, name],
+                        }),
                     });
                 }
             }
         } catch (e) {
             console.error("Hiba a felhasználói adatok mentésekor:", e);
         }
-        
-        res.setHeader("Set-Cookie", `ecset_token=${accessToken}; HttpOnly; Path=/; Max-Age=36000; Secure; SameSite=Lax`);
+
+        res.setHeader(
+            "Set-Cookie",
+            `ecset_token=${accessToken}; HttpOnly; Path=/; Max-Age=36000; Secure; SameSite=Lax`,
+        );
         res.redirect("/");
     } catch (error) {
         return res.status(500).send("Belső szerverhiba a hitelesítés során.");
@@ -117,80 +129,89 @@ async function handleCallback(req, res) {
 
 async function handleMe(req, res) {
     const cookies = req.headers.cookie || "";
-    const tokenCookie = cookies.split("; ").find(c => c.startsWith("ecset_token="));
-    
+    const tokenCookie = cookies
+        .split("; ")
+        .find((c) => c.startsWith("ecset_token="));
+
     if (!tokenCookie) {
         return res.status(200).json({ loggedIn: false });
     }
-    
+
     const token = tokenCookie.split("=")[1];
     try {
         const userResponse = await fetch(OIDC_USERINFO_URL, {
-            headers: { "Authorization": `Bearer ${token}` }
+            headers: { Authorization: `Bearer ${token}` },
         });
-        
+
         if (!userResponse.ok) {
             return res.status(200).json({ loggedIn: false });
         }
-        
+
         const userData = await userResponse.json();
         const ecsetKod = getSubjectCode(userData);
-        
+
         // --- Fetch role from Database ---
         let role = "user"; // default role
         const neonUrl = process.env.DATABASE_URL;
-        
+
         if (neonUrl && ecsetKod) {
-             const urlObj = new URL(neonUrl);
-             const neonSqlUrl = `https://${urlObj.hostname}/sql`;
-             
-             // First, automatically bootstrap the admin if they match the ecset_kod
-             if (ecsetKod === ADMIN_ECSET_KOD) {
-                 // Try to insert the admin if not exists
-                 await fetch(neonSqlUrl, {
-                     method: "POST",
-                     headers: {
-                         "Neon-Connection-String": neonUrl,
-                         "Content-Type": "application/json"
-                     },
-                     body: JSON.stringify({ 
-                         query: "INSERT INTO user_roles (ecset_kod, role) VALUES ($1, 'admin') ON CONFLICT (ecset_kod) DO NOTHING", 
-                         params: [ecsetKod] 
-                     })
-                 });
-             }
-             
-             // Query role
-             const dbResponse = await fetch(neonSqlUrl, {
-                 method: "POST",
-                 headers: {
-                     "Neon-Connection-String": neonUrl,
-                     "Content-Type": "application/json"
-                 },
-                 body: JSON.stringify({ 
-                     query: "SELECT role FROM user_roles WHERE ecset_kod = $1", 
-                     params: [ecsetKod] 
-                 })
-             });
-             
-             if (dbResponse.ok) {
-                 const dbData = await dbResponse.json();
-                 if (dbData.rows && dbData.rows.length > 0) {
-                     role = dbData.rows[0].role;
-                 } else {
-                     // Check if they are the hardcoded admin just in case table wasn't ready
-                     if (ecsetKod === ADMIN_ECSET_KOD) role = "admin";
-                 }
-             }
+            const urlObj = new URL(neonUrl);
+            const neonSqlUrl = `https://${urlObj.hostname}/sql`;
+
+            // First, automatically bootstrap the admin if they match the ecset_kod
+            if (ecsetKod === ADMIN_ECSET_KOD) {
+                // Try to insert the admin if not exists
+                await fetch(neonSqlUrl, {
+                    method: "POST",
+                    headers: {
+                        "Neon-Connection-String": neonUrl,
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({
+                        query: "INSERT INTO user_roles (ecset_kod, role) VALUES ($1, 'admin') ON CONFLICT (ecset_kod) DO NOTHING",
+                        params: [ecsetKod],
+                    }),
+                });
+            }
+
+            // Query role
+            const dbResponse = await fetch(neonSqlUrl, {
+                method: "POST",
+                headers: {
+                    "Neon-Connection-String": neonUrl,
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    query: "SELECT role FROM user_roles WHERE ecset_kod = $1",
+                    params: [ecsetKod],
+                }),
+            });
+
+            if (dbResponse.ok) {
+                const dbData = await dbResponse.json();
+                if (dbData.rows && dbData.rows.length > 0) {
+                    role = dbData.rows[0].role;
+                } else {
+                    // Check if they are the hardcoded admin just in case table wasn't ready
+                    if (ecsetKod === ADMIN_ECSET_KOD) role = "admin";
+                }
+            }
         }
-        
-        return res.status(200).json({ loggedIn: true, user: userData, role: role });
+
+        return res
+            .status(200)
+            .json({ loggedIn: true, user: userData, role: role });
     } catch (error) {
         return res.status(500).json({ loggedIn: false, error: "Hiba történt" });
     }
 }
 
-const routes = { login: handleLogin, logout: handleLogout, callback: handleCallback, me: handleMe };
+const routes = {
+    login: handleLogin,
+    logout: handleLogout,
+    callback: handleCallback,
+    me: handleMe,
+};
 
 // Egy Vercel Function mind a négy auth végpontra:
 //   /api/auth/login | /api/auth/logout | /api/auth/callback | /api/auth/me
