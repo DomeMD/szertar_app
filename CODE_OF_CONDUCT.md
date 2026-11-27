@@ -1,7 +1,6 @@
 # Viselkedési szabályok
 
-Ez egy cserkész szertárhoz készült, önkéntes alapon fejlesztett projekt.
-A részvétel feltétele, hogy mindenki tisztelettel beszéljen a többiekkel.
+Ez egy cserkész szertárhoz készült, önkéntes alapon fejlesztett projekt. A részvétel feltétele, hogy mindenki tisztelettel beszéljen a többiekkel.
 
 ## Elvárt viselkedés
 
@@ -17,10 +16,6 @@ A részvétel feltétele, hogy mindenki tisztelettel beszéljen a többiekkel.
 
 ## Kezelés
 
-Ha ilyet tapasztalsz, jelezd a karbantartónak (a repó tulajdonosának)
-közvetlenül, ne nyilvános issue-ban. A karbantartó döntése a komment
-törlése, a hozzászóló figyelmeztetése vagy a hozzáférés megszüntetése lehet.
+Ha ilyet tapasztalsz, jelezd a karbantartónak (a repó tulajdonosának) közvetlenül, ne nyilvános issue-ban. A karbantartó döntése a komment törlése, a hozzászóló figyelmeztetése vagy a hozzáférés megszüntetése lehet.
 
-Ez a dokumentum a [Contributor Covenant](https://www.contributor-covenant.org/)
-szellemében, saját megfogalmazásban készült, és a projekt minden területére
-vonatkozik (issue-k, PR-ok, kommentek, commitüzenetek).
+Ez a dokumentum a [Contributor Covenant](https://www.contributor-covenant.org/) szellemében, saját megfogalmazásban készült, és a projekt minden területére vonatkozik (issue-k, PR-ok, kommentek, commitüzenetek).

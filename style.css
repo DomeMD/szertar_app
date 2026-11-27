@@ -2561,3 +2561,103 @@ textarea:focus {
         padding: 12px 4px;
     }
 }
+
+/* --- Súgó oldal (sugo.html) --- */
+a.nav-brand {
+    text-decoration: none;
+}
+
+.docs-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 6px;
+    color: #ffffff;
+    font-size: 0.9em;
+    text-decoration: none;
+    background: rgba(255, 255, 255, 0.1);
+    transition: background 0.2s ease;
+}
+
+.docs-back:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.docs {
+    width: 100%;
+    max-width: 860px;
+    margin: 0 auto 40px;
+    padding: 0 20px;
+}
+
+.docs h1 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    font-size: 2rem;
+}
+
+.docs h1 i {
+    color: var(--primary-color);
+}
+
+.docs-lead {
+    margin-bottom: 25px;
+    color: var(--text-muted);
+    line-height: 1.6;
+}
+
+.docs-card {
+    margin-bottom: 16px;
+    padding: 20px 22px;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    box-shadow: var(--card-shadow);
+}
+
+.docs-card h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    font-size: 1.2rem;
+}
+
+.docs-card p {
+    line-height: 1.65;
+}
+
+.docs-card ul,
+.docs-card ol {
+    margin: 0 0 0 20px;
+    padding: 0;
+    line-height: 1.65;
+}
+
+.docs-card li + li {
+    margin-top: 6px;
+}
+
+.docs-card a {
+    color: var(--primary-color);
+}
+
+.docs-note {
+    margin-top: 12px;
+    padding-left: 12px;
+    border-left: 3px solid var(--warning-color);
+    color: var(--text-muted);
+}
+
+.footer-link {
+    margin-left: 8px;
+    color: var(--text-muted);
+    text-decoration: underline;
+}
+
+.footer-link:hover {
+    color: var(--text-main);
+}

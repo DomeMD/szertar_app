@@ -1,13 +1,10 @@
 # Fogyóeszköz import (CSV → SQL)
 
-A `csv_to_sql.py` egy meglévő fogyóeszköz-listát (Excel, Google Táblázat)
-fordít le a `consumables` tábla `INSERT` utasításaivá, így nem kell kézzel
-felvinni a készletet a felületen.
+A `csv_to_sql.py` egy meglévő fogyóeszköz-listát (Excel, Google Táblázat) fordít le a `consumables` tábla `INSERT` utasításaivá, így nem kell kézzel felvinni a készletet a felületen.
 
 ## A CSV formátuma
 
-A fájl `;` elválasztós, UTF-8 kódolású, és **első sora a fejléc**. A
-`minta.csv` pontosan ezt mutatja: egy fejlécsor és néhány kitöltött példasor.
+A fájl `;` elválasztós, UTF-8 kódolású, és **első sora a fejléc**. A `minta.csv` pontosan ezt mutatja: egy fejlécsor és néhány kitöltött példasor.
 
 ```
 id;name;quantity;unit;packaging;location;description;updated_at;category;subcategory
@@ -27,19 +24,14 @@ id;name;quantity;unit;packaging;location;description;updated_at;category;subcate
 | `category`    | `elelmiszer`, `fuszer`, `vegyszer`, `higiena`, `gyogyszer`, `egyeb`  |
 | `subcategory` | A kategória alkategóriája, pl. `teszta`, `konzerv` (üresen hagyható) |
 
-A `category`, `subcategory` és `unit` értékek a `js/config.js`
-`APP_CONFIG.consumables` listáiból valók. Ha a saját példányodban más
-értékeket használsz, azokat írd a CSV-be – a script a nem ismert értékeket
-változatlanul átviszi.
+A `category`, `subcategory` és `unit` értékek a `js/config.js` `APP_CONFIG.consumables` listáiból valók. Ha a saját példányodban más értékeket használsz, azokat írd a CSV-be – a script a nem ismert értékeket változatlanul átviszi.
 
 Néhány dolog, amit a script kezel:
 
 - az üres mező `NULL` lesz (a `quantity` viszont `0`);
-- a `category` / `unit` értékeket az app értékeire képezi (pl. `l` → `liter`,
-  `élelmiszer` → `elelmiszer`);
+- a `category` / `unit` értékeket az app értékeire képezi (pl. `l` → `liter`, `élelmiszer` → `elelmiszer`);
 - az `updated_at` tizedespontos, magyar dátumformátumát is elfogadja;
-- a `CHUNK` (50 sor) miatt több, rövidebb `INSERT` készül, így az SQL editor
-  is elbírja nagyobb listánál is.
+- a `CHUNK` (50 sor) miatt több, rövidebb `INSERT` készül, így az SQL editor is elbírja nagyobb listánál is.
 
 ## Futtatás
 
@@ -50,21 +42,16 @@ python import/csv_to_sql.py                    # import/minta.csv -> import/mint
 python import/csv_to_sql.py sajat.csv sajat.sql
 ```
 
-A script a megadott fájlneveket a futtatás helyéhez képest értelmezi, a
-kimenet alapból `<bemenet>_import.sql` néven, a bemenet mellett jön létre.
+A script a megadott fájlneveket a futtatás helyéhez képest értelmezi, a kimenet alapból `<bemenet>_import.sql` néven, a bemenet mellett jön létre.
 
 ## Az SQL lefuttatása
 
-Előbb a sémát kell felvinni (`db/schema.sql`), különben nincs `consumables`
-tábla. Utána:
+Előbb a sémát kell felvinni (`db/schema.sql`), különben nincs `consumables` tábla. Utána:
 
 ```bash
 psql "$DATABASE_URL" -f import/minta_import.sql
 ```
 
-vagy a Neon SQL editorban beillesztve a fájl tartalmát. A generált SQL egy
-`BEGIN;` … `COMMIT;` blokkban fut, tehát hiba esetén nem marad félkész
-import.
+vagy a Neon SQL editorban beillesztve a fájl tartalmát. A generált SQL egy `BEGIN;` … `COMMIT;` blokkban fut, tehát hiba esetén nem marad félkész import.
 
-A generált `*_import.sql` fájlok nincsenek verziókövetve (`.gitignore`), mert
-gépi úton előállíthatók.
+A generált `*_import.sql` fájlok nincsenek verziókövetve (`.gitignore`), mert gépi úton előállíthatók.

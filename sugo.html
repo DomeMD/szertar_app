@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="hu">
+    <head>
+        <meta charset="UTF-8" />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+        />
+        <title>Súgó – Szertár App</title>
+        <meta name="theme-color" content="#212529" />
+        <link
+            rel="icon"
+            type="image/png"
+            sizes="192x192"
+            href="/icons/icon-192.png"
+        />
+        <script src="https://unpkg.com/@phosphor-icons/web"></script>
+        <link rel="stylesheet" href="style.css" />
+    </head>
+    <body>
+        <nav class="top-nav">
+            <div class="nav-brand" id="navBrand">
+                <i class="ph ph-package"></i>
+                <span id="docsBrand">Szertár App - 47. (P.C.F.)</span>
+            </div>
+            <a class="docs-back" href="/">
+                <i class="ph ph-arrow-left"></i> Vissza az apphoz
+            </a>
+        </nav>
+
+        <main class="docs">
+            <h1><i class="ph ph-book-open"></i> Súgó</h1>
+            <p class="docs-lead">
+                A Szertár App a 47. (P.C.F.) cserkészcsapat
+                készletnyilvántartója: eszközök és fogyóeszközök kiadása,
+                visszavétele és nyomon követése böngészőből. Ez az oldal
+                elmagyarázza, hogyan működik a felület, és hogyan teheted ki a
+                telefonod kezdőképernyőjére.
+            </p>
+
+            <section class="docs-card">
+                <h2><i class="ph ph-sign-in"></i> Belépés és jogosultságok</h2>
+                <p>
+                    A belépés az Ecset-fiókoddal történik. A jogosultságodat a
+                    rendszer a szerepkörödből állapítja meg, ezért előfordulhat,
+                    hogy bizonyos menüpontokat nem látsz:
+                </p>
+                <ul>
+                    <li>
+                        <strong>Felhasználó</strong> – a készletet és a
+                        fogyóeszközöket nézheti, kiadást nem indíthat.
+                    </li>
+                    <li>
+                        <strong>Szertáros</strong> – kiadás, visszavétel,
+                        eszköz- és fogyóeszköz-kezelés.
+                    </li>
+                    <li>
+                        <strong>Admin</strong> – minden fenti, valamint
+                        felhasználók és napló.
+                    </li>
+                </ul>
+                <p class="docs-note">
+                    Ha olyan gombot vagy menüpontot keresel, ami nálad nem
+                    látszik, kérj szertárosi vagy admin jogot az
+                    adminisztrátortól.
+                </p>
+            </section>
+
+            <section class="docs-card">
+                <h2><i class="ph ph-list-checks"></i> Nézetek</h2>
+                <ul>
+                    <li>
+                        <strong>Készlet</strong> – eszközök név szerint
+                        csoportosítva, szűrhető helyszín, kategória és állapot
+                        szerint; a „Javítás alatt” jelző a javításra váró
+                        tárgyakat mutatja.
+                    </li>
+                    <li>
+                        <strong>Kiadás</strong> – egy tárgy vagy több tárgy
+                        egyszerre (kötegelt kiadás) adható ki határidővel, az
+                        igénylő és átvevő nevével.
+                    </li>
+                    <li>
+                        <strong>Aktív kiadások</strong> – a lejárt és a futó
+                        kiadások; a visszavétel egy mozdulattal lehetséges.
+                    </li>
+                    <li>
+                        <strong>Fogyóeszközök</strong> – készlet kiszereléssel
+                        (pl. 1 doboz = 12 db), beérkezés, kiadás, felhasználás,
+                        korrekció és változások.
+                    </li>
+                    <li>
+                        <strong>Események</strong> – egy kivitelhez több eszköz
+                        és fogyóeszköz rendelhető, a beérkezés rögzíthető, az
+                        esemény lezárható.
+                    </li>
+                    <li>
+                        <strong>Felhasználók és napló</strong> – csak adminnak:
+                        szerepkörök kezelése, valamint minden módosítás
+                        visszakereshető naplója.
+                    </li>
+                </ul>
+            </section>
+
+            <section class="docs-card">
+                <h2><i class="ph ph-device-mobile"></i> Telepítés telefonra</h2>
+                <p>
+                    Az oldal telepíthető appként is: ilyenkor saját ikonnal,
+                    böngészőfülek nélkül nyílik meg. Feltétel, hogy a böngésző
+                    támogassa a telepíthető webalkalmazásokat (a Chrome, az Edge
+                    és a Safari igen).
+                </p>
+                <p><strong>Android (Chrome):</strong></p>
+                <ol>
+                    <li>Nyisd meg az oldalt a Chrome-ban.</li>
+                    <li>Koppints a jobb felső ⋮ menüre.</li>
+                    <li>
+                        Válaszd az <em>Alkalmazás telepítése</em> pontot
+                        (régebbi Chrome-on
+                        <em>Hozzáadás a kezdőképernyőhöz</em>).
+                    </li>
+                    <li>
+                        Erősítsd meg a telepítést – az app megjelenik a
+                        kezdőképernyőn és az applistában.
+                    </li>
+                </ol>
+                <p><strong>iPhone és iPad (Safari):</strong></p>
+                <ol>
+                    <li>
+                        Nyisd meg az oldalt a Safariban (más böngészőben a
+                        lehetőség nem jelenik meg).
+                    </li>
+                    <li>Koppints a Megosztás ikonra.</li>
+                    <li>
+                        Válaszd a <em>Főképernyőhöz adás</em> pontot, majd az
+                        <em>Hozzáadás</em> gombot.
+                    </li>
+                </ol>
+                <p>
+                    <strong>Asztali Chrome vagy Edge:</strong> a címsor végén
+                    megjelenő telepítés ikonra kattintva, vagy a menüből az
+                    <em>Alkalmazás telepítése</em> ponttal telepíthető.
+                </p>
+                <p class="docs-note">
+                    Ha korábban sima böngészőparancsikon került a
+                    kezdőképernyőre, töröld, és telepítsd újra az appot –
+                    különben továbbra is böngészőben nyílik meg. Az app
+                    internetkapcsolatot igényel, mert az adatok a szerverről
+                    jönnek.
+                </p>
+            </section>
+
+            <section class="docs-card">
+                <h2><i class="ph ph-question"></i> Gyakori kérdések</h2>
+                <ul>
+                    <li>
+                        <strong>Nem frissül a lista:</strong> töltsd újra az
+                        oldalt; az app minden alkalommal a szerverről olvas.
+                    </li>
+                    <li>
+                        <strong>Melyik verzió fut?</strong> A láblécben látszik
+                        a verziószám.
+                    </li>
+                    <li>
+                        <strong>Hiba vagy ötlet:</strong> írd meg a projekt
+                        <a
+                            href="https://github.com/DomeMD/szertar_app/issues"
+                            target="_blank"
+                            rel="noopener"
+                            >GitHub oldalán</a
+                        >
+                        issue-ként, vagy szólj az adminisztrátornak.
+                    </li>
+                </ul>
+            </section>
+        </main>
+
+        <footer class="app-footer">
+            <a class="footer-link" href="/">Szertár App</a>
+            <a
+                class="footer-link"
+                href="https://github.com/DomeMD/szertar_app"
+                target="_blank"
+                rel="noopener"
+                >GitHub</a
+            >
+        </footer>
+
+        <script type="module">
+            import { APP_CONFIG } from "./js/config.js";
+
+            const theme =
+                localStorage.getItem("theme") || APP_CONFIG.app.defaultTheme;
+            if (theme === "dark") document.body.classList.add("dark-mode");
+            if (theme === "ecset") document.body.classList.add("ecset-mode");
+
+            document.title = `Súgó – ${APP_CONFIG.app.title}`;
+            const brand = document.getElementById("docsBrand");
+            if (brand) brand.textContent = APP_CONFIG.app.title;
+        </script>
+    </body>
+</html>

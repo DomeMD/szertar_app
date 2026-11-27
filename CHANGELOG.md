@@ -1,141 +1,86 @@
 # Változások
 
-Minden jelentős változás ebben a fájlban szerepel. A formátum a
-[Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) szerinti, a
-verziószámok pedig a [sematikus verziózást](https://semver.org/lang/hu/)
-követik (`vMAJOR.MINOR.PATCH`).
+Minden jelentős változás ebben a fájlban szerepel. A formátum a [Keep a Changelog](https://keepachangelog.com/hu/1.1.0/) szerinti, a verziószámok pedig a [sematikus verziózást](https://semver.org/lang/hu/) követik (`vMAJOR.MINOR.PATCH`).
 
-- **MAJOR**: a meglévő telepítést elrontó változás (átnevezett vagy törölt
-  oszlop/tábla, megváltozott API útvonal, session/cookie csere).
+- **MAJOR**: a meglévő telepítést elrontó változás (átnevezett vagy törölt oszlop/tábla, megváltozott API útvonal, session/cookie csere).
 - **MINOR**: új funkció, új nézet, új (hozzáadó) adatbázis-oszlop vagy tábla.
 - **PATCH**: hibajavítás, stílus, dokumentáció.
 
 ## [Nem kiadott]
 
+## [1.2.0] - 2026-11-27
+
 ### Hozzáadva
 
-- Készlet: a fő lista tetején „Készlet" címsor, a szűrősorban pedig új
-  „Javítás alatt" szűrő, amely a `javitas` jelzőre szűr (függetlenül attól,
-  hogy a tárgy ki van-e adva).
-- Fejléc: a fejléc címére kattintva bármelyik nézetből visszatér a
-  készlethez (közben a mobil menü bezárul).
-- Eszközök: `scripts/bump-version.py` a verziószámhoz (kiadásnál a CHANGELOG
-  szakaszhoz is), `--check` módban azt is kiszúrja, ha a HTML-be verziószám
-  került; a CRLF sorvégéket megtartja.
+- Készlet: a fő lista tetején „Készlet" címsor, a szűrősorban pedig új „Javítás alatt" szűrő, amely a `javitas` jelzőre szűr (függetlenül attól, hogy a tárgy ki van-e adva).
+- Fejléc: a fejléc címére kattintva bármelyik nézetből visszatér a készlethez (közben a mobil menü bezárul).
+- Eszközök: `scripts/bump-version.py` a verziószámhoz (kiadásnál a CHANGELOG szakaszhoz is), `--check` módban azt is kiszúrja, ha a HTML-be verziószám került; a CRLF sorvégéket megtartja.
+- Súgó (`sugo.html`): külön oldal a felület nézeteiről, a szerepkörökről és a telefonos telepítés lépéseiről (Android, iPhone/iPad, asztali böngésző); a láblécből érhető el, és az appból örökli a témát.
+- Súgó: GitHub-hivatkozás a láblécben a projekt tárolójára, a GYIK „Hiba vagy ötlet” pontja pedig közvetlenül az új issue nyitásához visz.
 
 ### Javítva
 
-- Keresőmezők: a készlet és a fogyóeszközök keresője a szűrősorok alá
-  került, így szűk képernyőn is teljes szélességben látszik.
-- Mobil elrendezés: a menüsor jobbra igazodik (a hamburger gomb a legszélre
-  került), a lábléc rövid tartalomnál is a lap aljára tapad, a szakaszok
-  alsó margója pedig 48-ról 20 pixelre csökkent. A tömeges kiadás
-  nézetében a lábléc helyet hagy a lebegő sávnak, hogy ne takarja el.
-- App ikonok: a doboz glifje a hivatalos Phosphor `package` SVG-ből,
-  célonként eltérő arányban készült újra (maskable 58%, any 70%,
-  apple-touch-icon 68%), így a kezdőképernyőn és indításkor nem vész el a
-  kép a háttérben. A `manifest.webmanifest` `short_name` és az
-  `apple-mobile-web-app-title` is „Szertár App" lett, hogy a launcher és az
-  iOS felirat egyezzen.
+- Keresőmezők: a készlet és a fogyóeszközök keresője a szűrősorok alá került, így szűk képernyőn is teljes szélességben látszik.
+- Mobil elrendezés: a menüsor jobbra igazodik (a hamburger gomb a legszélre került), a lábléc rövid tartalomnál is a lap aljára tapad, a szakaszok alsó margója pedig 48-ról 20 pixelre csökkent. A tömeges kiadás nézetében a lábléc helyet hagy a lebegő sávnak, hogy ne takarja el.
+- App ikonok: a doboz glifje a hivatalos Phosphor `package` SVG-ből, célonként eltérő arányban készült újra (maskable 58%, any 70%, apple-touch-icon 68%), így a kezdőképernyőn és indításkor nem vész el a kép a háttérben. A `manifest.webmanifest` `short_name` és az `apple-mobile-web-app-title` is „Szertár App" lett, hogy a launcher és az iOS felirat egyezzen.
 
 ### Változtatva
 
-- Lábléc: a verziószám a legutóbbi minor kiadás óta patch számként nő
-  (jelenleg v1.1.4), tehát a lap a még ki nem adott állapotot is jelzi, nem
-  kell megvárni a következő taget.
-- Kódformázás: az egész projekt (CSS, JS, SQL, YAML, Markdown) egységes
-  formázást kapott; érdemi működés nem változott.
+- Lábléc: a verziószám a legutóbbi minor kiadás óta patch számként nő, tehát a lap a még ki nem adott állapotot is jelzi, nem kell megvárni a következő taget.
+- Dokumentáció: a `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md` és `import/README.md` bekezdései egy sorba kerültek, mert a kézi sortörések csak a forrásban tördelték a szöveget; a kódblokkok, a listák szerkezete és a táblázatok változatlanok.
+- Kódformázás: az egész projekt (CSS, JS, SQL, YAML, Markdown) egységes formázást kapott; érdemi működés nem változott.
 
 ## [1.1.0] - 2026-11-26
 
 ### Hozzáadva
 
-- Lábléc: a lap alján kis méretben megjelenik a verziószám, a
-  `js/config.js` `app.version` értékéből.
-- Telepíthető app (PWA): a `manifest.webmanifest` és a fejlécben is használt
-  Phosphor `ph-package` jelet ábrázoló `icons/` ikonkészlet miatt Androidon
-  a kezdőképernyőre téve saját ablakban, ugyanazzal az ikonnal indul az
-  oldal.
-- Mobil menü: keskeny képernyőn a vízszintesen görgethető sáv helyett
-  hamburger gomb és jobbról beúszó menü; a két nézetet látó
-  felhasználóknál a fülek a fejléc második sorában maradnak.
-- Készlet: a fő lista keresőmezővel szűrhető név, kód, kategória,
-  helyszín és megjegyzés szerint.
-- Fogyóeszközök: a lista felső sávjában keresőmező szűri a tételeket név,
-  kategória, alkategória, helyszín, mértékegység és megjegyzés szerint.
-- Fogyóeszköz import: az `import/csv_to_sql.py` a CSV-t a `consumables` tábla
-  `INSERT` utasításaivá fordítja, az `import/minta.csv` mutatja a várt
-  oszlopokat, az `import/README.md` pedig a használatot.
+- Lábléc: a lap alján kis méretben megjelenik a verziószám, a `js/config.js` `app.version` értékéből.
+- Telepíthető app (PWA): a `manifest.webmanifest` és a fejlécben is használt Phosphor `ph-package` jelet ábrázoló `icons/` ikonkészlet miatt Androidon a kezdőképernyőre téve saját ablakban, ugyanazzal az ikonnal indul az oldal.
+- Mobil menü: keskeny képernyőn a vízszintesen görgethető sáv helyett hamburger gomb és jobbról beúszó menü; a két nézetet látó felhasználóknál a fülek a fejléc második sorában maradnak.
+- Készlet: a fő lista keresőmezővel szűrhető név, kód, kategória, helyszín és megjegyzés szerint.
+- Fogyóeszközök: a lista felső sávjában keresőmező szűri a tételeket név, kategória, alkategória, helyszín, mértékegység és megjegyzés szerint.
+- Fogyóeszköz import: az `import/csv_to_sql.py` a CSV-t a `consumables` tábla `INSERT` utasításaivá fordítja, az `import/minta.csv` mutatja a várt oszlopokat, az `import/README.md` pedig a használatot.
 
 ### Javítva
 
-- Több tétel kiadása: a fogyóeszközök szakasz fejléce, szűrősora és
-  összecsukása ugyanúgy néz ki, mint az eszközök szakaszé (a cím előtti
-  ikon eltűnt, a kártyakeret pedig nem hagy üres sávot csukott
-  állapotban). A fogyóeszköz sorok mennyiség-oszlopa soronként egy
-  vonalban áll, szűk képernyőn pedig a sorok tördelhetők, így semmi nem
-  lóg ki a szakaszból.
+- Több tétel kiadása: a fogyóeszközök szakasz fejléce, szűrősora és összecsukása ugyanúgy néz ki, mint az eszközök szakaszé (a cím előtti ikon eltűnt, a kártyakeret pedig nem hagy üres sávot csukott állapotban). A fogyóeszköz sorok mennyiség-oszlopa soronként egy vonalban áll, szűk képernyőn pedig a sorok tördelhetők, így semmi nem lóg ki a szakaszból.
 
 ### Eltávolítva
 
-- A generált `fogyo_import.sql` kikerült a verziókövetésből (a `.gitignore`
-  zárja ki); a scripttel bármikor újra előállítható.
+- A generált `fogyo_import.sql` kikerült a verziókövetésből (a `.gitignore` zárja ki); a scripttel bármikor újra előállítható.
 
 ## [1.0.0] - 2026-11-24
 
-Az első kiadás: a teljes készlet- és fogyóeszköz-kezelés, eseményekhez kötött
-kiadással, Ecset-bejelentkezéssel és szerepkör-alapú jogosultságokkal.
+Az első kiadás: a teljes készlet- és fogyóeszköz-kezelés, eseményekhez kötött kiadással, Ecset-bejelentkezéssel és szerepkör-alapú jogosultságokkal.
 
 ### Hozzáadva
 
-- Készletkezelés: tárgyak listája, helyszín/kategória/állapot szerinti szűrés,
-  helyszínenkénti csoportosítás (összes kinyitása/csukása), felvétel,
-  szerkesztés és törlés.
-- Kiadás és visszavétel: egy tárgy kiadható és visszavehető, a kiadás dátuma,
-  határideje és a kiadó személye tárolva.
-- Több tétel kiadása: eszközök és fogyóeszközök egy űrlapon, közös kiadással,
-  helyszín fülekkel, kereséssel, rendezéssel és kijelöléssel.
-- Fogyóeszközök: készlet nyilvántartása kiszereléssel és egységgel,
-  alcsoport-szűrővel.
-- Fogyóeszköz-mozgások naplója (`beerkezes`, `kiadas`, `visszahozott`,
-  `felhasznalt`, `korrekcio`), eseményhez kötve.
-- Kiadási események („Aktív Kiadások” nézet): egy kivitel egy esemény, több
-  tétellel, opcionális eseménynévvel és kezdő/végdátummal; lezárás és
-  fogyóeszköz-elszámolás (visszahozott / felhasznált) eseményenként. A
-  visszavett eszközök naplója (`events.equipment_log`) megmarad a lezárt esemény
-  kártyáján.
-- „Javítás alatt” jelző a tárgyakon (`szertar.javitas`), a kiadás
-  állapotától függetlenül; jelvényként jelenik meg a listában és
-  bekapcsolható a szerkesztő modálban, a kiadást nem tiltja.
+- Készletkezelés: tárgyak listája, helyszín/kategória/állapot szerinti szűrés, helyszínenkénti csoportosítás (összes kinyitása/csukása), felvétel, szerkesztés és törlés.
+- Kiadás és visszavétel: egy tárgy kiadható és visszavehető, a kiadás dátuma, határideje és a kiadó személye tárolva.
+- Több tétel kiadása: eszközök és fogyóeszközök egy űrlapon, közös kiadással, helyszín fülekkel, kereséssel, rendezéssel és kijelöléssel.
+- Fogyóeszközök: készlet nyilvántartása kiszereléssel és egységgel, alcsoport-szűrővel.
+- Fogyóeszköz-mozgások naplója (`beerkezes`, `kiadas`, `visszahozott`, `felhasznalt`, `korrekcio`), eseményhez kötve.
+- Kiadási események („Aktív Kiadások” nézet): egy kivitel egy esemény, több tétellel, opcionális eseménynévvel és kezdő/végdátummal; lezárás és fogyóeszköz-elszámolás (visszahozott / felhasznált) eseményenként. A visszavett eszközök naplója (`events.equipment_log`) megmarad a lezárt esemény kártyáján.
+- „Javítás alatt” jelző a tárgyakon (`szertar.javitas`), a kiadás állapotától függetlenül; jelvényként jelenik meg a listában és bekapcsolható a szerkesztő modálban, a kiadást nem tiltja.
 - Ecset OIDC bejelentkezés (`ecset_token` cookie), kijelentkezéssel.
-- Szerepkörök (`user`, `manager`, `admin`) az adatbázisban, szerveroldali
-  ellenőrzéssel; a tiltott nézetek HTML-je bejelentkezés után törlődik a DOM-ból.
-- Admin nézet: napló (`activity_logs`), felhasználónkénti szerepkör
-  hozzáadása és törlése, kereshető felhasználói lista és összesítő számok.
+- Szerepkörök (`user`, `manager`, `admin`) az adatbázisban, szerveroldali ellenőrzéssel; a tiltott nézetek HTML-je bejelentkezés után törlődik a DOM-ból.
+- Admin nézet: napló (`activity_logs`), felhasználónkénti szerepkör hozzáadása és törlése, kereshető felhasználói lista és összesítő számok.
 - Opcionális értesítő email a kiadásról EmailJS-en keresztül, szerveroldalról.
 - Mobil nézet, összecsukható szakaszok a kiadási űrlapon.
-- Dokumentáció: `README.md` (telepítés, környezeti változók, testreszabás),
-  `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, issue- és
-  PR-sablonok, MIT licenc.
+- Dokumentáció: `README.md` (telepítés, környezeti változók, testreszabás), `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, issue- és PR-sablonok, MIT licenc.
 
 ### Biztonság
 
-- A repóban nincs beégetett titok: minden kulcs `process.env` változókból jön,
-  a `.env` fájlt a `.gitignore` zárja ki.
-- A git historyból a korábban bekerült Neon connection string és EmailJS kulcsok
-  eltávolítva, a kulcsok rotálva.
-- Az általános SQL-hívások a jogosultság-ellenőrzött `api/sql.js` kapun
-  mennek át (szerepkör adatbázisból, nem adminnak tilos a `user_roles` és a
-  többszörös parancs); a fogyóeszköz-, esemény-, szerepkör- és napló-végpontok
-  saját, szintén szerepkör-ellenőrzött és paraméterezett lekérdezéseket
-  használnak.
+- A repóban nincs beégetett titok: minden kulcs `process.env` változókból jön, a `.env` fájlt a `.gitignore` zárja ki.
+- A git historyból a korábban bekerült Neon connection string és EmailJS kulcsok eltávolítva, a kulcsok rotálva.
+- Az általános SQL-hívások a jogosultság-ellenőrzött `api/sql.js` kapun mennek át (szerepkör adatbázisból, nem adminnak tilos a `user_roles` és a többszörös parancs); a fogyóeszköz-, esemény-, szerepkör- és napló-végpontok saját, szintén szerepkör-ellenőrzött és paraméterezett lekérdezéseket használnak.
 
 ### Megjegyzés
 
-- Nincs `package.json` és build lépés: statikus frontend ES modulokból, Vercel
-  serverless függvényekből és Neon Postgresből áll.
-- Az adatbázis-séma (`db/schema.sql`) idempotens, ezért friss telepítésnél és
-  meglévő adatbázison is ugyanaz a fájl futtatható.
+- Nincs `package.json` és build lépés: statikus frontend ES modulokból, Vercel serverless függvényekből és Neon Postgresből áll.
+- Az adatbázis-séma (`db/schema.sql`) idempotens, ezért friss telepítésnél és meglévő adatbázison is ugyanaz a fájl futtatható.
 
-[Nem kiadott]: https://github.com/DomeMD/szertar_app/compare/v1.0.0...HEAD
+[Nem kiadott]: https://github.com/DomeMD/szertar_app/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/DomeMD/szertar_app/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/DomeMD/szertar_app/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/DomeMD/szertar_app/releases/tag/v1.0.0
