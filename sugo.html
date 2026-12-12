@@ -21,7 +21,7 @@
         <nav class="top-nav">
             <div class="nav-brand" id="navBrand">
                 <i class="ph ph-package"></i>
-                <span id="docsBrand">Szertár App - 47. (P.C.F.)</span>
+                <span>Szertár App - 47. (P.C.F.)</span>
             </div>
             <a class="docs-back" href="/">
                 <i class="ph ph-arrow-left"></i> Vissza az apphoz
@@ -176,6 +176,7 @@
         </main>
 
         <footer class="app-footer">
+            <span id="appVersion"></span>
             <a class="footer-link" href="/">Szertár App</a>
             <a
                 class="footer-link"
@@ -195,8 +196,12 @@
             if (theme === "ecset") document.body.classList.add("ecset-mode");
 
             document.title = `Súgó – ${APP_CONFIG.app.title}`;
-            const brand = document.getElementById("docsBrand");
-            if (brand) brand.textContent = APP_CONFIG.app.title;
+
+            document
+                .getElementById("navBrand")
+                ?.addEventListener("click", () => {
+                    window.location.href = "/";
+                });
         </script>
     </body>
 </html>

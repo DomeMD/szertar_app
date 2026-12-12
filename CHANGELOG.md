@@ -8,6 +8,16 @@ Minden jelentős változás ebben a fájlban szerepel. A formátum a [Keep a Cha
 
 ## [Nem kiadott]
 
+### Hozzáadva
+
+- Fogyóeszközök: új „Befőtt / Lekvár / Szörp” alkategória az Élelmiszer kategóriában.
+- Nevek: az „Új tárgy” és a fogyóeszköz űrlap név mezője gépelés közben kisbetűre váltja az első betűt (pl. „Zsír” → „zsír”).
+
+### Javítva
+
+- Fogyóeszköz felvétele: a mennyiség mező üresen indul, így telefonon a beírt szám elé nem kerül kezdő nulla (pl. nem 05 lesz az 5-ből).
+- Telefon: nyitott billentyűzetnél az ablak (és a lap alja) a látható területhez igazodik, így a legalsó mező és a Mentés gomb is elérhető. Bezárva nincs plusz görgethető rész.
+
 ## [1.2.0] - 2026-11-27
 
 ### Hozzáadva

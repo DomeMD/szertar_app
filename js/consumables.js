@@ -670,7 +670,9 @@ async function updateConsumableQty(id, change) {
 
 function buildConsumableModalFields(c) {
     const name = c?.name || "";
-    const qty = c?.quantity ?? 0;
+    // Új tételnél üresen indul a mező: telefonon a beírt szám elé nem
+    // kerül kezdő nulla (pl. 05 helyett 5).
+    const qty = c ? (c.quantity ?? 0) : "";
     const desc = c?.description || "";
     return `
         <div class="form-group">
@@ -688,7 +690,7 @@ function buildConsumableModalFields(c) {
         <div class="modal-inline-row">
             <div class="form-group flex-1">
                 <label>Mennyiség:</label>
-                <input type="number" id="consQty" step="0.01" value="${qty}" min="0" required />
+                <input type="number" id="consQty" step="0.01" value="${qty}" min="0" placeholder="0" required />
             </div>
             <div class="form-group flex-1">
                 <label>Kiszerelés:</label>

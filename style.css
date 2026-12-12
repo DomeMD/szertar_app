@@ -159,7 +159,12 @@ body {
 /* --- Lábléc (verziószám) --- */
 .app-footer {
     margin-top: auto;
-    padding: 16px 20px calc(16px + env(safe-area-inset-bottom, 0px));
+    padding:
+        16px 20px
+        calc(
+            16px + env(safe-area-inset-bottom, 0px)
+                + var(--keyboard-inset, 0px)
+        );
     text-align: center;
     font-size: 0.78em;
     color: var(--text-muted);
@@ -893,7 +898,7 @@ textarea:focus {
     .modal-content {
         padding: 15px;
         width: 95%;
-        max-height: 90vh;
+        max-height: calc(90vh - var(--keyboard-inset, 0px));
         overflow-y: auto;
     }
 
@@ -980,7 +985,8 @@ textarea:focus {
     top: 0;
     left: 0;
     right: 0;
-    bottom: 0;
+    /* Telefonos billentyűzetnél a --keyboard-inset értékkel feljebb zárul, így az űrlap alja is elérhető. Bezárva 0. */
+    bottom: var(--keyboard-inset, 0px);
     background: rgba(0, 0, 0, 0.5);
     backdrop-filter: blur(5px);
     display: flex;
@@ -1004,8 +1010,8 @@ textarea:focus {
     box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
     width: min(100%, 640px);
     max-width: 640px;
-    max-height: calc(100vh - 40px);
-    max-height: calc(100dvh - 40px);
+    max-height: calc(100vh - 40px - var(--keyboard-inset, 0px));
+    max-height: calc(100dvh - 40px - var(--keyboard-inset, 0px));
     overflow-y: auto;
     overscroll-behavior: contain;
     transform: translateY(-50px);

@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CONFIG_FILE = ROOT / "js" / "config.js"
 CHANGELOG_FILE = ROOT / "CHANGELOG.md"
 INDEX_FILE = ROOT / "index.html"
+SUGO_FILE = ROOT / "sugo.html"
 
 SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
 VERSION_LINE = re.compile(r'(version:\s*")([^"]+)(")')
@@ -81,6 +82,18 @@ def check():
             print("\n".join(baked))
             return 1
         print("index.html: #appVersion üres - rendben")
+    
+    if SUGO_FILE.exists():
+        baked = [
+            f"  sugo.html: {value!r}"
+            for value in SPAN.findall(read_text(SUGO_FILE))
+            if value.strip() not in PLACEHOLDERS
+        ]
+        if baked:
+            print("beégetett verziószám a HTML-ben (a #appVersion span üres legyen):")
+            print("\n".join(baked))
+            return 1
+        print("sugo.html: #appVersion üres - rendben")
 
     if CHANGELOG_FILE.exists():
         text = read_text(CHANGELOG_FILE)

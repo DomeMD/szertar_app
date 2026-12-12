@@ -167,4 +167,49 @@ document.querySelectorAll(".bulk-section-head").forEach((head) => {
     });
 });
 
+// A tárgy nevének első betűje gépelés közben kisbetűre vált (pl. "Zsír"
+// -> "zsír"). Csak a név mezőkre vonatkozik.
+function lowercaseFirstLetter(input) {
+    const value = input.value;
+    if (!value) return;
+    const lower = value.charAt(0).toLowerCase() + value.slice(1);
+    if (lower === value) return;
+    const pos = input.selectionStart;
+    input.value = lower;
+    if (pos !== null) input.setSelectionRange(pos, pos);
+}
+
+document.addEventListener("input", (event) => {
+    const el = event.target;
+    if (
+        el instanceof HTMLInputElement &&
+        (el.id === "itemName" || el.id === "consName")
+    ) {
+        lowercaseFirstLetter(el);
+    }
+});
+
+// Telefonos billentyűzet: a látható terület és a lap közti különbséget
+// --keyboard-inset néven adjuk át a CSS-nek, hogy az ablak alsó része ne
+// kerüljön a billentyűzet alá. Bezárva az érték 0, így nincs plusz görgetés.
+const viewport = window.visualViewport;
+
+function syncKeyboardInset() {
+    if (!viewport) return;
+    const inset = Math.max(
+        0,
+        window.innerHeight - viewport.height - viewport.offsetTop,
+    );
+    document.documentElement.style.setProperty(
+        "--keyboard-inset",
+        `${Math.round(inset)}px`,
+    );
+}
+
+if (viewport) {
+    viewport.addEventListener("resize", syncKeyboardInset);
+    viewport.addEventListener("scroll", syncKeyboardInset);
+    syncKeyboardInset();
+}
+
 export { switchView };
