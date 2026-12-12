@@ -189,26 +189,32 @@ document.addEventListener("input", (event) => {
     }
 });
 
-// Telefonos billentyűzet: a látható terület és a lap közti különbséget
-// --keyboard-inset néven adjuk át a CSS-nek, hogy az ablak alsó része ne
-// kerüljön a billentyűzet alá. Bezárva az érték 0, így nincs plusz görgetés.
+// Telefonos billentyűzet: a látható területet (--vv-top, --vv-height) és a
+// kitakart sávot (--keyboard-inset) adjuk át a CSS-nek, hogy az ablak és a
+// lap alja se kerüljön a billentyűzet alá. Bezárva nincs plusz görgetés.
 const viewport = window.visualViewport;
 
+// A lap (elrendezési nézet) magassága állandó, a billentyűzet csak a
+// látható részt csökkenti. A kettő különbsége a kitakart sáv.
 function syncKeyboardInset() {
     if (!viewport) return;
-    const inset = Math.max(
-        0,
-        window.innerHeight - viewport.height - viewport.offsetTop,
-    );
-    document.documentElement.style.setProperty(
-        "--keyboard-inset",
-        `${Math.round(inset)}px`,
-    );
+    const layoutHeight = document.documentElement.clientHeight;
+    const visibleBottom = viewport.height + viewport.offsetTop;
+    const inset = Math.max(0, Math.round(layoutHeight - visibleBottom));
+    const root = document.documentElement.style;
+    root.setProperty("--keyboard-inset", `${inset}px`);
+    root.setProperty("--vv-top", `${Math.round(viewport.offsetTop)}px`);
+    root.setProperty("--vv-height", `${Math.round(viewport.height)}px`);
 }
 
 if (viewport) {
     viewport.addEventListener("resize", syncKeyboardInset);
     viewport.addEventListener("scroll", syncKeyboardInset);
+    window.addEventListener("resize", syncKeyboardInset);
+    // Bezáráskor a billentyűzet mérete késleltetve áll be.
+    window.addEventListener("focusout", () =>
+        setTimeout(syncKeyboardInset, 150),
+    );
     syncKeyboardInset();
 }
 

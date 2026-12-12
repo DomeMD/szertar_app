@@ -117,6 +117,11 @@ body.ecset-mode {
     padding: 0;
 }
 
+/* Nyitott billentyűzetnél a fókuszba kerülő mező fölé is legyen hely. */
+html {
+    scroll-padding-bottom: calc(24px + var(--keyboard-inset, 0px));
+}
+
 body {
     font-family:
         system-ui,
@@ -982,11 +987,13 @@ textarea:focus {
 /* MODAL STYLES */
 .modal-overlay {
     position: fixed;
-    top: 0;
+    /* A --vv-top / --vv-height a látható területet adja meg, így a
+       billentyűzet alá nem kerül tartalom. Bezárva a teljes lap. */
+    top: var(--vv-top, 0px);
     left: 0;
     right: 0;
-    /* Telefonos billentyűzetnél a --keyboard-inset értékkel feljebb zárul, így az űrlap alja is elérhető. Bezárva 0. */
-    bottom: var(--keyboard-inset, 0px);
+    bottom: auto;
+    height: var(--vv-height, 100%);
     background: rgba(0, 0, 0, 0.5);
     backdrop-filter: blur(5px);
     display: flex;
