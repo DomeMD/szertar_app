@@ -8,6 +8,8 @@ Minden jelentős változás ebben a fájlban szerepel. A formátum a [Keep a Cha
 
 ## [Nem kiadott]
 
+## [1.3.0] - 2026-12-14
+
 ### Hozzáadva
 
 - Fogyóeszközök: új „Befőtt / Lekvár / Szörp” alkategória az Élelmiszer kategóriában.
