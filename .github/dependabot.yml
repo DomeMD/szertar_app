@@ -1,0 +1,17 @@
+# Dependabot – automatikus függőségfrissítő pull requestek.
+# Dokumentáció: https://docs.github.com/en/code-security/dependabot/dependabot-version-updates
+#
+# A projektnek nincs package.json / requirements.txt fájlja (nincs npm vagy pip
+# függőség), ezért csak a GitHub Actions verzióit figyeljük. Ha később mégis
+# bekerül ilyen fájl, vegyél fel egy új bejegyzést:
+#   - package-ecosystem: "npm"   (vagy "pip")
+#     directory: "/"
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore"

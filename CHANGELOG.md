@@ -12,6 +12,7 @@ Minden jelentős változás ebben a fájlban szerepel. A formátum a [Keep a Cha
 
 - Fogyóeszközök: új „Befőtt / Lekvár / Szörp” alkategória az Élelmiszer kategóriában.
 - Nevek: az „Új tárgy” és a fogyóeszköz űrlap név mezője gépelés közben kisbetűre váltja az első betűt (pl. „Zsír” → „zsír”).
+- Karbantartás: `.github/dependabot.yml`, hogy a GitHub Actions verzióit Dependabot havonta frissítse (az alkalmazást nem érinti).
 
 ### Javítva
 
