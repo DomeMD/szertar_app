@@ -1,6 +1,7 @@
 // --- KIADÁSI ESEMÉNYEK (sátrak + fogyóeszközök) ---
 // A /api/events végpont eseményeit jeleníti meg az "Aktív Kiadások" nézetben,
-// fogyóeszköz elszámolással (visszahozott / felhasznált) és lezárással.
+// fogyóeszköz elszámolással (visszahozott / felhasznált), lezárással,
+// újranyitással és a már rögzített mennyiségek módosításával.
 // A visszavett eszközök az esemény naplójából (equipment_log) jelennek meg.
 
 import { openAlertModal, openConfirmModal } from "./ui.js";
@@ -53,11 +54,37 @@ function equipmentChip(item) {
     return `<span class="event-chip out" title="Még kint van"><i class="ph ph-arrow-up-right"></i> ${label}</span>`;
 }
 
+// Ha az egyik mezőbe számot írnak, a másik megkapja a fennmaradó mennyiséget.
+function bindAutoFill(source, target, total) {
+    if (!source || !target) return;
+    source.addEventListener("input", () => {
+        const value = parseFloat(source.value);
+        if (source.value.trim() === "" || isNaN(value)) {
+            target.value = "";
+            return;
+        }
+        const rest = Math.max(0, total - value);
+        target.value =
+            rest % 1 === 0 ? parseInt(rest) : Math.round(rest * 100) / 100;
+    });
+}
+
+function notifyClosed(data) {
+    if (data?.closed) {
+        openAlertModal(
+            "Kész",
+            "Minden tétel elszámolva, a kiadás lezárva.",
+            "var(--success-color, var(--primary-color))",
+        );
+    }
+}
+
 function buildEventCard(ev) {
     const card = document.createElement("div");
     card.className = `event-card${ev.closed_at ? " closed" : ""}`;
     card.dataset.eventId = ev.id;
 
+    const isOpen = !ev.closed_at;
     const items = ev.items || [];
     const equipment = ev.equipment || [];
     const openEquipment = equipment.filter((item) => !item.returned);
@@ -65,14 +92,44 @@ function buildEventCard(ev) {
     const linesHtml = items.length
         ? items
               .map((line) => {
-                  const settled = line.outstanding <= 0.0001;
-                  const inputs =
-                      !ev.closed_at && !settled
-                          ? `<div class="event-line-inputs">
+                  const outstanding = Math.max(
+                      0,
+                      parseFloat(line.outstanding) || 0,
+                  );
+                  const settled = outstanding <= 0.0001;
+                  const saved =
+                      (parseFloat(line.returned) || 0) +
+                          (parseFloat(line.used) || 0) >
+                      0;
+
+                  const settleInputs =
+                      isOpen && !settled
+                          ? `<div class="event-line-inputs" data-role-block="settle-${line.consumableId}">
                                 <input type="number" min="0" step="0.01" placeholder="visszahozva" data-role="ret-${line.consumableId}" />
                                 <input type="number" min="0" step="0.01" placeholder="felhasználva" data-role="use-${line.consumableId}" />
-                                <button class="btn-primary event-settle-btn" data-consumable-id="${line.consumableId}">
+                                <button type="button" class="btn-primary event-settle-btn" data-consumable-id="${line.consumableId}">
                                     <i class="ph ph-check"></i> Rögzítés
+                                </button>
+                            </div>`
+                          : "";
+
+                  const editBtn =
+                      isOpen && saved
+                          ? `<button type="button" class="btn-secondary event-edit-btn" data-consumable-id="${line.consumableId}">
+                                <i class="ph ph-pencil-simple"></i> Módosítás
+                            </button>`
+                          : "";
+
+                  const editInputs =
+                      isOpen && saved
+                          ? `<div class="event-line-inputs event-edit-inputs is-hidden" data-role-block="edit-${line.consumableId}">
+                                <input type="number" min="0" step="0.01" placeholder="visszahozva" value="${fmt(line.returned)}" data-role="edit-ret-${line.consumableId}" />
+                                <input type="number" min="0" step="0.01" placeholder="felhasználva" value="${fmt(line.used)}" data-role="edit-use-${line.consumableId}" />
+                                <button type="button" class="btn-primary event-edit-save-btn" data-consumable-id="${line.consumableId}">
+                                    <i class="ph ph-check"></i> Mentés
+                                </button>
+                                <button type="button" class="btn-secondary event-edit-cancel-btn" data-consumable-id="${line.consumableId}">
+                                    Mégse
                                 </button>
                             </div>`
                           : "";
@@ -86,9 +143,11 @@ function buildEventCard(ev) {
                         <div class="event-line-stats">
                             <span title="Visszahozva"><i class="ph ph-arrow-u-down-left"></i> ${fmt(line.returned)}</span>
                             <span title="Felhasználva"><i class="ph ph-fire"></i> ${fmt(line.used)}</span>
-                            <span class="${settled ? "settled" : "open"}" title="Nyitott mennyiség"><i class="ph ph-hourglass"></i> ${fmt(line.outstanding)}</span>
+                            <span class="${settled ? "settled" : "open"}" title="Nyitott mennyiség"><i class="ph ph-hourglass"></i> ${fmt(outstanding)}</span>
                         </div>
-                        ${inputs}
+                        ${settleInputs}
+                        ${editBtn}
+                        ${editInputs}
                     </div>
                 `;
               })
@@ -107,6 +166,19 @@ function buildEventCard(ev) {
             </div>`
         : "";
 
+    const openLines = isOpen
+        ? items.filter((l) => (parseFloat(l.outstanding) || 0) > 0.0001)
+        : [];
+    const footerHtml =
+        openLines.length > 0
+            ? `<div class="event-footer">
+                    <span class="event-save-progress text-muted"></span>
+                    <button type="button" class="btn-primary event-save-all-btn" disabled>
+                        <i class="ph ph-check-double"></i> Összes rögzítése
+                    </button>
+                </div>`
+            : "";
+
     card.innerHTML = `
         <div class="event-header">
             <div>
@@ -124,37 +196,127 @@ function buildEventCard(ev) {
             </div>
             ${
                 ev.closed_at
-                    ? ""
-                    : `<button class="btn-secondary event-close-btn"><i class="ph ph-lock-simple"></i> Lezárás</button>`
+                    ? `<button type="button" class="btn-secondary event-reopen-btn"><i class="ph ph-lock-open"></i> Újranyitás</button>`
+                    : `<button type="button" class="btn-secondary event-close-btn"><i class="ph ph-lock-simple"></i> Lezárás</button>`
             }
         </div>
         <div class="event-lines">${linesHtml}</div>
         ${equipmentHtml}
+        ${footerHtml}
     `;
 
-    // Ha az egyik mezőbe (visszahozva / felhasználva) számot írnak, a másik
-    // mező automatikusan megkapja a fennmaradó mennyiséget.
+    const saveAllBtn = card.querySelector(".event-save-all-btn");
+    const progressEl = card.querySelector(".event-save-progress");
+
+    const isEditing = () =>
+        card.querySelector(".event-edit-inputs:not(.is-hidden)") !== null;
+
+    const collectAllLines = () => {
+        const collected = [];
+        for (const line of openLines) {
+            const retEl = card.querySelector(
+                `[data-role="ret-${line.consumableId}"]`,
+            );
+            const useEl = card.querySelector(
+                `[data-role="use-${line.consumableId}"]`,
+            );
+            if (!retEl || !useEl) return null;
+            if (!retEl.value.trim() || !useEl.value.trim()) return null;
+            const returned = parseFloat(retEl.value);
+            const used = parseFloat(useEl.value);
+            if (isNaN(returned) || isNaN(used) || returned < 0 || used < 0)
+                return null;
+            const outstanding = Math.max(
+                0,
+                parseFloat(line.outstanding) || 0,
+            );
+            if (Math.abs(returned + used - outstanding) > 0.0001) return null;
+            collected.push({ consumableId: line.consumableId, returned, used });
+        }
+        return collected;
+    };
+
+    const updateSaveAll = () => {
+        if (!saveAllBtn) return;
+        const lines = collectAllLines();
+        saveAllBtn.disabled = isEditing() || !lines;
+        if (progressEl) {
+            const filled = openLines.filter((line) => {
+                const retEl = card.querySelector(
+                    `[data-role="ret-${line.consumableId}"]`,
+                );
+                const useEl = card.querySelector(
+                    `[data-role="use-${line.consumableId}"]`,
+                );
+                return Boolean(
+                    retEl &&
+                        useEl &&
+                        retEl.value.trim() !== "" &&
+                        useEl.value.trim() !== "",
+                );
+            }).length;
+            progressEl.textContent = `${filled} / ${openLines.length} tétel kitöltve`;
+        }
+    };
+
     items.forEach((line) => {
-        const retEl = card.querySelector(
-            `[data-role="ret-${line.consumableId}"]`,
-        );
-        const useEl = card.querySelector(
-            `[data-role="use-${line.consumableId}"]`,
-        );
-        if (!retEl || !useEl) return;
+        const id = line.consumableId;
         const outstanding = Math.max(0, parseFloat(line.outstanding) || 0);
-        const fillOther = (source, target) => {
-            const value = parseFloat(source.value);
-            if (source.value.trim() === "" || isNaN(value)) {
-                target.value = "";
-                return;
-            }
-            const rest = Math.max(0, outstanding - value);
-            target.value =
-                rest % 1 === 0 ? parseInt(rest) : Math.round(rest * 100) / 100;
-        };
-        retEl.addEventListener("input", () => fillOther(retEl, useEl));
-        useEl.addEventListener("input", () => fillOther(useEl, retEl));
+        const issued = Math.max(0, parseFloat(line.issued) || 0);
+        const lineEl = card.querySelector(
+            `.event-line[data-consumable-id="${id}"]`,
+        );
+        if (!lineEl) return;
+
+        const retEl = lineEl.querySelector(`[data-role="ret-${id}"]`);
+        const useEl = lineEl.querySelector(`[data-role="use-${id}"]`);
+        if (retEl && useEl) {
+            bindAutoFill(retEl, useEl, outstanding);
+            bindAutoFill(useEl, retEl, outstanding);
+            retEl.addEventListener("input", updateSaveAll);
+            useEl.addEventListener("input", updateSaveAll);
+        }
+
+        const editRetEl = lineEl.querySelector(`[data-role="edit-ret-${id}"]`);
+        const editUseEl = lineEl.querySelector(`[data-role="edit-use-${id}"]`);
+        const editBtn = lineEl.querySelector(".event-edit-btn");
+        const editBlock = lineEl.querySelector(
+            `[data-role-block="edit-${id}"]`,
+        );
+        const settleBlock = lineEl.querySelector(
+            `[data-role-block="settle-${id}"]`,
+        );
+
+        if (editRetEl && editUseEl) {
+            bindAutoFill(editRetEl, editUseEl, issued);
+            bindAutoFill(editUseEl, editRetEl, issued);
+        }
+
+        if (editBtn && editBlock) {
+            editBtn.addEventListener("click", () => {
+                editBlock.classList.remove("is-hidden");
+                editBtn.classList.add("is-hidden");
+                settleBlock?.classList.add("is-hidden");
+                updateSaveAll();
+            });
+
+            lineEl
+                .querySelector(".event-edit-cancel-btn")
+                ?.addEventListener("click", () => {
+                    editBlock.classList.add("is-hidden");
+                    editBtn.classList.remove("is-hidden");
+                    settleBlock?.classList.remove("is-hidden");
+                    if (editRetEl) editRetEl.value = fmt(line.returned);
+                    if (editUseEl) editUseEl.value = fmt(line.used);
+                    updateSaveAll();
+                });
+
+            lineEl
+                .querySelector(".event-edit-save-btn")
+                ?.addEventListener("click", (e) =>
+                    saveLineEdit(ev.id, id, card, e.currentTarget),
+                );
+        }
     });
 
     card.querySelectorAll(".event-settle-btn").forEach((btn) => {
@@ -168,8 +330,42 @@ function buildEventCard(ev) {
         );
     });
 
+    if (saveAllBtn) {
+        saveAllBtn.addEventListener("click", async () => {
+            const lines = collectAllLines();
+            if (!lines || lines.length === 0) return;
+            const original = saveAllBtn.innerHTML;
+            saveAllBtn.disabled = true;
+            saveAllBtn.innerHTML =
+                '<i class="ph ph-spinner ph-spin"></i> Mentés...';
+            try {
+                const res = await fetch(`/api/events/${ev.id}`, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ action: "settle", lines }),
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok)
+                    throw new Error(data.error || "Hiba a rögzítés során.");
+                notifyClosed(data);
+                await renderActiveEvents();
+            } catch (err) {
+                openAlertModal("Hiba", err.message, "var(--danger-color)");
+                saveAllBtn.disabled = false;
+                saveAllBtn.innerHTML = original;
+                updateSaveAll();
+            }
+        });
+    }
+
+    updateSaveAll();
+
     const closeBtn = card.querySelector(".event-close-btn");
     if (closeBtn) closeBtn.addEventListener("click", () => closeEvent(ev));
+
+    const reopenBtn = card.querySelector(".event-reopen-btn");
+    if (reopenBtn)
+        reopenBtn.addEventListener("click", () => reopenEvent(ev));
 
     return card;
 }
@@ -204,12 +400,78 @@ async function settleLine(eventId, consumableId, card, btn) {
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || "Hiba a rögzítés során.");
+        notifyClosed(data);
         await renderActiveEvents();
     } catch (err) {
         openAlertModal("Hiba", err.message, "var(--danger-color)");
         btn.disabled = false;
         btn.innerHTML = original;
     }
+}
+
+// Már rögzített mennyiség javítása: a régi érték helyére új kerül.
+async function saveLineEdit(eventId, consumableId, card, btn) {
+    const retEl = card.querySelector(`[data-role="edit-ret-${consumableId}"]`);
+    const useEl = card.querySelector(`[data-role="edit-use-${consumableId}"]`);
+
+    if (
+        !retEl?.value.trim() &&
+        !useEl?.value.trim()
+    ) {
+        openAlertModal(
+            "Figyelem",
+            "Adj meg visszahozott vagy felhasznált mennyiséget. Ha törölni akarod az elszámolást, írj 0-t mindkét mezőbe.",
+            "var(--warning-color)",
+        );
+        return;
+    }
+
+    const returned = parseFloat(retEl?.value) || 0;
+    const used = parseFloat(useEl?.value) || 0;
+    if (returned < 0 || used < 0) {
+        openAlertModal(
+            "Figyelem",
+            "A mennyiségek nem lehetnek negatívak.",
+            "var(--warning-color)",
+        );
+        return;
+    }
+
+    const original = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="ph ph-spinner ph-spin"></i>';
+
+    try {
+        const res = await fetch(`/api/events/${eventId}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                action: "settle",
+                replace: true,
+                lines: [{ consumableId, returned, used }],
+            }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok)
+            throw new Error(data.error || "Hiba a módosítás során.");
+        notifyClosed(data);
+        await renderActiveEvents();
+    } catch (err) {
+        openAlertModal("Hiba", err.message, "var(--danger-color)");
+        btn.disabled = false;
+        btn.innerHTML = original;
+    }
+}
+
+function reopenEvent(ev) {
+    openConfirmModal(
+        "Kiadás újranyitása",
+        `Biztosan újranyitod ezt a kiadást: <strong>${esc(ev.title)}</strong>?<br><br>A kiadás visszakerül a nyitottak közé, és a mennyiségek módosíthatók lesznek.`,
+        "reopen_event",
+        ev,
+        "var(--primary-color)",
+        "Újranyitás",
+    );
 }
 
 function closeEvent(ev) {

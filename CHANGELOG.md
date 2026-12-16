@@ -10,6 +10,9 @@ Minden jelentős változás ebben a fájlban szerepel. A formátum a [Keep a Cha
 
 ### Hozzáadva
 
+- Aktív Kiadások: a lezárt kiadás „Újranyitás” gombbal visszakerül a nyitottak közé, így később is elszámolható vagy módosítható.
+- Aktív Kiadások: a már rögzített fogyóeszköz-mennyiségek „Módosítás” gombbal javíthatók; a szerver a régi visszahozott/felhasznált mozgást lecseréli, és a készletet a különbözettel igazítja (0 értékkel az elszámolás törölhető).
+- Aktív Kiadások: „Összes rögzítése” gomb a nyitott kiadás kártyáján; ha minden nyitott tételnél ki van töltve a mennyiség, egy kéréssel rögzíti az összeset (a folyamatjelző pl. „2 / 3 tétel kitöltve” mutatja az állást).
 - Fogyóeszközök: új „CSV export” gomb minden bejelentkezett felhasználónak (nem csak menedzsernek). A fájl a képernyőn beállított szűrést követi, pontosvesszővel tagolt, UTF-8 kódolású, így az Excel nyitásnál jól mutatja az ékezeteket, és a kategóriák magyar néven szerepelnek benne.
 - Csapat: a bejelentkezéskor az Ecset `csapat` claimje (pl. `mcssz/47`) bekerül a `user_roles.team` oszlopba, és az admin felhasználói táblázat új „Csapat” oszloppal mutatja a csapatszámot.
 - Fogyóeszközök: a nézet, a szerkesztés és a CSV export csak a beállított csapatnak (`CONSUMABLES_TEAM_SCOPE`, alapból `mcssz/47`) érhető el. Admin mindig látja; más csapat felhasználója 403-at kap, és a menüpontot sem látja. A készlet és az események továbbra is publikusak.
@@ -18,6 +21,8 @@ Minden jelentős változás ebben a fájlban szerepel. A formátum a [Keep a Cha
 
 ### Javítva
 
+- App fejléc: a `mobile-web-app-capable` meta tag bekerült az `apple-mobile-web-app-capable` mellé, így a Chrome nem ír deprecated figyelmeztetést; az iOS-es tag megmarad az Apple eszközökhöz.
+- Új kiadás: a fogyóeszközök listája nem mutatja a 0 készleten lévő tételeket, mert azokból nem lehet kiadni; ha nincs kiadható fogyóeszköz, a „Nincs kiadható fogyóeszköz.” szöveg jelenik meg.
 - Új kiadás: a „Fogyóeszközök (opcionális)” rész nem látszik annak, akinek nincs hozzáférése a fogyóeszközökhöz (eddig csak a sima felhasználóknál tűnt el).
 - Több tétel kiadása: a beírt fogyóeszköz-mennyiségek megmaradnak keresés és szűrés közben; a „Kiválasztott tételek” számláló az eszközöket és a fogyóeszközöket együtt számolja (bármelyik lehet üres, de legalább az egyik kell); mentés után a gomb a tényleges kijelölés szerint áll; a „Csoport kijelölése/törlése” gomb felirata kattintásra frissül; a fogyóeszköz-lista a fogyóeszköz nézet nélkül is betölt; a mentés utáni visszajelző ablak hibát dobott (`openAlertModal` hiányzó import miatt).
 

@@ -1079,10 +1079,18 @@ function renderBulkIssueList() {
     const container = document.getElementById("bulkIssueList");
     if (!container) return;
 
+    // 0 készleten lévő tétel nem adható ki, ezért nem is jelenik meg.
+    consumablesData.forEach((c) => {
+        if ((parseFloat(c.quantity) || 0) <= 0) bulkIssueDraft.delete(c.id);
+    });
+    const issueable = consumablesData.filter(
+        (c) => (parseFloat(c.quantity) || 0) > 0,
+    );
+
     fillSubcategoryFilterOptions(
         document.getElementById("bulkIssueSubcategoryFilter"),
         document.getElementById("bulkIssueCategoryFilter"),
-        consumablesData,
+        issueable,
     );
 
     if (consumablesError) {
@@ -1093,7 +1101,7 @@ function renderBulkIssueList() {
 
     const { search, category, subcategory } = getBulkIssueFilterState();
     const filtered = filterConsumablesByControls(
-        consumablesData,
+        issueable,
         category,
         subcategory,
         search,
@@ -1102,7 +1110,7 @@ function renderBulkIssueList() {
 
     if (groups.length === 0) {
         const hasFilter = search || category !== "all" || subcategory !== "all";
-        container.innerHTML = `<p class="cons-status--sm text-muted">${hasFilter ? "Nincs találat." : "Nincs fogyóeszköz."}</p>`;
+        container.innerHTML = `<p class="cons-status--sm text-muted">${hasFilter ? "Nincs találat." : consumablesData.length ? "Nincs kiadható fogyóeszköz." : "Nincs fogyóeszköz."}</p>`;
         window.updateBulkCounter?.();
         return;
     }

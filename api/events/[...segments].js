@@ -581,6 +581,23 @@ async function handleEvent(req, res) {
             return res.status(200).json({ ok: true, closed: true });
         }
 
+        if (action === "reopen") {
+            if (!event.closed_at) {
+                return res
+                    .status(409)
+                    .json({ error: "Ez a kiadás nincs lezárva." });
+            }
+            await runSQL("UPDATE events SET closed_at = NULL WHERE id = $1", [
+                eventId,
+            ]);
+            await logActivity(
+                ecsetKod,
+                userName,
+                `Kiadás újranyitva: ${event.title} (${event.borrower_name})`,
+            );
+            return res.status(200).json({ ok: true, closed: false });
+        }
+
         if (action === "return_item") {
             const itemId = parseInt(req.body?.itemId, 10);
             if (!itemId) {
@@ -665,6 +682,9 @@ async function handleEvent(req, res) {
             return res.status(400).json({ error: "Nincs rögzíthető tétel." });
         }
         const note = (req.body?.note || "").toString().trim() || null;
+        // replace: true -> a tétel korábban rögzített visszahozott/felhasznált
+        // mennyiségét lecseréli (javítás), nem hozzáad.
+        const replace = req.body?.replace === true;
 
         const movementRows = await runSQL(
             "SELECT consumable_id, kind, quantity FROM consumable_movements WHERE event_id = $1",
@@ -691,18 +711,25 @@ async function handleEvent(req, res) {
         );
 
         // Előzetes ellenőrzés: egy sor sem adhat vissza / használhat el többet a nyitottnál
+        // (replace esetén a régi érték törlődik, ezért a kiadott a felső határ).
         const parsedLines = [];
+        const seenIds = new Set();
         for (const raw of lines) {
             const consumableId = parseInt(raw.consumableId, 10);
             const returned = parseFloat(raw.returned) || 0;
             const used = parseFloat(raw.used) || 0;
             if (!consumableId) continue;
+            if (replace && seenIds.has(consumableId)) {
+                return res
+                    .status(400)
+                    .json({ error: "Egy tétel csak egyszer szerepelhet." });
+            }
             if (returned < 0 || used < 0) {
                 return res
                     .status(400)
                     .json({ error: "A mennyiségek nem lehetnek negatívak." });
             }
-            if (returned === 0 && used === 0) continue;
+            if (returned === 0 && used === 0 && !replace) continue;
 
             const stats = statsByItem.get(consumableId);
             if (!stats) {
@@ -712,15 +739,17 @@ async function handleEvent(req, res) {
                         error: `A(z) #${consumableId} tétel nem része ennek a kiadásnak.`,
                     });
             }
-            const outstanding = Math.max(
-                0,
-                stats.issued - stats.returned - stats.used,
-            );
-            if (returned + used > outstanding + 0.0001) {
+            const limit = replace
+                ? stats.issued
+                : Math.max(0, stats.issued - stats.returned - stats.used);
+            if (returned + used > limit + 0.0001) {
                 return res.status(400).json({
-                    error: `Túl sok: ${nameById.get(consumableId) || `#${consumableId}`} – nyitott mennyiség: ${outstanding}.`,
+                    error: replace
+                        ? `Túl sok: ${nameById.get(consumableId) || `#${consumableId}`} – kiadott mennyiség: ${limit}.`
+                        : `Túl sok: ${nameById.get(consumableId) || `#${consumableId}`} – nyitott mennyiség: ${limit}.`,
                 });
             }
+            seenIds.add(consumableId);
             parsedLines.push({ consumableId, returned, used });
         }
 
@@ -732,10 +761,65 @@ async function handleEvent(req, res) {
                 });
         }
 
+        // Módosításnál a visszahozott mennyiség csökkenése a készletet is csökkenti:
+        // előre ellenőrizzük, hogy ne lehessen negatív a készlet.
+        if (replace) {
+            for (const line of parsedLines) {
+                const stats = statsByItem.get(line.consumableId);
+                const delta = line.returned - (stats ? stats.returned : 0);
+                if (delta < 0) {
+                    const stockRows = await runSQL(
+                        "SELECT quantity FROM consumables WHERE id = $1",
+                        [line.consumableId],
+                    );
+                    const currentQty = parseFloat(stockRows[0]?.quantity) || 0;
+                    if (currentQty + delta < 0) {
+                        return res.status(400).json({
+                            error: `Nincs elég készlet a módosításhoz: ${nameById.get(line.consumableId) || `#${line.consumableId}`} (elérhető: ${currentQty}).`,
+                        });
+                    }
+                }
+            }
+        }
+
         for (const line of parsedLines) {
-            if (line.returned > 0) {
+            if (replace) {
+                const stats = statsByItem.get(line.consumableId);
+                const delta = line.returned - (stats ? stats.returned : 0);
+
+                // A tétel régi visszahozott/felhasznált mozgásai törlődnek, majd
+                // az új értékek kerülnek be; a kiadás mozgása érintetlen marad.
                 await runSQL(
-                    `WITH upd AS (
+                    "DELETE FROM consumable_movements WHERE event_id = $1 AND consumable_id = $2 AND kind IN ('visszahozott', 'felhasznalt')",
+                    [eventId, line.consumableId],
+                );
+
+                if (Math.abs(delta) > 0.0001) {
+                    await runSQL(
+                        "UPDATE consumables SET quantity = quantity + $1::numeric, updated_at = NOW() WHERE id = $2",
+                        [delta, line.consumableId],
+                    );
+                }
+            }
+
+            if (line.returned > 0) {
+                if (replace) {
+                    await runSQL(
+                        `INSERT INTO consumable_movements (consumable_id, kind, quantity, unit, packaging, event_id, partner, note, created_by)
+                         SELECT id, 'visszahozott', $1::numeric, unit, packaging, $2, $3, $4, $5
+                         FROM consumables WHERE id = $6`,
+                        [
+                            line.returned,
+                            eventId,
+                            event.borrower_name,
+                            note,
+                            userName,
+                            line.consumableId,
+                        ],
+                    );
+                } else {
+                    await runSQL(
+                        `WITH upd AS (
                         UPDATE consumables
                         SET quantity = quantity + $1::numeric, updated_at = NOW()
                         WHERE id = $2
@@ -744,15 +828,16 @@ async function handleEvent(req, res) {
                     INSERT INTO consumable_movements (consumable_id, kind, quantity, unit, packaging, event_id, partner, note, created_by)
                     SELECT id, 'visszahozott', $1::numeric, unit, packaging, $3, $4, $5, $6 FROM upd
                     RETURNING id`,
-                    [
-                        line.returned,
-                        line.consumableId,
-                        eventId,
-                        event.borrower_name,
-                        note,
-                        userName,
-                    ],
-                );
+                        [
+                            line.returned,
+                            line.consumableId,
+                            eventId,
+                            event.borrower_name,
+                            note,
+                            userName,
+                        ],
+                    );
+                }
             }
 
             if (line.used > 0) {
@@ -782,14 +867,14 @@ async function handleEvent(req, res) {
                 const parts = [];
                 if (l.returned > 0) parts.push(`${l.returned} visszahozva`);
                 if (l.used > 0) parts.push(`${l.used} felhasználva`);
-                return `${name}: ${parts.join(", ")}`;
+                return `${name}: ${parts.length ? parts.join(", ") : "elszámolás törölve"}`;
             })
             .join("; ");
 
         await logActivity(
             ecsetKod,
             userName,
-            `Elszámolás rögzítve: ${event.title} (${event.borrower_name}) – ${details}`,
+            `Elszámolás ${replace ? "módosítva" : "rögzítve"}: ${event.title} (${event.borrower_name}) – ${details}`,
         );
 
         return res.status(200).json({ ok: true, closed: autoClose.closed });

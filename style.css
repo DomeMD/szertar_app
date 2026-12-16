@@ -1298,7 +1298,40 @@ textarea:focus {
     font-size: 0.9em;
 }
 
+.event-line .event-edit-btn {
+    padding: 6px 12px;
+    font-size: 0.85em;
+}
+
+.event-line-inputs .event-edit-save-btn,
+.event-line-inputs .event-edit-cancel-btn {
+    padding: 6px 12px;
+    font-size: 0.85em;
+}
+
+.event-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+    border-top: 1px solid var(--container-border);
+    padding-top: 14px;
+}
+
+.event-save-progress {
+    font-size: 0.85em;
+}
+
 @media (max-width: 768px) {
+    .event-footer {
+        justify-content: stretch;
+    }
+
+    .event-footer .event-save-all-btn {
+        width: 100%;
+    }
+
     .event-line-inputs input {
         width: 100%;
         flex: 1 1 100px;

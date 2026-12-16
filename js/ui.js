@@ -308,6 +308,16 @@ if (modalForm) {
                     const data = await res.json().catch(() => ({}));
                     throw new Error(data.error || "Hiba a lezárás során.");
                 }
+            } else if (currentModalAction === "reopen_event") {
+                const res = await fetch(`/api/events/${currentModalItem.id}`, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ action: "reopen" }),
+                });
+                if (!res.ok) {
+                    const data = await res.json().catch(() => ({}));
+                    throw new Error(data.error || "Hiba az újranyitás során.");
+                }
             } else if (currentModalAction === "alert") {
                 closeModal();
                 return;
