@@ -132,6 +132,31 @@ function buildEventCard(ev) {
         ${equipmentHtml}
     `;
 
+    // Ha az egyik mezőbe (visszahozva / felhasználva) számot írnak, a másik
+    // mező automatikusan megkapja a fennmaradó mennyiséget.
+    items.forEach((line) => {
+        const retEl = card.querySelector(
+            `[data-role="ret-${line.consumableId}"]`,
+        );
+        const useEl = card.querySelector(
+            `[data-role="use-${line.consumableId}"]`,
+        );
+        if (!retEl || !useEl) return;
+        const outstanding = Math.max(0, parseFloat(line.outstanding) || 0);
+        const fillOther = (source, target) => {
+            const value = parseFloat(source.value);
+            if (source.value.trim() === "" || isNaN(value)) {
+                target.value = "";
+                return;
+            }
+            const rest = Math.max(0, outstanding - value);
+            target.value =
+                rest % 1 === 0 ? parseInt(rest) : Math.round(rest * 100) / 100;
+        };
+        retEl.addEventListener("input", () => fillOther(retEl, useEl));
+        useEl.addEventListener("input", () => fillOther(useEl, retEl));
+    });
+
     card.querySelectorAll(".event-settle-btn").forEach((btn) => {
         btn.addEventListener("click", () =>
             settleLine(

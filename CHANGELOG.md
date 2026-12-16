@@ -14,6 +14,7 @@ Minden jelentős változás ebben a fájlban szerepel. A formátum a [Keep a Cha
 - Csapat: a bejelentkezéskor az Ecset `csapat` claimje (pl. `mcssz/47`) bekerül a `user_roles.team` oszlopba, és az admin felhasználói táblázat új „Csapat” oszloppal mutatja a csapatszámot.
 - Fogyóeszközök: a nézet, a szerkesztés és a CSV export csak a beállított csapatnak (`CONSUMABLES_TEAM_SCOPE`, alapból `mcssz/47`) érhető el. Admin mindig látja; más csapat felhasználója 403-at kap, és a menüpontot sem látja. A készlet és az események továbbra is publikusak.
 - Több tétel kiadása: a fogyóeszközök listája kategória és alkategória szerint is szűrhető; az azonos nevű, különböző kiszerelésű tételek egy csoportba kerülnek, mindegyiknek saját kiadás mezőjével.
+- Aktív Kiadások: a fogyóeszköz elszámolásnál a „visszahozva” vagy „felhasználva” mezőbe írt szám után a másik mező automatikusan kitöltődik a fennmaradó mennyiséggel.
 
 ### Javítva
 
