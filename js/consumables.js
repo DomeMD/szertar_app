@@ -301,6 +301,103 @@ function updateConsToggleBtn() {
             : "ph ph-arrows-in-line-vertical";
 }
 
+// --- CSV EXPORT ---
+// A lista minden bejelentkezett felhasználónak jár, ezért az export gombot
+// mindenki látja (nincs szerepkör-ellenőrzés). A fájl a képernyőn beállított
+// szűrést követi.
+const CONS_CSV_COLUMNS = [
+    "Név",
+    "Kategória",
+    "Alkategória",
+    "Mennyiség",
+    "Mértékegység",
+    "Kiszerelés",
+    "Helyszín",
+    "Megjegyzés",
+    "Utolsó módosítás",
+];
+
+function updateConsExportBtn() {
+    const btn = document.getElementById("consExportBtn");
+    if (btn) btn.disabled = consumablesData.length === 0;
+}
+
+// Egy cella: pontosvessző, idézőjel vagy sortörés esetén idézőjelbe kerül.
+function csvCell(value) {
+    const text = value == null ? "" : String(value);
+    return /[";\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+function formatCsvDate(value) {
+    if (!value) return "";
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return "";
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function exportConsumablesCsv() {
+    const merged = sortConsumableGroups(
+        getFilteredConsumableGroups(),
+        "name_asc",
+    );
+    if (merged.length === 0) {
+        alert("Nincs exportálható fogyóeszköz a jelenlegi szűréssel.");
+        return;
+    }
+
+    const lines = [CONS_CSV_COLUMNS.join(";")];
+    merged.forEach((members) => {
+        const first = members[0];
+        const packaging = members
+            .map((m) =>
+                getPackaging(m) === 1
+                    ? ""
+                    : `${formatQty(getPackaging(m))} ${getAmountUnit(m)}`.trim(),
+            )
+            .filter(Boolean)
+            .join(" + ");
+        const locations = [
+            ...new Set(
+                members.map((m) => formatLocation(m.location)).filter(Boolean),
+            ),
+        ].join(", ");
+        const description = [
+            ...new Set(members.map((m) => m.description).filter(Boolean)),
+        ].join(" | ");
+
+        lines.push(
+            [
+                first.name || "",
+                first.category ? getCategoryLabel(first.category) : "",
+                first.subcategory
+                    ? getSubcategoryLabel(first.category, first.subcategory)
+                    : "",
+                formatQty(getGroupTotal(members)),
+                getAmountUnit(first),
+                packaging,
+                locations,
+                description,
+                formatCsvDate(first.updated_at),
+            ]
+                .map(csvCell)
+                .join(";"),
+        );
+    });
+
+    // UTF-8 BOM, hogy az Excel a magyar ékezeteket helyesen mutassa.
+    const csv = `\uFEFF${lines.join("\r\n")}\r\n`;
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `fogyoeszkozok-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 async function loadConsumables() {
     const list = document.getElementById("consumablesList");
     if (!list) return;
@@ -311,8 +408,11 @@ async function loadConsumables() {
             let errMsg = "Hiba a letöltés során.";
             try {
                 const d = await res.json();
-                if (d.details) errMsg += ` Részletek: ${d.details}`;
+                // Szerveroldali üzenet (pl. csapathoz kötött hozzáférés).
+                if (d.error) errMsg = d.error;
+                else if (d.details) errMsg += ` Részletek: ${d.details}`;
             } catch (e) {}
+            consumablesData = [];
             list.innerHTML = `<p class="cons-status text-danger">${errMsg}</p>`;
             return;
         }
@@ -378,23 +478,18 @@ function matchesConsumableSearch(c, term) {
     ].some((v) => v && String(v).toLowerCase().includes(term));
 }
 
-function renderConsumables() {
-    const list = document.getElementById("consumablesList");
-    if (!list) return;
-    renderConsLocationTabs();
-    buildSubcategoryFilterOptions();
-
+// Az aktuális szűrők (helyszín, kategória, alkategória, keresés) szerinti
+// lista. A nézet és a CSV export ugyanezt használja, így a letöltött fájl
+// pontosan azt tartalmazza, ami a képernyőn látszik.
+function getFilteredConsumables() {
     const catFilter =
         document.getElementById("consCategoryFilter")?.value || "all";
     const subFilter =
         document.getElementById("consSubcategoryFilter")?.value || "all";
-    const sortVal =
-        document.getElementById("consSortSelect")?.value || "name_asc";
     const searchVal = (document.getElementById("consSearchInput")?.value || "")
         .trim()
         .toLowerCase();
 
-    // Filter
     let items =
         consCurrentLocation === "All"
             ? [...consumablesData]
@@ -409,19 +504,42 @@ function renderConsumables() {
     if (searchVal)
         items = items.filter((c) => matchesConsumableSearch(c, searchVal));
 
-    // Ugyanaz a tétel különböző kiszereléssel → egy kártyába vonva
-    const merged = mergeConsumables(items);
+    return items;
+}
 
-    // Sort (kártyák, azaz csoportok szerint)
-    merged.sort((a, b) => {
+function getFilteredConsumableGroups() {
+    // Ugyanaz a tétel különböző kiszereléssel → egy kártyába vonva
+    return mergeConsumables(getFilteredConsumables());
+}
+
+// Rendezés a kártyák (azaz csoportok) szerint
+function sortConsumableGroups(groups, sortVal) {
+    groups.sort((a, b) => {
         const nameA = a[0].name || "";
         const nameB = b[0].name || "";
-        if (sortVal === "name_asc") return nameA.localeCompare(nameB, "hu");
         if (sortVal === "name_desc") return nameB.localeCompare(nameA, "hu");
         if (sortVal === "qty_asc") return getGroupTotal(a) - getGroupTotal(b);
         if (sortVal === "qty_desc") return getGroupTotal(b) - getGroupTotal(a);
-        return 0;
+        return nameA.localeCompare(nameB, "hu");
     });
+    return groups;
+}
+
+function renderConsumables() {
+    const list = document.getElementById("consumablesList");
+    if (!list) return;
+    renderConsLocationTabs();
+    buildSubcategoryFilterOptions();
+    updateConsExportBtn();
+
+    const sortVal =
+        document.getElementById("consSortSelect")?.value || "name_asc";
+    const searchVal = (document.getElementById("consSearchInput")?.value || "")
+        .trim()
+        .toLowerCase();
+
+    const merged = getFilteredConsumableGroups();
+    sortConsumableGroups(merged, sortVal);
 
     if (merged.length === 0) {
         list.innerHTML = searchVal
@@ -823,6 +941,11 @@ if (consToggleAllBtn) {
     });
 }
 
+const consExportBtn = document.getElementById("consExportBtn");
+if (consExportBtn) {
+    consExportBtn.addEventListener("click", exportConsumablesCsv);
+}
+
 // --- BULK ISSUE LOGIC ---
 // A kiadás az "Új Kiadás" űrlapból indul: eszközök + fogyóeszközök egy
 // eseményben. A kiválasztott fogyóeszközöket innen olvassa ki a mentés.
@@ -996,3 +1119,4 @@ window.getBulkIssueSelection = getBulkIssueSelection;
 window.resetBulkIssuePanel = resetBulkIssuePanel;
 window.renderBulkIssueList = renderBulkIssueList;
 window.updateBulkIssueCount = updateBulkIssueCount;
+window.exportConsumablesCsv = exportConsumablesCsv;

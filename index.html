@@ -542,6 +542,14 @@
                             <i class="ph ph-arrows-out-line-vertical"></i>
                             <span id="consToggleAllText">Összes kinyitása</span>
                         </button>
+                        <button
+                            id="consExportBtn"
+                            class="btn-secondary btn-compact"
+                            title="A látható lista letöltése CSV fájlban"
+                        >
+                            <i class="ph ph-download-simple"></i>
+                            <span>CSV export</span>
+                        </button>
                     </div>
                     <input
                         type="text"
@@ -655,6 +663,7 @@
                                 <tr>
                                     <th>Név</th>
                                     <th>Ecset Kód</th>
+                                    <th>Csapat</th>
                                     <th>Jogosultság</th>
                                     <th>Utolsó belépés</th>
                                     <th class="text-right">Műveletek</th>
@@ -662,7 +671,7 @@
                             </thead>
                             <tbody id="adminRolesListBody">
                                 <tr>
-                                    <td colspan="5" class="table-status">
+                                    <td colspan="6" class="table-status">
                                         Töltés...
                                     </td>
                                 </tr>

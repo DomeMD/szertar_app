@@ -34,7 +34,7 @@ Az alkalmazás statikus frontendből (HTML + natív JavaScript modulok) és Verc
 - **Kiadás**: egy tárgy kiadása vagy több tárgy kötelező egyszerre (kötegelt kiadás), határidővel, kiadó és átvevő nevével.
 - **Aktív kiadások**: lejárt és aktuális kiadások, visszavétel egy mozdulattal.
 - **Események**: egy kivitelhez több eszköz és fogyóeszköz rendelhető, beérkezés rögzíthető, az esemény lezárható; a lezárt esemény naplózza a visszahozott eszközöket.
-- **Fogyóeszközök**: készlet nyilvántartás kiszereléssel (pl. 1 doboz = 12 db), beérkezés, kiadás, felhasználás, korrekció, mozgástörténet.
+- **Fogyóeszközök**: készlet nyilvántartás kiszereléssel (pl. 1 doboz = 12 db), beérkezés, kiadás, felhasználás, korrekció, mozgástörténet. A látható lista minden bejelentkezett felhasználónak letölthető CSV fájlban („CSV export” gomb); a fájl a beállított szűrést követi.
 - **Szerepkörök**: `user` (csak olvasás), `manager` (kiadás/visszavétel, eszköz- és fogyóeszköz-kezelés), `admin` (minden + felhasználók és napló).
 - **Admin napló**: minden módosítás naplózva (ki, mikor, mit).
 - **Megjelenés**: sötét, világos és „ecset" téma; mobilra optimalizált elrendezés (sticky navigáció, görgethető szűrők, teljes képernyős modálok).
@@ -157,6 +157,14 @@ Az admin jogot kétféleképpen kaphatja meg valaki:
 - Az `ADMIN_ECSET_KOD` környezeti változóban megadott Ecset-kód mindig admin. A kódban **nincs beégetett alapérték**, ezért az első adminhoz ezt kötelező beállítani (Vercel → Settings → Environment Variables).
 - Minden más felhasználó a `user_roles` táblából kap szerepkört; az admin a felületen tud `manager`/`admin` jogot adni.
 
+## Csapat és fogyóeszközök
+
+A fogyóeszközök (és a hozzájuk tartozó végpontok, valamint a CSV export) csak a beállított csapatnak láthatók: a többi tétel (készlet, események) továbbra is publikus minden bejelentkezett felhasználónak.
+
+- A csapat az Ecset `csapat` claimjéből jön (pl. `mcssz/47`), és bejelentkezéskor a `user_roles.team` oszlopba kerül.
+- A hozzáférést a `CONSUMABLES_TEAM_SCOPE` környezeti változó dönti el; ha nincs beállítva, az alapérték `mcssz/47`.
+- Admin mindig látja a fogyóeszközöket. Aki még nem lépett be (nincs `team` értéke), az a következő bejelentkezésig nem látja őket.
+
 ## Környezeti változók
 
 | Változó               | Kötelező | Leírás                                      |
@@ -169,6 +177,7 @@ Az admin jogot kétféleképpen kaphatja meg valaki:
 | `EMAILJS_TEMPLATE_ID` | nem      | EmailJS sablon                              |
 | `EMAILJS_PUBLIC_KEY`  | nem      | EmailJS public key                          |
 | `EMAILJS_PRIVATE_KEY` | nem      | EmailJS private key                         |
+| `CONSUMABLES_TEAM_SCOPE` | nem   | A fogyóeszközöket látó csapat (alapból `mcssz/47`) |
 
 Helyi fejlesztéshez másold a `.env.example` fájlt `.env` néven, és töltsd ki. A `.env` a `.gitignore` miatt soha nem kerül a repóba.
 

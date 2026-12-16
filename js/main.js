@@ -63,13 +63,16 @@ function switchView(viewId) {
             dateInput.value = `${yyyy}-${mm}-${dd}`;
         }
         renderBulkLoanItems();
-        loadConsumables().then(renderBulkIssueList);
+        // A fogyóeszköz rész csak a jogosult csapatnak töltődik be.
+        if (window.canSeeConsumables) loadConsumables().then(renderBulkIssueList);
     }
     if (viewId === "view-manage-loans") {
         renderManageLoans();
         renderActiveEvents();
     }
-    if (viewId === "view-consumables") loadConsumables();
+    if (viewId === "view-consumables" && window.canSeeConsumables) {
+        loadConsumables();
+    }
 }
 
 document.querySelectorAll(".nav-btn").forEach((btn) => {

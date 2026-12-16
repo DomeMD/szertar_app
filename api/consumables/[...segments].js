@@ -7,6 +7,18 @@ const ADMIN_ECSET_KOD = process.env.ADMIN_ECSET_KOD || "";
 const OIDC_USERINFO_URL =
     process.env.OIDC_USERINFO_URL || "https://ecset.cserkesz.hu/o/userinfo/";
 
+// Csapat-hatókör: a fogyóeszközök csak a beállított csapatnak (alapból a 47.)
+// érhetők el, a user_roles.team oszlop alapján.
+import { hasTeamAccess, teamDeniedMessage } from "../_lib/team.js";
+
+// A csapat-ellenőrzés mindhárom végponton ugyanaz: admin mindig, más csak
+// egyező csapattal.
+function denyIfWrongTeam(res, team, role) {
+    if (hasTeamAccess(team, role)) return false;
+    res.status(403).json({ error: teamDeniedMessage() });
+    return true;
+}
+
 async function handleCollection(req, res) {
     // CORS headers
     res.setHeader("Access-Control-Allow-Credentials", true);
@@ -76,6 +88,7 @@ async function handleCollection(req, res) {
 
         // Fetch role from DB
         let role = "user";
+        let team = "";
         if (ecsetKod === ADMIN_ECSET_KOD) {
             role = "admin";
         } else {
@@ -86,7 +99,7 @@ async function handleCollection(req, res) {
                     "Content-Type": "application/json",
                 },
                 body: JSON.stringify({
-                    query: "SELECT role FROM user_roles WHERE ecset_kod = $1",
+                    query: "SELECT role, team FROM user_roles WHERE ecset_kod = $1",
                     params: [ecsetKod],
                 }),
             });
@@ -94,9 +107,13 @@ async function handleCollection(req, res) {
                 const roleData = await roleRes.json();
                 if (roleData.rows && roleData.rows.length > 0) {
                     role = roleData.rows[0].role;
+                    team = roleData.rows[0].team || "";
                 }
             }
         }
+
+        // A fogyóeszközök csak a beállított csapat tagjainak láthatók.
+        if (denyIfWrongTeam(res, team, role)) return;
 
         // A lista (GET) minden bejelentkezett felhasználónak jár (publikus oldal),
         // írás (POST) viszont kizárólag menedzsernek / adminnak.
@@ -277,15 +294,22 @@ async function handleStock(req, res) {
         const userName = userData.name || userData.given_name || ecsetKod;
 
         let role = "user";
+        let team = "";
         if (ecsetKod === ADMIN_ECSET_KOD) {
             role = "admin";
         } else {
             const roleRows = await runSQL(
-                "SELECT role FROM user_roles WHERE ecset_kod = $1",
+                "SELECT role, team FROM user_roles WHERE ecset_kod = $1",
                 [ecsetKod],
             );
-            if (roleRows.length > 0) role = roleRows[0].role;
+            if (roleRows.length > 0) {
+                role = roleRows[0].role;
+                team = roleRows[0].team || "";
+            }
         }
+
+        // A fogyóeszközök csak a beállított csapat tagjainak láthatók.
+        if (denyIfWrongTeam(res, team, role)) return;
 
         if (role !== "admin" && role !== "manager") {
             return res
@@ -426,6 +450,7 @@ async function handleItem(req, res) {
 
         // Fetch role from DB
         let role = "user";
+        let team = "";
         if (ecsetKod === ADMIN_ECSET_KOD) {
             role = "admin";
         } else {
@@ -436,7 +461,7 @@ async function handleItem(req, res) {
                     "Content-Type": "application/json",
                 },
                 body: JSON.stringify({
-                    query: "SELECT role FROM user_roles WHERE ecset_kod = $1",
+                    query: "SELECT role, team FROM user_roles WHERE ecset_kod = $1",
                     params: [ecsetKod],
                 }),
             });
@@ -444,9 +469,13 @@ async function handleItem(req, res) {
                 const roleData = await roleRes.json();
                 if (roleData.rows && roleData.rows.length > 0) {
                     role = roleData.rows[0].role;
+                    team = roleData.rows[0].team || "";
                 }
             }
         }
+
+        // A fogyóeszközök csak a beállított csapat tagjainak láthatók.
+        if (denyIfWrongTeam(res, team, role)) return;
 
         // Módosítás (PUT) és törlés (DELETE) csak menedzsernek / adminnak.
         const canManage = role === "admin" || role === "manager";

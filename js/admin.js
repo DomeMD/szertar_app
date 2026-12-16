@@ -82,12 +82,13 @@ function renderAdminTable() {
         return (
             (user.ecset_kod && user.ecset_kod.toLowerCase().includes(term)) ||
             (user.name && user.name.toLowerCase().includes(term)) ||
-            (user.role && user.role.toLowerCase().includes(term))
+            (user.role && user.role.toLowerCase().includes(term)) ||
+            (user.team && user.team.toLowerCase().includes(term))
         );
     });
 
     if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="table-status">Nincs találat.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="table-status">Nincs találat.</td></tr>`;
         return;
     }
 
@@ -107,6 +108,7 @@ function renderAdminTable() {
         <tr>
             <td><strong>${nameStr}</strong></td>
             <td>${r.ecset_kod}</td>
+            <td class="cell-muted">${r.team ? r.team.split("/").pop() : "-"}</td>
             <td><span class="status ${roleBadgeClass}">${r.role}</span></td>
             <td class="cell-muted">${dateStr}</td>
             <td class="text-right">

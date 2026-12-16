@@ -13,6 +13,8 @@ const OIDC_USERINFO_URL =
 const OIDC_SCOPE = process.env.OIDC_SCOPE || "openid email profile cserkesz";
 const OIDC_USERNAME_CLAIM = process.env.OIDC_USERNAME_CLAIM || "";
 
+import { getTeamScope, hasTeamAccess } from "../_lib/team.js";
+
 // A felhasználó azonosítója: előbb a beállított claim, majd a szolgáltató
 // által adott alapértékek.
 function getSubjectCode(userData) {
@@ -94,10 +96,12 @@ async function handleCallback(req, res) {
                     const neonSqlUrl = `https://${urlObj.hostname}/sql`;
 
                     const query = `
-                        INSERT INTO user_roles (ecset_kod, role, name, last_login) 
-                        VALUES ($1, 'user', $2, NOW()) 
+                        INSERT INTO user_roles (ecset_kod, role, name, team, last_login) 
+                        VALUES ($1, 'user', $2, $3, NOW()) 
                         ON CONFLICT (ecset_kod) 
-                        DO UPDATE SET name = $2, last_login = NOW()
+                        DO UPDATE SET name = $2,
+                            team = COALESCE(NULLIF($3, ''), user_roles.team),
+                            last_login = NOW()
                     `;
 
                     await fetch(neonSqlUrl, {
@@ -108,7 +112,7 @@ async function handleCallback(req, res) {
                         },
                         body: JSON.stringify({
                             query,
-                            params: [ecsetKod, name],
+                            params: [ecsetKod, name, getTeamScope(userData)],
                         }),
                     });
                 }
@@ -152,6 +156,7 @@ async function handleMe(req, res) {
 
         // --- Fetch role from Database ---
         let role = "user"; // default role
+        let team = ""; // bejelentkezéskor mentett csapat (pl. mcssz/47)
         const neonUrl = process.env.DATABASE_URL;
 
         if (neonUrl && ecsetKod) {
@@ -182,7 +187,7 @@ async function handleMe(req, res) {
                     "Content-Type": "application/json",
                 },
                 body: JSON.stringify({
-                    query: "SELECT role FROM user_roles WHERE ecset_kod = $1",
+                    query: "SELECT role, team FROM user_roles WHERE ecset_kod = $1",
                     params: [ecsetKod],
                 }),
             });
@@ -191,6 +196,7 @@ async function handleMe(req, res) {
                 const dbData = await dbResponse.json();
                 if (dbData.rows && dbData.rows.length > 0) {
                     role = dbData.rows[0].role;
+                    team = dbData.rows[0].team || "";
                 } else {
                     // Check if they are the hardcoded admin just in case table wasn't ready
                     if (ecsetKod === ADMIN_ECSET_KOD) role = "admin";
@@ -198,9 +204,12 @@ async function handleMe(req, res) {
             }
         }
 
-        return res
-            .status(200)
-            .json({ loggedIn: true, user: userData, role: role });
+        return res.status(200).json({
+            loggedIn: true,
+            user: userData,
+            role: role,
+            canSeeConsumables: hasTeamAccess(team, role),
+        });
     } catch (error) {
         return res.status(500).json({ loggedIn: false, error: "Hiba történt" });
     }

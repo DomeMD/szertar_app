@@ -97,3 +97,8 @@ CREATE TABLE IF NOT EXISTS consumable_movements (
 CREATE INDEX IF NOT EXISTS idx_consumable_movements_item ON consumable_movements (consumable_id);
 CREATE INDEX IF NOT EXISTS idx_consumable_movements_event ON consumable_movements (event_id);
 CREATE INDEX IF NOT EXISTS idx_szertar_event ON szertar (event_id);
+-- Csapat a felhasználóknál: az Ecset "csapat" claimje (pl. mcssz/47) bejelentkezéskor
+-- ide kerül. A fogyóeszközök csak az egyező csapatú felhasználóknak láthatók.
+ALTER TABLE user_roles
+ADD COLUMN IF NOT EXISTS team VARCHAR(50);
+CREATE INDEX IF NOT EXISTS idx_user_roles_team ON user_roles (team);

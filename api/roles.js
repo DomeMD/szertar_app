@@ -86,7 +86,7 @@ export default async function handler(req, res) {
                     "Content-Type": "application/json",
                 },
                 body: JSON.stringify({
-                    query: "SELECT ecset_kod, role, name, last_login FROM user_roles ORDER BY last_login DESC NULLS LAST, ecset_kod",
+                    query: "SELECT ecset_kod, role, name, team, last_login FROM user_roles ORDER BY last_login DESC NULLS LAST, ecset_kod",
                 }),
             });
             const data = await response.json();

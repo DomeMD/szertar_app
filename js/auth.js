@@ -9,6 +9,9 @@ const themeIcon = themeToggleBtn.querySelector("i");
 // Check Auth Status
 window.loggedInUser = null;
 window.userRole = null;
+// A fogyóeszközök csak a beállított csapat tagjainak láthatók (a szerver dönti
+// el, a /api/auth/me válasza alapján).
+window.canSeeConsumables = false;
 async function checkAuth() {
     try {
         const res = await fetch("/api/auth/me");
@@ -16,6 +19,7 @@ async function checkAuth() {
         if (data.loggedIn) {
             window.loggedInUser = data.user;
             window.userRole = data.role || "user";
+            window.canSeeConsumables = data.canSeeConsumables === true;
             document.getElementById("loginBtn").classList.add("is-hidden");
             document.getElementById("logoutBtn").classList.remove("is-hidden");
             document.getElementById("userNameSpan").innerText =
@@ -27,6 +31,7 @@ async function checkAuth() {
         } else {
             window.loggedInUser = null;
             window.userRole = null;
+            window.canSeeConsumables = false;
             document.getElementById("loginBtn").classList.remove("is-hidden");
             document.getElementById("logoutBtn").classList.add("is-hidden");
             document.getElementById("loginOverlayText").innerHTML =
@@ -64,6 +69,16 @@ function enforceRoleUI() {
     const btnAdmin = document.getElementById("navAdminBtn");
     const btnConsumables = document.getElementById("navConsumablesBtn");
 
+    // Más csapat felhasználója ne is lássa a fogyóeszközök menüpontot és nézetet.
+    if (!window.canSeeConsumables) {
+        if (btnConsumables) btnConsumables.remove();
+        document.getElementById("view-consumables")?.remove();
+        // Az „Új Kiadás” nézet fogyóeszköz része sem látszódhat.
+        document.getElementById("bulkIssuePanel")?.remove();
+    } else if (btnConsumables) {
+        btnConsumables.classList.remove("is-hidden");
+    }
+
     if (role === "user") {
         if (btnBulk) btnBulk.remove();
         if (btnLoans) btnLoans.remove();
@@ -72,8 +87,7 @@ function enforceRoleUI() {
 
         // A fogyóeszközök oldal a sima felhasználóknak is elérhető,
         // de csak a tartalmat és a szűrőket látják (kezelő gombok nélkül).
-        if (btnConsumables) btnConsumables.classList.remove("is-hidden");
-        ["stockInBtn", "addConsumableBtn", "bulkIssuePanel"].forEach((id) =>
+        ["stockInBtn", "addConsumableBtn"].forEach((id) =>
             document.getElementById(id)?.remove(),
         );
 
@@ -92,7 +106,6 @@ function enforceRoleUI() {
         if (btnBulk) btnBulk.classList.remove("is-hidden");
         if (btnLoans) btnLoans.classList.remove("is-hidden");
         if (btnAdd) btnAdd.classList.remove("is-hidden");
-        if (btnConsumables) btnConsumables.classList.remove("is-hidden");
         if (btnAdmin) btnAdmin.remove();
 
         // Hard erase admin HTML
@@ -102,7 +115,6 @@ function enforceRoleUI() {
         if (btnBulk) btnBulk.classList.remove("is-hidden");
         if (btnLoans) btnLoans.classList.remove("is-hidden");
         if (btnAdd) btnAdd.classList.remove("is-hidden");
-        if (btnConsumables) btnConsumables.classList.remove("is-hidden");
         if (btnAdmin) btnAdmin.classList.remove("is-hidden");
 
         // Load admin data

@@ -8,6 +8,16 @@ Minden jelentős változás ebben a fájlban szerepel. A formátum a [Keep a Cha
 
 ## [Nem kiadott]
 
+### Hozzáadva
+
+- Fogyóeszközök: új „CSV export” gomb minden bejelentkezett felhasználónak (nem csak menedzsernek). A fájl a képernyőn beállított szűrést követi, pontosvesszővel tagolt, UTF-8 kódolású, így az Excel nyitásnál jól mutatja az ékezeteket, és a kategóriák magyar néven szerepelnek benne.
+- Csapat: a bejelentkezéskor az Ecset `csapat` claimje (pl. `mcssz/47`) bekerül a `user_roles.team` oszlopba, és az admin felhasználói táblázat új „Csapat” oszloppal mutatja a csapatszámot.
+- Fogyóeszközök: a nézet, a szerkesztés és a CSV export csak a beállított csapatnak (`CONSUMABLES_TEAM_SCOPE`, alapból `mcssz/47`) érhető el. Admin mindig látja; más csapat felhasználója 403-at kap, és a menüpontot sem látja. A készlet és az események továbbra is publikusak.
+
+### Javítva
+
+- Új kiadás: a „Fogyóeszközök (opcionális)” rész nem látszik annak, akinek nincs hozzáférése a fogyóeszközökhöz (eddig csak a sima felhasználóknál tűnt el).
+
 ## [1.3.0] - 2026-12-14
 
 ### Hozzáadva
