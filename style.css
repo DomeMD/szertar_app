@@ -1952,6 +1952,25 @@ textarea:focus {
     overflow: hidden;
     text-overflow: ellipsis;
 }
+/* Azonos nevű, több kiszerelésű tételek egy csoportban. */
+.bulk-issue-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--nav-bg);
+}
+.bulk-issue-group-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+.bulk-issue-group .bulk-issue-row {
+    padding: 6px 10px;
+    background: var(--input-bg);
+}
 
 @media (max-width: 600px) {
     .bulk-issue-info {

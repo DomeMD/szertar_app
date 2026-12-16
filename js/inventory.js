@@ -3,6 +3,7 @@ import { executeSQL, dbGetAllItems, sendEmailNotification } from "./api.js";
 import { switchView } from "./main.js";
 import {
     formatLocation,
+    openAlertModal,
     openCheckoutModal,
     openEditModal,
     openGroupEditModal,
@@ -472,6 +473,13 @@ async function renderBulkLoanItems() {
                 if (bulkSelectedIds.has(item.id))
                     bulkSelectedIds.delete(item.id);
                 else bulkSelectedIds.add(item.id);
+                // A csoport gomb felirata kövesse az aktuális kijelölést.
+                const groupSelected = group.every((i) =>
+                    bulkSelectedIds.has(i.id),
+                );
+                selectAllBtn.innerHTML = groupSelected
+                    ? "<i class='ph ph-x-square'></i> Csoport törlése"
+                    : "<i class='ph ph-check-square'></i> Csoport kijelölése";
                 updateBulkCounter();
             });
 
@@ -480,26 +488,48 @@ async function renderBulkLoanItems() {
     }
 }
 
+// Egyetlen közös számláló: eszközök + fogyóeszközök. Mindkettő lehet üres,
+// de legalább az egyik kell a mentéshez.
 function updateBulkCounter() {
-    document.getElementById("bulkSelectedCount").textContent =
-        bulkSelectedIds.size;
-    const meta = document.getElementById("bulkEquipmentMeta");
-    if (meta) {
-        meta.textContent =
-            bulkSelectedIds.size > 0
-                ? `${bulkSelectedIds.size} kiválasztva`
-                : "";
-    }
+    const equipmentCount = bulkSelectedIds.size;
     const consumableCount = window.getBulkIssueSelection
         ? window.getBulkIssueSelection().length
         : 0;
-    document.getElementById("bulkMobileCount").textContent =
-        bulkSelectedIds.size + consumableCount;
-    document.getElementById("bulkMobileSubmitBtn").disabled =
-        bulkSelectedIds.size === 0 && consumableCount === 0;
-    document.getElementById("bulkSubmitBtn").disabled =
-        bulkSelectedIds.size === 0 && consumableCount === 0;
+    const total = equipmentCount + consumableCount;
+
+    const selectedCount = document.getElementById("bulkSelectedCount");
+    if (selectedCount) selectedCount.textContent = total;
+
+    const equipmentMeta = document.getElementById("bulkEquipmentMeta");
+    if (equipmentMeta) {
+        equipmentMeta.textContent =
+            equipmentCount > 0 ? `${equipmentCount} kiválasztva` : "";
+    }
+
+    const issueMeta = document.getElementById("bulkIssueMeta");
+    if (issueMeta) {
+        issueMeta.textContent =
+            consumableCount > 0 ? `${consumableCount} tétel` : "";
+    }
+
+    const issueSelectedCount = document.getElementById(
+        "bulkIssueSelectedCount",
+    );
+    if (issueSelectedCount) {
+        issueSelectedCount.textContent =
+            consumableCount > 0 ? `${consumableCount} tétel érintett` : "";
+    }
+
+    const mobileCount = document.getElementById("bulkMobileCount");
+    if (mobileCount) mobileCount.textContent = total;
+
+    const disabled = total === 0;
+    const submitBtn = document.getElementById("bulkSubmitBtn");
+    if (submitBtn) submitBtn.disabled = disabled;
+    const mobileSubmitBtn = document.getElementById("bulkMobileSubmitBtn");
+    if (mobileSubmitBtn) mobileSubmitBtn.disabled = disabled;
 }
+window.updateBulkCounter = updateBulkCounter;
 
 window.hasBulkEquipmentSelection = () => bulkSelectedIds.size > 0;
 
@@ -562,7 +592,7 @@ document
         } catch (err) {
             submitBtn.innerHTML =
                 '<i class="ph ph-check-circle"></i> Kiadás Mentése';
-            submitBtn.disabled = false;
+            updateBulkCounter();
             openAlertModal("Hiba", err.message, "var(--danger-color)");
             return;
         }
@@ -617,7 +647,7 @@ document
         switchView("view-manage-loans");
         submitBtn.innerHTML =
             '<i class="ph ph-check-circle"></i> Kiadás Mentése';
-        submitBtn.disabled = false;
+        updateBulkCounter();
     });
 
 // --- VIEW 3: MANAGE LOANS LOGIC ---

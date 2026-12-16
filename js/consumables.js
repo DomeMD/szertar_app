@@ -12,6 +12,7 @@ import {
 
 // --- CONSUMABLES LOGIC ---
 let consumablesData = [];
+let consumablesError = "";
 let consCurrentLocation = "All";
 let consGrouped = true; // group by category by default
 
@@ -400,8 +401,10 @@ function exportConsumablesCsv() {
 
 async function loadConsumables() {
     const list = document.getElementById("consumablesList");
-    if (!list) return;
-    list.innerHTML = `<p class="cons-status text-muted"><i class="ph ph-spinner ph-spin"></i> Töltés...</p>`;
+    if (list) {
+        list.innerHTML = `<p class="cons-status text-muted"><i class="ph ph-spinner ph-spin"></i> Töltés...</p>`;
+    }
+    consumablesError = "";
     try {
         const res = await fetch("/api/consumables");
         if (!res.ok) {
@@ -413,23 +416,27 @@ async function loadConsumables() {
                 else if (d.details) errMsg += ` Részletek: ${d.details}`;
             } catch (e) {}
             consumablesData = [];
-            list.innerHTML = `<p class="cons-status text-danger">${errMsg}</p>`;
+            consumablesError = errMsg;
+            if (list)
+                list.innerHTML = `<p class="cons-status text-danger">${errMsg}</p>`;
             return;
         }
         consumablesData = await res.json();
         renderConsLocationTabs();
         renderConsumables();
     } catch (e) {
-        list.innerHTML = `<p class="cons-status text-danger">Hiba: ${e.message}</p>`;
+        consumablesError = `Hiba: ${e.message}`;
+        if (list)
+            list.innerHTML = `<p class="cons-status text-danger">Hiba: ${e.message}</p>`;
     }
 }
 
 // Alkategória szűrő feltöltése: a kiválasztott kategória alkategóriái,
-// "Minden kategória" esetén az összes ismert + az adatokban előforduló érték
-function buildSubcategoryFilterOptions() {
-    const subSelect = document.getElementById("consSubcategoryFilter");
+// "Minden kategória" esetén az összes ismert + az adatokban előforduló érték.
+// A fogyóeszköz nézet és a több tételes kiadás is ezt használja.
+function fillSubcategoryFilterOptions(subSelect, catSelect, sourceData) {
     if (!subSelect) return;
-    const cat = document.getElementById("consCategoryFilter")?.value || "all";
+    const cat = catSelect?.value || "all";
 
     let options;
     if (cat === "all") {
@@ -439,7 +446,7 @@ function buildSubcategoryFilterOptions() {
                 if (s.value && !seen.has(s.value)) seen.set(s.value, s.label);
             }),
         );
-        consumablesData.forEach((c) => {
+        (sourceData || []).forEach((c) => {
             if (c.subcategory && !seen.has(c.subcategory))
                 seen.set(c.subcategory, c.subcategory);
         });
@@ -463,6 +470,14 @@ function buildSubcategoryFilterOptions() {
         : "all";
 }
 
+function buildSubcategoryFilterOptions() {
+    fillSubcategoryFilterOptions(
+        document.getElementById("consSubcategoryFilter"),
+        document.getElementById("consCategoryFilter"),
+        consumablesData,
+    );
+}
+
 // Keresés a listában: név, kategória, alkategória, helyszín, mértékegység
 // és megjegyzés alapján (a normál tételek keresőjéhez hasonlóan).
 function matchesConsumableSearch(c, term) {
@@ -478,6 +493,19 @@ function matchesConsumableSearch(c, term) {
     ].some((v) => v && String(v).toLowerCase().includes(term));
 }
 
+// Közös szűrés (kategória, alkategória, keresés) a fogyóeszköz nézethez és a
+// több tételes kiadáshoz.
+function filterConsumablesByControls(items, catFilter, subFilter, searchVal) {
+    let result = [...items];
+    if (catFilter && catFilter !== "all")
+        result = result.filter((c) => c.category === catFilter);
+    if (subFilter && subFilter !== "all")
+        result = result.filter((c) => c.subcategory === subFilter);
+    if (searchVal)
+        result = result.filter((c) => matchesConsumableSearch(c, searchVal));
+    return result;
+}
+
 // Az aktuális szűrők (helyszín, kategória, alkategória, keresés) szerinti
 // lista. A nézet és a CSV export ugyanezt használja, így a letöltött fájl
 // pontosan azt tartalmazza, ami a képernyőn látszik.
@@ -490,21 +518,12 @@ function getFilteredConsumables() {
         .trim()
         .toLowerCase();
 
-    let items =
+    const items =
         consCurrentLocation === "All"
-            ? [...consumablesData]
+            ? consumablesData
             : consumablesData.filter((c) => c.location === consCurrentLocation);
 
-    if (catFilter !== "all")
-        items = items.filter((c) => c.category === catFilter);
-
-    if (subFilter !== "all")
-        items = items.filter((c) => c.subcategory === subFilter);
-
-    if (searchVal)
-        items = items.filter((c) => matchesConsumableSearch(c, searchVal));
-
-    return items;
+    return filterConsumablesByControls(items, catFilter, subFilter, searchVal);
 }
 
 function getFilteredConsumableGroups() {
@@ -948,13 +967,15 @@ if (consExportBtn) {
 
 // --- BULK ISSUE LOGIC ---
 // A kiadás az "Új Kiadás" űrlapból indul: eszközök + fogyóeszközök egy
-// eseményben. A kiválasztott fogyóeszközöket innen olvassa ki a mentés.
+// eseményben. A beírt mennyiségek a listán kívül, memóriában maradnak meg,
+// így keresés vagy szűrés után sem vesznek el.
+const bulkIssueDraft = new Map(); // fogyóeszköz id -> beírt mennyiség
+
 function getBulkIssueSelection() {
     const selected = [];
-    document.querySelectorAll("[id^='bulk-input-']").forEach((inp) => {
-        const amount = parseFloat(inp.value);
+    bulkIssueDraft.forEach((rawValue, consumableId) => {
+        const amount = parseFloat(rawValue);
         if (!amount || amount <= 0) return;
-        const consumableId = parseInt(inp.id.replace("bulk-input-", ""), 10);
         const c = consumablesData.find((x) => x.id === consumableId);
         if (!c) return;
         selected.push({
@@ -971,38 +992,30 @@ function resetBulkIssuePanel() {
     clearBulkIssueInputs();
 }
 
-function renderBulkIssueList(filter = "") {
-    const container = document.getElementById("bulkIssueList");
-    if (!container) return;
+function getBulkIssueFilterState() {
+    return {
+        search: (document.getElementById("bulkIssueSearch")?.value || "")
+            .trim()
+            .toLowerCase(),
+        category:
+            document.getElementById("bulkIssueCategoryFilter")?.value || "all",
+        subcategory:
+            document.getElementById("bulkIssueSubcategoryFilter")?.value || "all",
+    };
+}
 
-    const sorted = [...consumablesData].sort((a, b) =>
-        a.name.localeCompare(b.name, "hu"),
-    );
-    const filtered = filter
-        ? sorted.filter(
-              (c) =>
-                  c.name.toLowerCase().includes(filter.toLowerCase()) ||
-                  (c.category &&
-                      c.category.toLowerCase().includes(filter.toLowerCase())),
-          )
-        : sorted;
+function bulkIssueDraftValue(id) {
+    const value = bulkIssueDraft.get(id);
+    return value == null
+        ? ""
+        : String(value)
+              .replace(/&/g, "&amp;")
+              .replace(/"/g, "&quot;");
+}
 
-    if (filtered.length === 0) {
-        container.innerHTML = `<p class="cons-status--sm text-muted">Nincs találat.</p>`;
-        return;
-    }
-
-    container.innerHTML = filtered
-        .map((c) => {
-            const catLabel = getCategoryPath(c);
-            const qty = formatQty(c.quantity);
-            return `
-            <div class="bulk-issue-row" data-id="${c.id}">
-                <div class="bulk-issue-info">
-                    <div class="bulk-issue-name">${c.name}</div>
-                    <div class="bulk-issue-meta">${catLabel}${catLabel && c.location ? " · " : ""}${c.location || ""}</div>
-                </div>
-                <span class="status szertarban status--qty" id="bulk-stock-${c.id}">${getStockLabel(c)}</span>
+function buildBulkIssueInput(c) {
+    const qty = formatQty(c.quantity);
+    return `
                 <div class="bulk-issue-input">
                     <label>Kiadás:</label>
                     <input
@@ -1011,53 +1024,141 @@ function renderBulkIssueList(filter = "") {
                         min="0"
                         max="${qty}"
                         step="0.01"
-                        value=""
+                        value="${bulkIssueDraftValue(c.id)}"
                         placeholder="0"
-                        oninput="updateBulkIssueCount()"
                     />
                     <span>${getIssueUnitLabel(c)}</span>
+                </div>`;
+}
+
+function buildBulkIssueRow(c) {
+    const meta = [getCategoryPath(c), c.location].filter(Boolean).join(" · ");
+    return `
+            <div class="bulk-issue-row" data-id="${c.id}">
+                <div class="bulk-issue-info">
+                    <div class="bulk-issue-name">${c.name}</div>
+                    <div class="bulk-issue-meta">${meta}</div>
                 </div>
+                <span class="status szertarban status--qty" id="bulk-stock-${c.id}">${getStockLabel(c)}</span>
+                ${buildBulkIssueInput(c)}
+            </div>
+        `;
+}
+
+// Ugyanaz a fogyóeszköz több kiszereléssel: közös csoport fejléc, de minden
+// kiszerelésnek saját kiadás mezője van.
+function buildBulkIssueGroup(members) {
+    const rows = members
+        .map((c) => {
+            const meta = [getCategoryPath(c), c.location, c.description]
+                .filter(Boolean)
+                .join(" · ");
+            return `
+            <div class="bulk-issue-row bulk-issue-row--member" data-id="${c.id}">
+                <div class="bulk-issue-info">
+                    <div class="bulk-issue-meta">${meta}</div>
+                </div>
+                <span class="status szertarban status--qty" id="bulk-stock-${c.id}">${getStockLabel(c)}</span>
+                ${buildBulkIssueInput(c)}
             </div>
         `;
         })
         .join("");
+    return `
+        <div class="bulk-issue-group">
+            <div class="bulk-issue-group-head">
+                <span class="bulk-issue-name">${members[0].name}</span>
+                <span class="bulk-issue-meta">${members.length} kiszerelés</span>
+            </div>
+            ${rows}
+        </div>
+    `;
+}
 
-    updateBulkIssueCount();
+function renderBulkIssueList() {
+    const container = document.getElementById("bulkIssueList");
+    if (!container) return;
+
+    fillSubcategoryFilterOptions(
+        document.getElementById("bulkIssueSubcategoryFilter"),
+        document.getElementById("bulkIssueCategoryFilter"),
+        consumablesData,
+    );
+
+    if (consumablesError) {
+        container.innerHTML = `<p class="cons-status--sm text-danger">${consumablesError}</p>`;
+        window.updateBulkCounter?.();
+        return;
+    }
+
+    const { search, category, subcategory } = getBulkIssueFilterState();
+    const filtered = filterConsumablesByControls(
+        consumablesData,
+        category,
+        subcategory,
+        search,
+    ).sort((a, b) => a.name.localeCompare(b.name, "hu"));
+    const groups = mergeConsumables(filtered);
+
+    if (groups.length === 0) {
+        const hasFilter = search || category !== "all" || subcategory !== "all";
+        container.innerHTML = `<p class="cons-status--sm text-muted">${hasFilter ? "Nincs találat." : "Nincs fogyóeszköz."}</p>`;
+        window.updateBulkCounter?.();
+        return;
+    }
+
+    container.innerHTML = groups
+        .map((members) =>
+            members.length === 1
+                ? buildBulkIssueRow(members[0])
+                : buildBulkIssueGroup(members),
+        )
+        .join("");
+
+    window.updateBulkCounter?.();
 }
 
 function filterBulkIssueList() {
-    const term = document.getElementById("bulkIssueSearch")?.value || "";
-    renderBulkIssueList(term);
+    renderBulkIssueList();
 }
 
 function clearBulkIssueInputs() {
+    bulkIssueDraft.clear();
     document
         .querySelectorAll("[id^='bulk-input-']")
         .forEach((inp) => (inp.value = ""));
-    updateBulkIssueCount();
+    window.updateBulkCounter?.();
 }
 
-function updateBulkIssueCount() {
-    const inputs = document.querySelectorAll("[id^='bulk-input-']");
-    let count = 0;
-    inputs.forEach((inp) => {
-        if (parseFloat(inp.value) > 0) count++;
+// A beírt mennyiséget azonnal eltároljuk, így a lista újrarajzolása után is
+// megmarad.
+const bulkIssueListEl = document.getElementById("bulkIssueList");
+if (bulkIssueListEl) {
+    bulkIssueListEl.addEventListener("input", (e) => {
+        const inp = e.target.closest?.("input[id^='bulk-input-']");
+        if (!inp) return;
+        const id = parseInt(inp.id.replace("bulk-input-", ""), 10);
+        const value = inp.value.trim();
+        if (value && parseFloat(value) > 0) bulkIssueDraft.set(id, value);
+        else bulkIssueDraft.delete(id);
+        window.updateBulkCounter?.();
     });
-    const span = document.getElementById("bulkIssueSelectedCount");
-    if (span) span.textContent = count > 0 ? `${count} tétel érintett` : "";
-    const meta = document.getElementById("bulkIssueMeta");
-    if (meta) meta.textContent = count > 0 ? `${count} tétel` : "";
-
-    // A "Kiadás Mentése" gomb akkor aktív, ha van kiválasztott eszköz vagy
-    // fogyóeszköz.
-    const submitBtn = document.getElementById("bulkSubmitBtn");
-    if (submitBtn) {
-        const hasEquipment = window.hasBulkEquipmentSelection
-            ? window.hasBulkEquipmentSelection()
-            : false;
-        submitBtn.disabled = !(count > 0 || hasEquipment);
-    }
 }
+
+const bulkIssueCategoryFilter = document.getElementById(
+    "bulkIssueCategoryFilter",
+);
+if (bulkIssueCategoryFilter) {
+    bulkIssueCategoryFilter.innerHTML =
+        `<option value="all">Minden kategória</option>` +
+        CONS_CATEGORIES.map(
+            (c) => `<option value="${c.value}">${c.label}</option>`,
+        ).join("");
+    bulkIssueCategoryFilter.addEventListener("change", renderBulkIssueList);
+}
+document
+    .getElementById("bulkIssueSubcategoryFilter")
+    ?.addEventListener("change", renderBulkIssueList);
 
 // --- BEÉRKEZÉS (új készlet: vásárlás, adomány, visszahozott áru) ---
 function buildStockInFields() {
@@ -1118,5 +1219,4 @@ window.clearBulkIssueInputs = clearBulkIssueInputs;
 window.getBulkIssueSelection = getBulkIssueSelection;
 window.resetBulkIssuePanel = resetBulkIssuePanel;
 window.renderBulkIssueList = renderBulkIssueList;
-window.updateBulkIssueCount = updateBulkIssueCount;
 window.exportConsumablesCsv = exportConsumablesCsv;
