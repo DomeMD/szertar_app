@@ -295,8 +295,54 @@ if (modalForm) {
                 }
                 loadConsumables();
             } else if (currentModalAction === "return_all") {
-                for (const item of currentModalItem) {
-                    await returnSzertarItem(item);
+                const list = Array.isArray(currentModalItem)
+                    ? currentModalItem
+                    : [currentModalItem];
+                const byEvent = new Map();
+                const others = [];
+                for (const item of list) {
+                    if (item.event_id) {
+                        const key = String(item.event_id);
+                        if (!byEvent.has(key)) byEvent.set(key, []);
+                        byEvent.get(key).push(item.id);
+                    } else {
+                        others.push(item);
+                    }
+                }
+                for (const [eventId, ids] of byEvent) {
+                    const res = await fetch(`/api/events/${eventId}`, {
+                        method: "PUT",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            action: "return_items",
+                            itemIds: ids,
+                        }),
+                    });
+                    if (!res.ok) {
+                        const data = await res.json().catch(() => ({}));
+                        throw new Error(
+                            data.error || "Hiba a visszavétel során.",
+                        );
+                    }
+                }
+                for (const item of others) await returnSzertarItem(item);
+            } else if (currentModalAction === "reopen_item") {
+                const res = await fetch(
+                    `/api/events/${currentModalItem.eventId}`,
+                    {
+                        method: "PUT",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            action: "reopen_item",
+                            itemId: currentModalItem.itemId,
+                        }),
+                    },
+                );
+                if (!res.ok) {
+                    const data = await res.json().catch(() => ({}));
+                    throw new Error(
+                        data.error || "Hiba a visszavétel visszavonása során.",
+                    );
                 }
             } else if (currentModalAction === "close_event") {
                 const res = await fetch(`/api/events/${currentModalItem.id}`, {

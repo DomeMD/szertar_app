@@ -42,13 +42,23 @@ function dateText(value) {
     return isNaN(d.getTime()) ? value : d.toLocaleDateString("hu-HU");
 }
 
-function equipmentChip(item) {
+// Dátum input értéke: YYYY-MM-DD
+function dateInput(value) {
+    if (!value) return "";
+    const m = String(value).match(/^(\d{4}-\d{2}-\d{2})/);
+    return m ? m[1] : "";
+}
+
+function equipmentChip(item, canReopen = false) {
     const label = `${esc(item.nev)}${item.kod ? ` (${esc(item.kod)})` : ""}`;
     if (item.returned) {
         const when = item.returnedAt ? dateText(item.returnedAt) : "";
+        const reopenBtn = canReopen
+            ? `<button type="button" class="event-chip-action event-reopen-item-btn" data-item-id="${item.id}" data-item-name="${esc(item.nev)}" title="Visszavétel visszavonása"><i class="ph ph-arrow-counter-clockwise"></i></button>`
+            : "";
         return `<span class="event-chip returned" title="Visszahozva${when ? `: ${esc(when)}` : ""}">
             <i class="ph ph-check-circle"></i> ${label}
-            <small>visszahozva${when ? ` · ${esc(when)}` : ""}</small>
+            <small>visszahozva${when ? ` · ${esc(when)}` : ""}</small>${reopenBtn}
         </span>`;
     }
     return `<span class="event-chip out" title="Még kint van"><i class="ph ph-arrow-up-right"></i> ${label}</span>`;
@@ -157,7 +167,7 @@ function buildEventCard(ev) {
     const equipmentHtml = equipment.length
         ? `<div class="event-equipment">
                 <span class="event-section-label"><i class="ph ph-package"></i> Eszközök:</span>
-                ${equipment.map(equipmentChip).join("")}
+                ${equipment.map((item) => equipmentChip(item, isOpen)).join("")}
                 ${
                     openEquipment.length > 0
                         ? `<span class="event-hint">visszavétel az alsó listában</span>`
@@ -179,6 +189,29 @@ function buildEventCard(ev) {
                 </div>`
             : "";
 
+    const loanEditHtml = isOpen
+        ? `<div class="event-loan-edit is-hidden">
+                <div class="event-loan-edit-grid">
+                    <label>Kölcsönző
+                        <input type="text" data-role="loan-borrower" value="${esc(ev.borrower_name)}" />
+                    </label>
+                    <label>Kiadás dátuma
+                        <input type="date" data-role="loan-start" value="${dateInput(ev.start_date)}" />
+                    </label>
+                    <label>Visszahozás dátuma
+                        <input type="date" data-role="loan-due" value="${dateInput(ev.due_date)}" />
+                    </label>
+                    <label>Megjegyzés
+                        <input type="text" data-role="loan-note" value="${esc(ev.notes || "")}" />
+                    </label>
+                </div>
+                <div class="event-loan-edit-actions">
+                    <button type="button" class="btn-primary event-loan-save-btn"><i class="ph ph-check"></i> Mentés</button>
+                    <button type="button" class="btn-secondary event-loan-cancel-btn">Mégse</button>
+                </div>
+            </div>`
+        : "";
+
     card.innerHTML = `
         <div class="event-header">
             <div>
@@ -194,12 +227,20 @@ function buildEventCard(ev) {
                 </p>
                 ${ev.notes ? `<p class="event-notes"><i class="ph ph-note"></i> ${esc(ev.notes)}</p>` : ""}
             </div>
-            ${
-                ev.closed_at
-                    ? `<button type="button" class="btn-secondary event-reopen-btn"><i class="ph ph-lock-open"></i> Újranyitás</button>`
-                    : `<button type="button" class="btn-secondary event-close-btn"><i class="ph ph-lock-simple"></i> Lezárás</button>`
-            }
+            <div class="event-header-actions">
+                ${
+                    isOpen
+                        ? `<button type="button" class="btn-secondary event-edit-loan-btn"><i class="ph ph-pencil-simple"></i> Adatok módosítása</button>`
+                        : ""
+                }
+                ${
+                    ev.closed_at
+                        ? `<button type="button" class="btn-secondary event-reopen-btn"><i class="ph ph-lock-open"></i> Újranyitás</button>`
+                        : `<button type="button" class="btn-secondary event-close-btn"><i class="ph ph-lock-simple"></i> Lezárás</button>`
+                }
+            </div>
         </div>
+        ${loanEditHtml}
         <div class="event-lines">${linesHtml}</div>
         ${equipmentHtml}
         ${footerHtml}
@@ -366,6 +407,98 @@ function buildEventCard(ev) {
     const reopenBtn = card.querySelector(".event-reopen-btn");
     if (reopenBtn)
         reopenBtn.addEventListener("click", () => reopenEvent(ev));
+
+    // Visszavétel visszavonása: az eszköz újra kint lévő lesz ebben a kiadásban.
+    card.querySelectorAll(".event-reopen-item-btn").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            openConfirmModal(
+                "Visszavétel visszavonása",
+                `Biztosan visszavonod a visszavételt: <strong>${esc(btn.dataset.itemName)}</strong>?<br><br>Az eszköz újra kint lévőnek számít ebben a kiadásban.`,
+                "reopen_item",
+                { eventId: ev.id, itemId: parseInt(btn.dataset.itemId, 10) },
+                "var(--primary-color)",
+                "Visszavonás",
+            );
+        });
+    });
+
+    // A kiadás adatainak (kölcsönző, dátumok, megjegyzés) módosítása.
+    const loanEditBtn = card.querySelector(".event-edit-loan-btn");
+    const loanEditBlock = card.querySelector(".event-loan-edit");
+    if (loanEditBtn && loanEditBlock) {
+        loanEditBtn.addEventListener("click", () => {
+            loanEditBlock.classList.remove("is-hidden");
+            loanEditBtn.classList.add("is-hidden");
+        });
+        loanEditBlock
+            .querySelector(".event-loan-cancel-btn")
+            ?.addEventListener("click", () => {
+                loanEditBlock.classList.add("is-hidden");
+                loanEditBtn.classList.remove("is-hidden");
+            });
+        loanEditBlock
+            .querySelector(".event-loan-save-btn")
+            ?.addEventListener("click", async (e) => {
+                const btn = e.currentTarget;
+                const borrowerName = (
+                    loanEditBlock.querySelector('[data-role="loan-borrower"]')
+                        ?.value || ""
+                ).trim();
+                if (!borrowerName) {
+                    openAlertModal(
+                        "Figyelem",
+                        "A kölcsönző neve kötelező.",
+                        "var(--warning-color)",
+                    );
+                    return;
+                }
+                const startDate =
+                    loanEditBlock.querySelector('[data-role="loan-start"]')
+                        ?.value || null;
+                const dueDate =
+                    loanEditBlock.querySelector('[data-role="loan-due"]')
+                        ?.value || null;
+                const notes = (
+                    loanEditBlock.querySelector('[data-role="loan-note"]')
+                        ?.value || ""
+                ).trim();
+
+                const original = btn.innerHTML;
+                btn.disabled = true;
+                btn.innerHTML = '<i class="ph ph-spinner ph-spin"></i>';
+                try {
+                    const res = await fetch(`/api/events/${ev.id}`, {
+                        method: "PUT",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            action: "edit_loan",
+                            borrowerName,
+                            startDate,
+                            dueDate,
+                            notes,
+                        }),
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok)
+                        throw new Error(
+                            data.error || "Hiba a módosítás során.",
+                        );
+                    await renderActiveEvents();
+                    import("./inventory.js")
+                        .then((m) => m.renderManageLoans())
+                        .catch(() => {});
+                } catch (err) {
+                    openAlertModal(
+                        "Hiba",
+                        err.message,
+                        "var(--danger-color)",
+                    );
+                    btn.disabled = false;
+                    btn.innerHTML = original;
+                }
+            });
+    }
 
     return card;
 }

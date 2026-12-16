@@ -204,6 +204,11 @@ async function handleList(req, res) {
                         kod: entry.code,
                         returned: true,
                         returnedAt: entry.returnedAt,
+                        borrower: entry.borrower || e.borrower_name,
+                        startDate: entry.startDate || e.start_date,
+                        dueDate: entry.dueDate || e.due_date,
+                        issuer: entry.issuer || e.created_by,
+                        note: entry.note || "",
                     })),
                 ];
 
@@ -607,7 +612,7 @@ async function handleEvent(req, res) {
             }
 
             const itemRows = await runSQL(
-                "SELECT id, nev, kod, leiras, event_id FROM szertar WHERE id = $1",
+                "SELECT id, nev, kod, leiras, event_id, elvitte, datum, datum_ig, kiadta FROM szertar WHERE id = $1",
                 [itemId],
             );
             const item = itemRows[0];
@@ -642,6 +647,8 @@ async function handleEvent(req, res) {
             );
 
             // A visszahozott eszköz az esemény kártyáján marad (történet).
+            // A kölcsön adatait is eltároljuk, hogy visszavonható legyen.
+            const dateOnly = (v) => (v ? String(v).slice(0, 10) : null);
             await runSQL(
                 `UPDATE events
                  SET equipment_log = COALESCE(equipment_log, '[]'::jsonb) || jsonb_build_array(
@@ -649,11 +656,26 @@ async function handleEvent(req, res) {
                          'id', $1::int,
                          'name', $2::text,
                          'code', $3::text,
-                         'returnedAt', to_char(NOW(), 'YYYY-MM-DD"T"HH24:MI:SS')
+                         'returnedAt', to_char(NOW(), 'YYYY-MM-DD"T"HH24:MI:SS'),
+                         'borrower', $4::text,
+                         'startDate', $5::text,
+                         'dueDate', $6::text,
+                         'issuer', $7::text,
+                         'note', $8::text
                      )
                  )
-                 WHERE id = $4`,
-                [itemId, item.nev || "", item.kod || "", eventId],
+                 WHERE id = $9`,
+                [
+                    itemId,
+                    item.nev || "",
+                    item.kod || "",
+                    item.elvitte || event.borrower_name || "",
+                    dateOnly(item.datum),
+                    dateOnly(item.datum_ig),
+                    item.kiadta || "",
+                    cleanDescription || "",
+                    eventId,
+                ],
             );
 
             const autoClose = await autoCloseIfDone(eventId);
@@ -665,6 +687,245 @@ async function handleEvent(req, res) {
             );
 
             return res.status(200).json({ ok: true, closed: autoClose.closed });
+        }
+
+        if (action === "return_items") {
+            const itemIds = (Array.isArray(req.body?.itemIds)
+                ? req.body.itemIds
+                : []
+            )
+                .map((id) => parseInt(id, 10))
+                .filter(Boolean);
+            if (itemIds.length === 0) {
+                return res
+                    .status(400)
+                    .json({ error: "Nincs visszavehető eszköz." });
+            }
+
+            const rows = await runSQL(
+                "SELECT id, nev, kod, leiras, event_id, elvitte, datum, datum_ig, kiadta FROM szertar WHERE event_id = $1 AND allapot = 'elvitt'",
+                [eventId],
+            );
+            const byId = new Map(
+                (rows || []).map((row) => [Number(row.id), row]),
+            );
+            for (const id of itemIds) {
+                if (!byId.has(Number(id))) {
+                    return res.status(400).json({
+                        error: `A(z) #${id} eszköz nem ehhez a kiadáshoz tartozik, vagy már visszakerült.`,
+                    });
+                }
+            }
+
+            const dateOnly = (v) => (v ? String(v).slice(0, 10) : null);
+            const names = [];
+            for (const id of itemIds) {
+                const item = byId.get(Number(id));
+                const cleanDescription =
+                    item.leiras && item.leiras !== "NULL"
+                        ? item.leiras
+                              .replace(/\[Kiadás:.*?\]/g, "")
+                              .trim()
+                              .slice(0, 100)
+                        : "";
+
+                await runSQL(
+                    `UPDATE szertar
+                     SET allapot = 'szertarban', elvitel = false, elvitte = NULL, datum = NULL,
+                         datum_ig = NULL, kiadta = NULL, event_id = NULL, leiras = $1
+                     WHERE id = $2`,
+                    [cleanDescription, item.id],
+                );
+
+                await runSQL(
+                    `UPDATE events
+                     SET equipment_log = COALESCE(equipment_log, '[]'::jsonb) || jsonb_build_array(
+                         jsonb_build_object(
+                             'id', $1::int,
+                             'name', $2::text,
+                             'code', $3::text,
+                             'returnedAt', to_char(NOW(), 'YYYY-MM-DD"T"HH24:MI:SS'),
+                             'borrower', $4::text,
+                             'startDate', $5::text,
+                             'dueDate', $6::text,
+                             'issuer', $7::text,
+                             'note', $8::text
+                         )
+                     )
+                     WHERE id = $9`,
+                    [
+                        item.id,
+                        item.nev || "",
+                        item.kod || "",
+                        item.elvitte || event.borrower_name || "",
+                        dateOnly(item.datum),
+                        dateOnly(item.datum_ig),
+                        item.kiadta || "",
+                        cleanDescription || "",
+                        eventId,
+                    ],
+                );
+                names.push(item.nev || `#${item.id}`);
+            }
+
+            const autoClose = await autoCloseIfDone(eventId);
+            await logActivity(
+                ecsetKod,
+                userName,
+                `Visszavétel (${names.length} eszköz): ${event.title} (${event.borrower_name}) – ${names.join(", ")}`,
+            );
+
+            return res.status(200).json({
+                ok: true,
+                closed: autoClose.closed,
+                returned: names.length,
+            });
+        }
+
+        if (action === "reopen_item") {
+            if (event.closed_at) {
+                return res
+                    .status(409)
+                    .json({ error: "Előbb nyisd újra a kiadást." });
+            }
+            const itemId = parseInt(req.body?.itemId, 10);
+            if (!itemId) {
+                return res
+                    .status(400)
+                    .json({ error: "Hiányzó eszköz azonosító." });
+            }
+
+            const eventRows = await runSQL(
+                "SELECT equipment_log FROM events WHERE id = $1",
+                [eventId],
+            );
+            const logged = Array.isArray(eventRows[0]?.equipment_log)
+                ? eventRows[0].equipment_log
+                : [];
+            const entry = logged.find(
+                (e) => Number(e.id) === Number(itemId),
+            );
+            if (!entry) {
+                return res.status(400).json({
+                    error: "Ez az eszköz nem szerepel a kiadás visszavett tételi között.",
+                });
+            }
+
+            const itemRows = await runSQL(
+                "SELECT id, nev, allapot, event_id, leiras FROM szertar WHERE id = $1",
+                [itemId],
+            );
+            const item = itemRows[0];
+            if (!item) {
+                return res
+                    .status(404)
+                    .json({ error: "Az eszköz nem található." });
+            }
+            if (item.allapot === "elvitt" && Number(item.event_id) === eventId) {
+                return res
+                    .status(409)
+                    .json({ error: "Ez az eszköz már ki van adva ehhez a kiadáshoz." });
+            }
+            if (item.allapot === "elvitt") {
+                return res
+                    .status(409)
+                    .json({ error: "Az eszköz jelenleg más kiadásban van kint." });
+            }
+
+            const base =
+                item.leiras && item.leiras !== "NULL"
+                    ? item.leiras
+                          .replace(/\[Kiadás:.*?\]/g, "")
+                          .trim()
+                    : "";
+            const note = (entry.note || "").toString().trim();
+            const description = note
+                ? (base
+                      ? `${base} [Kiadás: ${note}]`
+                      : `[Kiadás: ${note}]`
+                  ).slice(0, 100)
+                : base.slice(0, 100);
+
+            await runSQL(
+                `UPDATE szertar
+                 SET allapot = 'elvitt', elvitel = true, elvitte = $1, datum = $2, datum_ig = $3,
+                     kiadta = $4, event_id = $5, leiras = $6
+                 WHERE id = $7`,
+                [
+                    entry.borrower || event.borrower_name || null,
+                    entry.startDate || null,
+                    entry.dueDate || null,
+                    entry.issuer || null,
+                    eventId,
+                    description,
+                    itemId,
+                ],
+            );
+
+            await runSQL(
+                `UPDATE events
+                 SET equipment_log = COALESCE((
+                     SELECT jsonb_agg(x)
+                     FROM jsonb_array_elements(COALESCE(equipment_log, '[]'::jsonb)) x
+                     WHERE COALESCE((x->>'id')::int, -1) <> $1
+                 ), '[]'::jsonb)
+                 WHERE id = $2`,
+                [itemId, eventId],
+            );
+
+            await logActivity(
+                ecsetKod,
+                userName,
+                `Visszavétel visszavonva: ${item.nev} (${event.title} – ${event.borrower_name})`,
+            );
+
+            return res.status(200).json({ ok: true });
+        }
+
+        if (action === "edit_loan") {
+            if (event.closed_at) {
+                return res
+                    .status(409)
+                    .json({ error: "Ez a kiadás már le van zárva." });
+            }
+            const borrowerName = (req.body?.borrowerName || "")
+                .toString()
+                .trim();
+            const startDate = req.body?.startDate || null;
+            const dueDate = req.body?.dueDate || null;
+            const notes = (req.body?.notes || "").toString().trim();
+            const cleanNotes = notes || null;
+            if (!borrowerName) {
+                return res
+                    .status(400)
+                    .json({ error: "A kölcsönző neve kötelező." });
+            }
+
+            await runSQL(
+                `UPDATE events
+                 SET borrower_name = $1, start_date = $2, due_date = $3, notes = $4
+                 WHERE id = $5`,
+                [borrowerName, startDate, dueDate, cleanNotes, eventId],
+            );
+
+            await runSQL(
+                `UPDATE szertar
+                 SET elvitte = $1, datum = $2, datum_ig = $3,
+                     leiras = CASE
+                         WHEN $4::text IS NULL THEN NULLIF(TRIM(REGEXP_REPLACE(COALESCE(leiras, ''), '\\[Kiadás:.*?\\]', '', 'g')), '')
+                         ELSE LEFT(TRIM(REGEXP_REPLACE(COALESCE(leiras, ''), '\\[Kiadás:.*?\\]', '', 'g')) || ' [Kiadás: ' || $4 || ']', 100)
+                     END
+                 WHERE event_id = $5 AND allapot = 'elvitt'`,
+                [borrowerName, startDate, dueDate, cleanNotes, eventId],
+            );
+
+            await logActivity(
+                ecsetKod,
+                userName,
+                `Kiadás adatai módosítva: ${event.title} (${event.borrower_name} → ${borrowerName})`,
+            );
+
+            return res.status(200).json({ ok: true });
         }
 
         if (action !== "settle") {

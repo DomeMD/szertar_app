@@ -10,6 +10,9 @@ Minden jelentős változás ebben a fájlban szerepel. A formátum a [Keep a Cha
 
 ### Hozzáadva
 
+- Aktív Kiadások: az eszköz „Adatok módosítása” gombbal a kiadás kölcsönzője, dátuma és megjegyzése javítható; a szerver az eseményt és a még kint lévő eszközöket együtt frissíti.
+- Aktív Kiadások: a visszahozott eszköz „Visszavétel visszavonása” gombbal újra kint lévőnek jelölhető; a szerver a naplóból előkeresi a kölcsön adatait, és visszaállítja az eszközre (csak nyitott kiadásnál).
+- Több tétel kiadása / Aktív Kiadások: az „Összes visszavétele” egyetlen kéréssel adja vissza a kiadás összes kint lévő eszközét, nem eszközönként külön kérésekkel.
 - Aktív Kiadások: a lezárt kiadás „Újranyitás” gombbal visszakerül a nyitottak közé, így később is elszámolható vagy módosítható.
 - Aktív Kiadások: a már rögzített fogyóeszköz-mennyiségek „Módosítás” gombbal javíthatók; a szerver a régi visszahozott/felhasznált mozgást lecseréli, és a készletet a különbözettel igazítja (0 értékkel az elszámolás törölhető).
 - Aktív Kiadások: „Összes rögzítése” gomb a nyitott kiadás kártyáján; ha minden nyitott tételnél ki van töltve a mennyiség, egy kéréssel rögzíti az összeset (a folyamatjelző pl. „2 / 3 tétel kitöltve” mutatja az állást).

@@ -1323,6 +1323,61 @@ textarea:focus {
     font-size: 0.85em;
 }
 
+.event-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.event-loan-edit {
+    border-top: 1px solid var(--container-border);
+    padding-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.event-loan-edit-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+}
+
+.event-loan-edit-grid label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.85em;
+    color: var(--text-muted);
+}
+
+.event-loan-edit-grid input {
+    padding: 6px 10px;
+    border: 1px solid var(--container-border);
+    border-radius: 8px;
+    background: var(--nav-bg);
+    color: var(--text-color);
+}
+
+.event-loan-edit-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.event-chip-action {
+    margin-left: 6px;
+    padding: 0 4px;
+    border: none;
+    background: transparent;
+    color: var(--primary-color);
+    cursor: pointer;
+    font-size: 0.95em;
+    vertical-align: middle;
+}
+
 @media (max-width: 768px) {
     .event-footer {
         justify-content: stretch;
@@ -1335,6 +1390,14 @@ textarea:focus {
     .event-line-inputs input {
         width: 100%;
         flex: 1 1 100px;
+    }
+
+    .event-loan-edit-actions {
+        flex-direction: column;
+    }
+
+    .event-loan-edit-actions button {
+        width: 100%;
     }
 }
 
