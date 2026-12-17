@@ -5,6 +5,7 @@ import {
     formatLocation,
     openAlertModal,
     openCheckoutModal,
+    openGroupCheckoutModal,
     openEditModal,
     openGroupEditModal,
     openConfirmModal,
@@ -20,6 +21,7 @@ let currentTab = "All";
 let currentBulkTab = "All";
 let currentStatus = "all";
 let bulkSelectedIds = new Set(); // Stores IDs selected for bulk loan
+const bulkGroupQuantities = new Map(); // Darabszámos tételek kiválasztott mennyiségei
 
 // --- VIEW 1: INVENTORY LOGIC ---
 const statusTabs = document.getElementById("statusTabs");
@@ -158,9 +160,16 @@ async function renderItems() {
         // A "Javítás alatt" jelző független a kiadás állapotától.
         filteredItems = filteredItems.filter((item) => item.javitas);
     } else if (currentStatus !== "all") {
-        filteredItems = filteredItems.filter(
-            (item) => item.allapot === currentStatus,
-        );
+        filteredItems = filteredItems.filter((item) => {
+            if (item.item_type === "group") {
+                if (currentStatus === "elvitt")
+                    return (Number(item.out_quantity) || 0) > 0;
+                if (currentStatus === "szertarban")
+                    return (Number(item.quantity) || 0) > 0;
+                return false;
+            }
+            return item.allapot === currentStatus;
+        });
     }
     if (categoryFilterDropdown && categoryFilterDropdown.value !== "all") {
         filteredItems = filteredItems.filter(
@@ -217,16 +226,43 @@ async function renderItems() {
         const header = document.createElement("div");
         header.className = "group-header";
 
+        const groupRows = group.filter((item) => item.item_type === "group");
+        const uniqueRows = group.filter((item) => item.item_type !== "group");
+        const allUniqueInStock = items.filter(
+            (item) =>
+                item.nev === nev &&
+                item.item_type !== "group" &&
+                item.allapot === "szertarban" &&
+                !item.event_id,
+        );
+        const canMerge =
+            window.userRole !== "user" && allUniqueInStock.length >= 2;
+
+        const badgeCount =
+            groupRows.reduce(
+                (sum, row) =>
+                    sum +
+                    (Number(row.quantity) || 0) +
+                    (Number(row.out_quantity) || 0),
+                0,
+            ) + uniqueRows.length;
+
         let groupActions = "";
         if (window.userRole !== "user") {
-            groupActions = `<button class="action-btn btn-slim group-edit-btn"><i class="ph ph-pencil-simple"></i> Szerkesztés</button>`;
+            groupActions = `
+                ${
+                    canMerge
+                        ? `<button class="action-btn btn-slim group-merge-btn"><i class="ph ph-git-merge"></i> Összevonás</button>`
+                        : ""
+                }
+                <button class="action-btn btn-slim group-edit-btn"><i class="ph ph-pencil-simple"></i> Szerkesztés</button>`;
         }
 
         header.innerHTML = `
             <h3 class="group-title">
                 <i class="ph ph-folder text-primary shrink-0"></i>
                 <span class="truncate">${nev}</span>
-                <span class="badge-pill">${group.length} db</span>
+                <span class="badge-pill">${badgeCount} db</span>
             </h3>
             <div class="group-actions">
                 ${groupActions}
@@ -238,6 +274,18 @@ async function renderItems() {
         subItemsContainer.className = "group-content"; // Default to closed
 
         header.addEventListener("click", (e) => {
+            if (e.target.closest(".group-merge-btn")) {
+                e.stopPropagation();
+                openConfirmModal(
+                    "Egyedi tételek összevonása",
+                    `Biztosan összevonod a(z) <strong>${nev}</strong> szertárban lévő egyedi tételit egy darabszámos tétellé?<br><br>Az összevont kódok a naplóba kerülnek.`,
+                    "merge_group",
+                    { name: nev },
+                    "var(--primary-color)",
+                    "Összevonás",
+                );
+                return;
+            }
             if (e.target.closest(".group-edit-btn")) {
                 e.stopPropagation();
                 openGroupEditModal(nev, group);
@@ -250,7 +298,96 @@ async function renderItems() {
             updateToggleAllBtnState();
         });
 
-        group.forEach((item) => {
+        // Darabszámos tételek: egy sor, elérhető és kint lévő darabszámmal.
+        groupRows.forEach((item) => {
+            const subItem = document.createElement("div");
+            subItem.className = "sub-item";
+            const available = Number(item.quantity) || 0;
+            const out = Number(item.out_quantity) || 0;
+
+            let subItemActions = "";
+            if (window.userRole !== "user") {
+                subItemActions = `
+                <div class="actions actions-tight">
+                    <button class="action-btn group-checkout-btn" data-id="${item.id}" ${available <= 0 ? "disabled" : ""}>
+                        <i class="ph ph-export"></i>
+                        Kiadás
+                    </button>
+                    <button class="action-btn edit-btn" data-id="${item.id}"><i class="ph ph-pencil-simple"></i> Szerkesztés</button>
+                    <button class="action-btn delete-btn" data-id="${item.id}"><i class="ph ph-trash"></i> Törlés</button>
+                </div>`;
+            }
+
+            subItem.innerHTML = `
+                <div class="flex-1">
+                    <p class="item-code">
+                        <strong>Kód:</strong> ${item.kod || "-"} | <strong class="text-primary">Kat:</strong> ${item.kategoria || "-"}
+                    </p>
+                    <div class="item-flags">
+                        <span class="status ${available > 0 ? "szertarban" : "elvitt"}">
+                            <i class="ph ${available > 0 ? "ph-check-circle" : "ph-warning-circle"}"></i> Elérhető: ${available} db
+                        </span>
+                        ${
+                            out > 0
+                                ? `<span class="status elvitt"><i class="ph ph-warning-circle"></i> Kint: ${out} db</span>`
+                                : ""
+                        }
+                        ${item.javitas ? `<span class="status repair"><i class="ph ph-wrench"></i> Javítás alatt</span>` : ""}
+                    </div>
+                    ${item.leiras && item.leiras !== "NULL" ? `<p class="item-note"><i class="ph ph-note"></i> ${item.leiras}</p>` : ""}
+                </div>
+                ${subItemActions}
+            `;
+
+            if (window.userRole !== "user") {
+                subItem
+                    .querySelector(".group-checkout-btn")
+                    .addEventListener("click", (e) => {
+                        e.stopPropagation();
+                        if (available <= 0) {
+                            openAlertModal(
+                                "Figyelem",
+                                "Nincs elérhető darab a kiadáshoz.",
+                                "var(--warning-color)",
+                            );
+                            return;
+                        }
+                        openGroupCheckoutModal(item);
+                    });
+
+                subItem
+                    .querySelector(".edit-btn")
+                    .addEventListener("click", (e) => {
+                        e.stopPropagation();
+                        openEditModal(item);
+                    });
+
+                subItem
+                    .querySelector(".delete-btn")
+                    .addEventListener("click", (e) => {
+                        e.stopPropagation();
+                        if (out > 0) {
+                            openAlertModal(
+                                "Nem törölhető",
+                                `A(z) <strong>${item.nev}</strong> tételből még ${out} db ki van adva. Előbb hozd vissza az Aktív Kiadásokban.`,
+                                "var(--warning-color)",
+                            );
+                            return;
+                        }
+                        openConfirmModal(
+                            "Törlés",
+                            `Biztosan törlöd ezt a tételt: <strong>${item.nev}</strong> (${available} db)?`,
+                            "delete",
+                            item,
+                            "var(--danger-color)",
+                        );
+                    });
+            }
+
+            subItemsContainer.appendChild(subItem);
+        });
+
+        uniqueRows.forEach((item) => {
             const subItem = document.createElement("div");
             subItem.className = "sub-item";
             const isSzertar = item.allapot === "szertarban";
@@ -373,8 +510,13 @@ function renderBulkTabs(items) {
 
 async function renderBulkLoanItems() {
     const items = await dbGetAllItems();
-    // Only show items currently in storage
-    let availableItems = items.filter((i) => i.allapot === "szertarban");
+    // Kiadható tételek: szertárban lévő egyedi tárgyak és a darabszámos
+    // tételek, amelyekből van elérhető darab.
+    let availableItems = items.filter(
+        (i) =>
+            (i.item_type === "group" && (Number(i.quantity) || 0) > 0) ||
+            (i.item_type !== "group" && i.allapot === "szertarban"),
+    );
 
     renderBulkTabs(availableItems);
 
@@ -384,8 +526,9 @@ async function renderBulkLoanItems() {
         );
     }
 
-    const searchVal =
-        document.getElementById("bulkSearchInput")?.value.toLowerCase() || "";
+    const searchVal = (
+        document.getElementById("bulkSearchInput")?.value || ""
+    ).toLowerCase();
     const sortVal =
         document.getElementById("bulkSortSelect")?.value || "name_asc";
 
@@ -404,22 +547,33 @@ async function renderBulkLoanItems() {
     // Ensure counter is accurate based on current selection
     updateBulkCounter();
 
-    // Group them visually for easier selection
-    const grouped = {};
+    // Egyedi és darabszámos tételek név szerint csoportosítva.
+    const groupedUnique = {};
+    const groupedCountable = {};
     availableItems.forEach((item) => {
-        let key = item.nev || "Egyéb";
-        if (!grouped[key]) grouped[key] = [];
-        grouped[key].push(item);
+        const key = item.nev || "Egyéb";
+        if (item.item_type === "group") {
+            if (!groupedCountable[key]) groupedCountable[key] = [];
+            groupedCountable[key].push(item);
+        } else {
+            if (!groupedUnique[key]) groupedUnique[key] = [];
+            groupedUnique[key].push(item);
+        }
     });
 
-    // Sort the groups
-    const sortedKeys = Object.keys(grouped).sort((a, b) => {
+    const sortedKeys = [
+        ...new Set([
+            ...Object.keys(groupedUnique),
+            ...Object.keys(groupedCountable),
+        ]),
+    ].sort((a, b) => {
         if (sortVal === "name_desc") return b.localeCompare(a);
         return a.localeCompare(b);
     });
 
     for (const key of sortedKeys) {
-        const group = grouped[key];
+        const group = groupedUnique[key] || [];
+        const countableRows = groupedCountable[key] || [];
         const groupHeader = document.createElement("div");
         groupHeader.className = "bulk-group-header";
 
@@ -428,29 +582,75 @@ async function renderBulkLoanItems() {
         title.innerHTML = `<i class="ph ${icon} text-primary"></i> ${key}`;
         title.className = "bulk-group-title";
 
-        const selectAllBtn = document.createElement("button");
-        selectAllBtn.className = "btn-secondary btn-slim";
-        const allSelected = group.every((item) => bulkSelectedIds.has(item.id));
-        if (allSelected) {
-            selectAllBtn.innerHTML =
-                "<i class='ph ph-x-square'></i> Csoport törlése";
-        } else {
-            selectAllBtn.innerHTML =
-                "<i class='ph ph-check-square'></i> Csoport kijelölése";
-        }
-
-        selectAllBtn.onclick = () => {
-            if (allSelected) {
-                group.forEach((item) => bulkSelectedIds.delete(item.id));
-            } else {
-                group.forEach((item) => bulkSelectedIds.add(item.id));
-            }
-            renderBulkLoanItems();
-        };
-
         groupHeader.appendChild(title);
-        groupHeader.appendChild(selectAllBtn);
+
+        let selectAllBtn = null;
+        if (group.length > 0) {
+            selectAllBtn = document.createElement("button");
+            selectAllBtn.className = "btn-secondary btn-slim";
+            const allSelected = group.every((item) =>
+                bulkSelectedIds.has(item.id),
+            );
+            if (allSelected) {
+                selectAllBtn.innerHTML =
+                    "<i class='ph ph-x-square'></i> Csoport törlése";
+            } else {
+                selectAllBtn.innerHTML =
+                    "<i class='ph ph-check-square'></i> Csoport kijelölése";
+            }
+
+            selectAllBtn.onclick = () => {
+                if (allSelected) {
+                    group.forEach((item) => bulkSelectedIds.delete(item.id));
+                } else {
+                    group.forEach((item) => bulkSelectedIds.add(item.id));
+                }
+                renderBulkLoanItems();
+            };
+            groupHeader.appendChild(selectAllBtn);
+        }
         bulkGrid.appendChild(groupHeader);
+
+        // Darabszámos tételek: mennyiség mező a jelölőnégyzet helyett.
+        countableRows
+            .sort((a, b) => (a.kod || "").localeCompare(b.kod || ""))
+            .forEach((item) => {
+                const available = Math.max(
+                    0,
+                    parseInt(item.quantity, 10) || 0,
+                );
+                let current = Number(bulkGroupQuantities.get(item.id)) || 0;
+                if (current > available) {
+                    current = available;
+                    bulkGroupQuantities.set(item.id, current);
+                }
+                const card = document.createElement("div");
+                card.className = "sub-item bulk-countable-row";
+                card.dataset.groupId = item.id;
+                card.innerHTML = `
+                <div class="w-full">
+                    <p class="bulk-item-code"><strong>${item.nev || key}</strong> <span class="badge-pill">Darabszámos</span></p>
+                    <p class="bulk-item-meta"><i class="ph ph-map-pin"></i> Hely: ${formatLocation(item.helyszin)} · Kód: ${item.kod || "-"} · Elérhető: ${available} db</p>
+                    <div class="bulk-group-qty-row">
+                        <label for="bulkGroupQty-${item.id}">Kiadandó mennyiség (db):</label>
+                        <input type="number" id="bulkGroupQty-${item.id}" class="field bulk-group-qty-input" min="0" max="${available}" step="1" value="${current > 0 ? current : ""}" data-group-id="${item.id}" />
+                    </div>
+                </div>`;
+                const input = card.querySelector(".bulk-group-qty-input");
+                input.addEventListener("input", () => {
+                    let qty = parseInt(input.value, 10);
+                    if (!Number.isFinite(qty) || qty < 0) qty = 0;
+                    if (qty > available) {
+                        qty = available;
+                        input.value = String(qty);
+                    }
+                    if (qty > 0) bulkGroupQuantities.set(item.id, qty);
+                    else bulkGroupQuantities.delete(item.id);
+                    updateBulkCounter();
+                });
+                input.addEventListener("click", (e) => e.stopPropagation());
+                bulkGrid.appendChild(card);
+            });
 
         group.sort((a, b) => (a.kod || "").localeCompare(b.kod || ""));
 
@@ -488,10 +688,21 @@ async function renderBulkLoanItems() {
     }
 }
 
+function getBulkGroupSelection() {
+    return [...bulkGroupQuantities.entries()]
+        .filter(([, quantity]) => Number(quantity) > 0)
+        .map(([itemId, quantity]) => ({
+            itemId: Number(itemId),
+            quantity: Number(quantity),
+        }));
+}
+window.getBulkGroupSelection = getBulkGroupSelection;
+
 // Egyetlen közös számláló: eszközök + fogyóeszközök. Mindkettő lehet üres,
 // de legalább az egyik kell a mentéshez.
 function updateBulkCounter() {
-    const equipmentCount = bulkSelectedIds.size;
+    const groupCount = getBulkGroupSelection().length;
+    const equipmentCount = bulkSelectedIds.size + groupCount;
     const consumableCount = window.getBulkIssueSelection
         ? window.getBulkIssueSelection().length
         : 0;
@@ -536,6 +747,7 @@ window.hasBulkEquipmentSelection = () => bulkSelectedIds.size > 0;
 // A kijelölések törlése a „Több tétel kiadása” nézetből is hívható.
 window.clearBulkEquipmentSelection = () => {
     bulkSelectedIds.clear();
+    bulkGroupQuantities.clear();
     renderBulkLoanItems();
 };
 
@@ -555,8 +767,13 @@ document
         const consumableItems = window.getBulkIssueSelection
             ? window.getBulkIssueSelection()
             : [];
+        const groupItems = getBulkGroupSelection();
 
-        if (bulkSelectedIds.size === 0 && consumableItems.length === 0) {
+        if (
+            bulkSelectedIds.size === 0 &&
+            consumableItems.length === 0 &&
+            groupItems.length === 0
+        ) {
             openAlertModal(
                 "Figyelem",
                 "Válassz ki legalább egy elemet!",
@@ -587,6 +804,7 @@ document
                         quantity: i.quantity,
                     })),
                     equipmentIds: [...bulkSelectedIds],
+                    groupItems,
                 }),
             });
             eventResult = await res.json().catch(() => ({}));
@@ -624,10 +842,18 @@ document
             },
         );
 
+        const groupNamesForEmail = groupItems.map((g) => {
+            const item = allItems.find((i) => i.id == g.itemId);
+            const nev = item ? item.nev : "Ismeretlen tétel";
+            const kod = item && item.kod ? `, (${item.kod})` : "";
+            return `${nev} ${g.quantity} db${kod}`;
+        });
+
         // Send bulk email
         await sendEmailNotification(
             [
                 ...itemNamesForEmail,
+                ...groupNamesForEmail,
                 ...consumableItems.map((i) =>
                     `${i.name} ${i.quantity} ${i.unitLabel}`.trim(),
                 ),
@@ -641,11 +867,12 @@ document
 
         openAlertModal(
             "Siker!",
-            `Kiadás rögzítve: ${eventResult.consumables || 0} fogyóeszköz, ${eventResult.equipment || 0} eszköz.`,
+            `Kiadás rögzítve: ${eventResult.consumables || 0} fogyóeszköz, ${eventResult.equipment || 0} eszköz, ${eventResult.groupItems || 0} darabszámos tétel.`,
             "var(--success-color)",
         );
         document.getElementById("bulkLoanForm").reset();
         bulkSelectedIds.clear();
+        bulkGroupQuantities.clear();
         window.resetBulkIssuePanel?.();
         renderBulkLoanItems();
 
@@ -787,14 +1014,37 @@ document.getElementById("addItemForm").addEventListener("submit", async (e) => {
     const datum = null;
     const datum_ig = null;
 
+    const itemType =
+        document.getElementById("itemType")?.value === "group"
+            ? "group"
+            : "unique";
+    let quantity = 1;
+    if (itemType === "group") {
+        const rawQty = document.getElementById("itemQuantity")?.value;
+        const parsedQty = Number(rawQty);
+        if (
+            String(rawQty ?? "").trim() === "" ||
+            !Number.isInteger(parsedQty) ||
+            parsedQty < 1
+        ) {
+            openAlertModal(
+                "Figyelem",
+                "Adj meg legalább 1 darabot a darabszámos tételhez.",
+                "var(--warning-color)",
+            );
+            return;
+        }
+        quantity = parsedQty;
+    }
+
     const submitBtn = e.target.querySelector('button[type="submit"]');
     const originalText = submitBtn.innerHTML;
     submitBtn.innerHTML = '<i class="ph ph-spinner ph-spin"></i> Hozzáadás...';
     submitBtn.disabled = true;
 
     await executeSQL(
-        `INSERT INTO szertar (nev, kod, sorszam, helyszin, allapot, elvitel, elvitte, datum, datum_ig, leiras, kategoria)
-         VALUES ($1, $2, (SELECT COALESCE(MAX(sorszam), 0) + 1 FROM szertar), $3, $4, $5, $6, $7, $8, $9, $10)`,
+        `INSERT INTO szertar (nev, kod, sorszam, helyszin, allapot, elvitel, elvitte, datum, datum_ig, leiras, kategoria, item_type, quantity)
+         VALUES ($1, $2, (SELECT COALESCE(MAX(sorszam), 0) + 1 FROM szertar), $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
         [
             name,
             code,
@@ -806,11 +1056,19 @@ document.getElementById("addItemForm").addEventListener("submit", async (e) => {
             datum_ig,
             description,
             category,
+            itemType,
+            quantity,
         ],
         `Létrehozta: ${name} (${code})`,
     );
 
     document.getElementById("addItemForm").reset();
+    // A típuskártyák és a darabszám mező vizuális visszaállítása.
+    document.querySelectorAll("#addTypeGrid .loc-card").forEach((card) => {
+        card.classList.toggle("selected", card.dataset.val === "unique");
+    });
+    document.getElementById("itemType").value = "unique";
+    document.getElementById("itemQuantityGroup")?.classList.add("is-hidden");
     openAlertModal(
         "Siker!",
         "Új elem sikeresen hozzáadva!",

@@ -1155,6 +1155,22 @@ textarea:focus {
     gap: 8px;
 }
 
+.event-group-lines {
+    margin-top: 8px;
+}
+
+.bulk-group-qty-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+}
+
+.bulk-group-qty-input {
+    width: 96px;
+}
+
 .event-line {
     display: flex;
     align-items: center;

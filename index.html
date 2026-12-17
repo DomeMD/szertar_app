@@ -426,6 +426,42 @@
                         </div>
 
                         <div class="form-group">
+                            <label>Tétel típusa:</label>
+                            <div class="location-grid" id="addTypeGrid">
+                                <div
+                                    class="loc-card selected"
+                                    data-val="unique"
+                                >
+                                    Egyedi tétel
+                                </div>
+                                <div class="loc-card" data-val="group">
+                                    Darabszámos tétel
+                                </div>
+                            </div>
+                            <input
+                                type="hidden"
+                                id="itemType"
+                                value="unique"
+                            />
+                        </div>
+
+                        <div
+                            class="form-group is-hidden"
+                            id="itemQuantityGroup"
+                        >
+                            <label for="itemQuantity"
+                                >Darabszám (Kötelező):</label
+                            >
+                            <input
+                                type="number"
+                                id="itemQuantity"
+                                min="1"
+                                step="1"
+                                value="1"
+                            />
+                        </div>
+
+                        <div class="form-group">
                             <label for="itemDescription">Leírás:</label>
                             <textarea
                                 id="itemDescription"

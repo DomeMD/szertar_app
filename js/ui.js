@@ -173,7 +173,118 @@ if (modalForm) {
                     borrowedEndDate: currentModalItem.datum_ig,
                     issuerName: currentModalItem.kiadta,
                 };
+                let newGroupQuantity = null;
+                if (currentModalItem.item_type === "group") {
+                    const rawQty =
+                        document.getElementById("modalQuantity")?.value;
+                    const parsedQty = Number(rawQty);
+                    if (
+                        rawQty === undefined ||
+                        String(rawQty).trim() === "" ||
+                        !Number.isInteger(parsedQty) ||
+                        parsedQty < 0
+                    ) {
+                        throw new Error(
+                            "Adj meg egy nem negatív egész darabszámot.",
+                        );
+                    }
+                    newGroupQuantity = parsedQty;
+                }
                 await dbUpdateItem(currentModalItem.id, updatedFields);
+                if (
+                    newGroupQuantity !== null &&
+                    newGroupQuantity !==
+                        (Number(currentModalItem.quantity) || 0)
+                ) {
+                    const res = await fetch("/api/equipment/stock", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            itemId: currentModalItem.id,
+                            quantity: newGroupQuantity,
+                        }),
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) {
+                        throw new Error(
+                            data.error ||
+                                "Hiba a darabszám módosítása során.",
+                        );
+                    }
+                }
+            } else if (currentModalAction === "merge_group") {
+                const mergedName = currentModalItem.name;
+                const res = await fetch("/api/equipment/merge", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ name: mergedName }),
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    throw new Error(data.error || "Hiba az összevonás során.");
+                }
+                closeModal();
+                renderItems();
+                setTimeout(
+                    () =>
+                        openAlertModal(
+                            "Siker!",
+                            `Összevonva ${data.merged} tétel: <strong>${mergedName}</strong> (${data.quantity} db).`,
+                            "var(--success-color)",
+                        ),
+                    0,
+                );
+                return;
+            } else if (currentModalAction === "checkout_group") {
+                const qtyRaw = document.getElementById("modalGroupQty").value;
+                const qty = Number(qtyRaw);
+                const borrower = document
+                    .getElementById("modalBorrower")
+                    .value.trim();
+                const dateVal =
+                    document.getElementById("modalBorrowDate").value;
+                const endDateVal =
+                    document.getElementById("modalBorrowEndDate").value;
+                const available = Number(currentModalItem.quantity) || 0;
+                if (!Number.isInteger(qty) || qty <= 0) {
+                    throw new Error("Adj meg pozitív egész mennyiséget.");
+                }
+                if (qty > available) {
+                    throw new Error(`Legfeljebb ${available} db adható ki.`);
+                }
+                if (!borrower) {
+                    throw new Error("A kölcsönző neve kötelező.");
+                }
+                const res = await fetch("/api/events", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        title: borrower,
+                        borrowerName: borrower,
+                        startDate: dateVal,
+                        dueDate: endDateVal,
+                        notes: "",
+                        items: [],
+                        equipmentIds: [],
+                        groupItems: [
+                            { itemId: currentModalItem.id, quantity: qty },
+                        ],
+                    }),
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    throw new Error(
+                        data.error || "Hiba a kiadás rögzítésekor.",
+                    );
+                }
+                await sendEmailNotification(
+                    [
+                        `${currentModalItem.nev} ${qty} db, (${currentModalItem.kod || "-"})`,
+                    ],
+                    borrower,
+                    currentModalItem.leiras || "",
+                    `${new Date(dateVal).toLocaleDateString()} - ${new Date(endDateVal).toLocaleDateString()}`,
+                );
             } else if (currentModalAction === "edit_group") {
                 const newName = document.getElementById("modalGroupName").value;
                 const newDesc = document.getElementById("modalGroupDesc").value;
@@ -415,6 +526,35 @@ function openCheckoutModal(item) {
     setTimeout(() => document.getElementById("modalBorrower").focus(), 100);
 }
 
+// Darabszámos tétel kiadása: mennyiséggel, esemény (Aktív Kiadások) létrehozásával.
+function openGroupCheckoutModal(item) {
+    resetModalButtons();
+    currentModalAction = "checkout_group";
+    currentModalItem = item;
+    const available = Number(item.quantity) || 0;
+    modalTitle.innerHTML = `<i class="ph ph-export text-primary"></i> Kiadás: ${item.nev} (${available} db elérhető)`;
+    modalDynamicFields.innerHTML = `
+        <div class="form-group">
+            <label for="modalGroupQty">Mennyiség (db):</label>
+            <input type="number" id="modalGroupQty" min="1" max="${available}" step="1" value="1" required />
+        </div>
+        <div class="form-group">
+            <label for="modalBorrower">Kinek adod ki?</label>
+            <input type="text" id="modalBorrower" required placeholder="Név..." />
+        </div>
+        <div class="form-group">
+            <label for="modalBorrowDate">Kiadás Dátuma (Kezdete - Kötelező):</label>
+            <input type="date" id="modalBorrowDate" required value="${new Date().toISOString().split("T")[0]}" />
+        </div>
+        <div class="form-group">
+            <label for="modalBorrowEndDate">Kiadás Dátuma (Vége - Kötelező):</label>
+            <input type="date" id="modalBorrowEndDate" required />
+        </div>
+    `;
+    appModal.classList.add("show");
+    setTimeout(() => document.getElementById("modalBorrower")?.focus(), 100);
+}
+
 function openEditModal(item) {
     resetModalButtons();
     currentModalAction = "edit";
@@ -429,6 +569,14 @@ function openEditModal(item) {
             <label for="modalCode">Kód:</label>
             <input type="text" id="modalCode" value="${item.kod || ""}" />
         </div>
+        ${
+            item.item_type === "group"
+                ? `<div class="form-group">
+            <label for="modalQuantity">Darabszám (elérhető készlet):</label>
+            <input type="number" id="modalQuantity" min="0" step="1" value="${Number(item.quantity) || 0}" />
+        </div>`
+                : ""
+        }
         <div class="form-group">
             <label for="modalDesc">Leírás:</label>
             <textarea id="modalDesc" rows="3">${item.leiras && item.leiras !== "NULL" ? item.leiras : ""}</textarea>
@@ -584,6 +732,14 @@ renderAddItemGrids();
 
 setupLocationCards("addLocationGrid", "itemLocation");
 setupLocationCards("addCategoryGrid", "itemCategory");
+setupLocationCards("addTypeGrid", "itemType");
+
+document.getElementById("addTypeGrid")?.addEventListener("click", () => {
+    const isGroup = document.getElementById("itemType")?.value === "group";
+    document
+        .getElementById("itemQuantityGroup")
+        ?.classList.toggle("is-hidden", !isGroup);
+});
 
 export {
     appModal,
@@ -595,6 +751,7 @@ export {
     closeModal,
     resetModalButtons,
     openCheckoutModal,
+    openGroupCheckoutModal,
     openEditModal,
     openGroupEditModal,
     openConfirmModal,

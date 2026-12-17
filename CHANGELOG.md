@@ -10,6 +10,10 @@ Minden jelentős változás ebben a fájlban szerepel. A formátum a [Keep a Cha
 
 ### Hozzáadva
 
+- Készlet: új darabszámos (nem egyedi) tétel típus az „Új tárgy” űrlapon; az azonos tárgyak (pl. 5 kés) egy sorban, közös elérhető és kint lévő darabszámmal jelennek meg. Kiadásnál mennyiség adható meg, a tétel az Aktív Kiadásokban részlegesen is elszámolható (visszahozott mennyiség rögzítése és javítása), az esemény pedig automatikusan lezárul, ha minden tétel el van számolva. A készletjavítás naplózott mozgásként (`szertar_issues`) kerül be.
+- Készlet: a csoport „Összevonás” gombja az azonos nevű, szertárban lévő egyedi tételeket egy darabszámos tétellé alakítja (ha már van ilyen, ahhoz adja hozzá); az összevont kódok a naplóba kerülnek. A darabszámos tétel csak akkor törölhető, ha nincs kiadva belőle darab.
+- Több tétel kiadása: a darabszámos tételek jelölőnégyzet helyett mennyiség mezővel jelennek meg, és a kiadásuk az esemény részeként történik.
+- Adatbázis: a `szertar` tábla új `item_type` és `quantity` oszlopa, valamint az új `szertar_issues` tábla (a `db/schema.sql` idempotensen hozzáadja a meglévő adatbázishoz is). A korábbi sorok egyedi tételként működnek tovább, adatmigráció nélkül.
 - Aktív Kiadások: az eszköz „Adatok módosítása” gombbal a kiadás kölcsönzője, dátuma és megjegyzése javítható; a szerver az eseményt és a még kint lévő eszközöket együtt frissíti.
 - Aktív Kiadások: a visszahozott eszköz „Visszavétel visszavonása” gombbal újra kint lévőnek jelölhető; a szerver a naplóból előkeresi a kölcsön adatait, és visszaállítja az eszközre (csak nyitott kiadásnál).
 - Több tétel kiadása / Aktív Kiadások: az „Összes visszavétele” egyetlen kéréssel adja vissza a kiadás összes kint lévő eszközét, nem eszközönként külön kérésekkel.

@@ -60,7 +60,13 @@ async function executeSQL(query, params = [], logMessage = null) {
 
 async function dbGetAllItems() {
     return await executeSQL(
-        "SELECT id, nev, kod, sorszam, helyszin, kategoria, allapot, javitas, elvitel, elvitte, datum, datum_ig, leiras, kiadta, event_id FROM szertar ORDER BY nev ASC, sorszam ASC",
+        `SELECT s.id, s.nev, s.kod, s.sorszam, s.helyszin, s.kategoria, s.allapot, s.javitas, s.elvitel, s.elvitte, s.datum, s.datum_ig, s.leiras, s.kiadta, s.event_id,
+                COALESCE(s.item_type, 'unique') AS item_type, COALESCE(s.quantity, 1) AS quantity,
+                COALESCE((
+                    SELECT SUM(CASE WHEN i.kind = 'kiadas' THEN i.quantity WHEN i.kind = 'visszahozott' THEN -i.quantity ELSE 0 END)
+                    FROM szertar_issues i WHERE i.szertar_id = s.id
+                ), 0) AS out_quantity
+         FROM szertar s ORDER BY s.nev ASC, s.sorszam ASC`,
     );
 }
 

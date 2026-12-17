@@ -134,6 +134,15 @@ async function handleList(req, res) {
                 `SELECT id, nev, kod, allapot, event_id FROM szertar WHERE event_id IS NOT NULL`,
             );
 
+            const issueRows = await runSQL(
+                `SELECT i.event_id, i.szertar_id, i.kind, i.quantity, i.note, i.created_at,
+                        COALESCE(s.nev, 'Törölt tétel') AS name, s.kod
+                 FROM szertar_issues i
+                 LEFT JOIN szertar s ON s.id = i.szertar_id
+                 WHERE i.event_id IS NOT NULL
+                 ORDER BY i.id ASC`,
+            );
+
             const movementsByEvent = new Map();
             (movementRows || []).forEach((m) => {
                 if (!movementsByEvent.has(m.event_id))
@@ -150,6 +159,36 @@ async function handleList(req, res) {
                     nev: item.nev,
                     kod: item.kod,
                     returned: item.allapot !== "elvitt",
+                });
+            });
+
+            // Darabszámos eszközök: eseményenként és tételenként összesítve.
+            const groupLinesByEvent = new Map();
+            (issueRows || []).forEach((m) => {
+                if (m.kind !== "kiadas" && m.kind !== "visszahozott") return;
+                if (!groupLinesByEvent.has(m.event_id))
+                    groupLinesByEvent.set(m.event_id, new Map());
+                const lines = groupLinesByEvent.get(m.event_id);
+                const key = Number(m.szertar_id);
+                if (!lines.has(key)) {
+                    lines.set(key, {
+                        itemId: key,
+                        name: m.name,
+                        code: m.kod,
+                        issued: 0,
+                        returned: 0,
+                        movements: [],
+                    });
+                }
+                const line = lines.get(key);
+                const qty = Number(m.quantity) || 0;
+                if (m.kind === "kiadas") line.issued += qty;
+                else line.returned += qty;
+                line.movements.push({
+                    kind: m.kind,
+                    quantity: qty,
+                    note: m.note,
+                    createdAt: m.created_at,
                 });
             });
 
@@ -216,6 +255,12 @@ async function handleList(req, res) {
                     ...e,
                     items,
                     equipment,
+                    groupItems: [
+                        ...(groupLinesByEvent.get(e.id) || new Map()).values(),
+                    ].map((l) => ({
+                        ...l,
+                        outstanding: Math.max(0, l.issued - l.returned),
+                    })),
                 };
             });
 
@@ -232,6 +277,7 @@ async function handleList(req, res) {
                 items,
                 szertarIds,
                 equipmentIds,
+                groupItems: rawGroupItems,
             } = req.body || {};
 
             const cleanTitle = (title || borrowerName || "").toString().trim();
@@ -272,7 +318,24 @@ async function handleList(req, res) {
                 ),
             ];
 
-            if (consItems.length === 0 && equipIds.length === 0) {
+            // Darabszámos tételek: { itemId, quantity } sorok, azonos tétel
+            // többszöri szereplése esetén összeadva.
+            const groupMap = new Map();
+            (Array.isArray(rawGroupItems) ? rawGroupItems : []).forEach((g) => {
+                const itemId = parseInt(g?.itemId, 10);
+                const quantity = parseInt(g?.quantity, 10);
+                if (!itemId || !(quantity > 0)) return;
+                groupMap.set(itemId, (groupMap.get(itemId) || 0) + quantity);
+            });
+            const groupItems = [...groupMap.entries()].map(
+                ([itemId, quantity]) => ({ itemId, quantity }),
+            );
+
+            if (
+                consItems.length === 0 &&
+                equipIds.length === 0 &&
+                groupItems.length === 0
+            ) {
                 return res
                     .status(400)
                     .json({
@@ -308,7 +371,7 @@ async function handleList(req, res) {
             const wantedEquipment = [];
             if (equipIds.length > 0) {
                 const allItems = await runSQL(
-                    "SELECT id, nev, leiras, allapot FROM szertar",
+                    "SELECT id, nev, leiras, allapot, item_type FROM szertar",
                 );
                 const byId = new Map(
                     (allItems || []).map((row) => [Number(row.id), row]),
@@ -320,12 +383,49 @@ async function handleList(req, res) {
                             .status(400)
                             .json({ error: `Ismeretlen eszköz (#${id}).` });
                     }
+                    if (row.item_type === "group") {
+                        return res.status(400).json({
+                            error: `A darabszámos tétel csak mennyiséggel adható ki: ${row.nev || `#${id}`}.`,
+                        });
+                    }
                     if (row.allapot !== "szertarban") {
                         return res.status(409).json({
                             error: `Az eszköz nincs raktáron: ${row.nev || `#${id}`}.`,
                         });
                     }
                     wantedEquipment.push(row);
+                }
+            }
+
+            // Darabszámos tételek ellenőrzése: csak csoportos tétel adható ki,
+            // legfeljebb a raktáron lévő darabszámig.
+            const wantedGroups = [];
+            if (groupItems.length > 0) {
+                const allItems = await runSQL(
+                    "SELECT id, nev, kod, item_type, quantity FROM szertar",
+                );
+                const byId = new Map(
+                    (allItems || []).map((row) => [Number(row.id), row]),
+                );
+                for (const g of groupItems) {
+                    const row = byId.get(Number(g.itemId));
+                    if (!row) {
+                        return res.status(400).json({
+                            error: `Ismeretlen eszköz (#${g.itemId}).`,
+                        });
+                    }
+                    if (row.item_type !== "group") {
+                        return res.status(400).json({
+                            error: `Ez az eszköz nem darabszámos tétel: ${row.nev || `#${g.itemId}`}.`,
+                        });
+                    }
+                    const available = parseInt(row.quantity, 10) || 0;
+                    if (g.quantity > available) {
+                        return res.status(409).json({
+                            error: `Nincs elég készlet: ${row.nev || `#${g.itemId}`} (elérhető: ${available} db).`,
+                        });
+                    }
+                    wantedGroups.push({ row, requested: g.quantity });
                 }
             }
 
@@ -377,9 +477,10 @@ async function handleList(req, res) {
                 appliedConsumables.push(item);
             }
 
-            // Ha időközben elfogyott a készlet, a korábbi levonásokat és a
-            // létrehozott eseményt visszavonjuk.
-            if (failedConsumable) {
+            const appliedGroups = [];
+            // Visszavonás: a korábbi fogyóeszköz- és darabszámos levonásokat,
+            // valamint a létrehozott eseményt törli.
+            const rollbackEvent = async () => {
                 for (const item of appliedConsumables) {
                     await runSQL(
                         "DELETE FROM consumable_movements WHERE event_id = $1 AND consumable_id = $2 AND kind = 'kiadas'",
@@ -390,12 +491,54 @@ async function handleList(req, res) {
                         [item.quantity, item.consumableId],
                     );
                 }
-                await runSQL("DELETE FROM events WHERE id = $1", [
-                    eventId,
-                ]);
+                for (const g of appliedGroups) {
+                    await runSQL(
+                        "DELETE FROM szertar_issues WHERE event_id = $1 AND szertar_id = $2 AND kind = 'kiadas'",
+                        [eventId, g.row.id],
+                    );
+                    await runSQL(
+                        "UPDATE szertar SET quantity = quantity + $1::int WHERE id = $2",
+                        [g.requested, g.row.id],
+                    );
+                }
+                await runSQL("DELETE FROM events WHERE id = $1", [eventId]);
+            };
+
+            // Ha időközben elfogyott a készlet, a korábbi levonásokat és a
+            // létrehozott eseményt visszavonjuk.
+            if (failedConsumable) {
+                await rollbackEvent();
                 const c = consumablesById.get(failedConsumable.consumableId);
                 return res.status(409).json({
                     error: `Nincs elég készlet: ${c ? c.name : `#${failedConsumable.consumableId}`} (időközben elfogyott).`,
+                });
+            }
+
+            let failedGroup = null;
+            for (const g of wantedGroups) {
+                const moved = await runSQL(
+                    `WITH upd AS (
+                        UPDATE szertar
+                        SET quantity = quantity - $1::int
+                        WHERE id = $2 AND item_type = 'group' AND quantity >= $1::int
+                        RETURNING id
+                    )
+                    INSERT INTO szertar_issues (szertar_id, event_id, kind, quantity, note, created_by)
+                    SELECT id, $3, 'kiadas', $1::int, $4, $5 FROM upd
+                    RETURNING id`,
+                    [g.requested, g.row.id, eventId, cleanNotes, userName],
+                );
+                if (!moved || moved.length === 0) {
+                    failedGroup = g;
+                    break;
+                }
+                appliedGroups.push(g);
+            }
+
+            if (failedGroup) {
+                await rollbackEvent();
+                return res.status(409).json({
+                    error: `Nincs elég készlet: ${failedGroup.row.nev || `#${failedGroup.row.id}`} (időközben elfogyott).`,
                 });
             }
 
@@ -435,7 +578,7 @@ async function handleList(req, res) {
             await logActivity(
                 ecsetKod,
                 userName,
-                `Kiadás rögzítve: ${cleanTitle} (${cleanBorrower}) – ${consItems.length} fogyóeszköz, ${equipment.length} eszköz`,
+                `Kiadás rögzítve: ${cleanTitle} (${cleanBorrower}) – ${consItems.length} fogyóeszköz, ${equipment.length} eszköz, ${appliedGroups.length} darabszámos tétel`,
             );
 
             return res.status(201).json({
@@ -444,6 +587,7 @@ async function handleList(req, res) {
                 borrowerName: cleanBorrower,
                 consumables: consItems.length,
                 equipment: equipment.length,
+                groupItems: appliedGroups.length,
             });
         }
 
@@ -553,7 +697,26 @@ async function handleEvent(req, res) {
             [eventId],
         );
         const openEquipment = parseInt(equipmentRows[0]?.open, 10) || 0;
-        const done = !stillOpen && openEquipment === 0;
+
+        const issueRows = await runSQL(
+            "SELECT szertar_id, kind, quantity FROM szertar_issues WHERE event_id = $1",
+            [eventId],
+        );
+        const groupStats = new Map();
+        (issueRows || []).forEach((m) => {
+            if (m.kind !== "kiadas" && m.kind !== "visszahozott") return;
+            const key = Number(m.szertar_id);
+            if (!groupStats.has(key))
+                groupStats.set(key, { issued: 0, returned: 0 });
+            const s = groupStats.get(key);
+            const qty = Number(m.quantity) || 0;
+            if (m.kind === "kiadas") s.issued += qty;
+            else s.returned += qty;
+        });
+        const groupOpen = [...groupStats.values()].some(
+            (s) => s.issued - s.returned > 0.0001,
+        );
+        const done = !stillOpen && openEquipment === 0 && !groupOpen;
 
         if (done) {
             await runSQL(
@@ -669,7 +832,7 @@ async function handleEvent(req, res) {
             }
 
             const itemRows = await runSQL(
-                "SELECT id, nev, kod, leiras, event_id, elvitte, datum, datum_ig, kiadta FROM szertar WHERE id = $1",
+                "SELECT id, nev, kod, leiras, event_id, elvitte, datum, datum_ig, kiadta, item_type FROM szertar WHERE id = $1",
                 [itemId],
             );
             const item = itemRows[0];
@@ -677,6 +840,11 @@ async function handleEvent(req, res) {
                 return res
                     .status(404)
                     .json({ error: "Az eszköz nem található." });
+            }
+            if (item.item_type === "group") {
+                return res.status(400).json({
+                    error: "A darabszámos tétel visszavétele az Aktív Kiadásokban, mennyiséggel történik.",
+                });
             }
             if (Number(item.event_id) !== eventId) {
                 return res
@@ -1014,6 +1182,188 @@ async function handleEvent(req, res) {
             );
 
             return res.status(200).json({ ok: true });
+        }
+
+        // Darabszámos tétel elszámolása / visszahozott mennyiségének javítása.
+        // PUT { action: "settle_group", lines: [{ itemId, returned }], replace }
+        if (action === "settle_group") {
+            if (event.closed_at) {
+                return res
+                    .status(409)
+                    .json({ error: "Ez a kiadás már le van zárva." });
+            }
+            const lines = Array.isArray(req.body?.lines)
+                ? req.body.lines
+                : [];
+            if (lines.length === 0) {
+                return res
+                    .status(400)
+                    .json({ error: "Nincs rögzíthető tétel." });
+            }
+            const note = (req.body?.note || "").toString().trim() || null;
+            const replace = req.body?.replace === true;
+
+            const issueRows = await runSQL(
+                "SELECT szertar_id, kind, quantity FROM szertar_issues WHERE event_id = $1",
+                [eventId],
+            );
+            const statsByItem = new Map();
+            (issueRows || []).forEach((m) => {
+                if (m.kind !== "kiadas" && m.kind !== "visszahozott") return;
+                const key = Number(m.szertar_id);
+                if (!statsByItem.has(key))
+                    statsByItem.set(key, { issued: 0, returned: 0 });
+                const s = statsByItem.get(key);
+                const qty = Number(m.quantity) || 0;
+                if (m.kind === "kiadas") s.issued += qty;
+                else s.returned += qty;
+            });
+
+            const itemRows = await runSQL(
+                "SELECT id, nev, quantity FROM szertar WHERE item_type = 'group'",
+            );
+            const nameById = new Map(
+                (itemRows || []).map((row) => [Number(row.id), row.nev]),
+            );
+            const stockById = new Map(
+                (itemRows || []).map((row) => [
+                    Number(row.id),
+                    parseInt(row.quantity, 10) || 0,
+                ]),
+            );
+
+            const parsedLines = [];
+            const seenIds = new Set();
+            for (const raw of lines) {
+                const itemId = parseInt(raw?.itemId, 10);
+                const rawReturned = raw?.returned;
+                const returned =
+                    rawReturned === "" || rawReturned === null ||
+                    rawReturned === undefined
+                        ? NaN
+                        : Number(rawReturned);
+                if (!itemId) continue;
+                if (replace && seenIds.has(itemId)) {
+                    return res.status(400).json({
+                        error: "Egy tétel csak egyszer szerepelhet.",
+                    });
+                }
+                if (
+                    !Number.isInteger(returned) ||
+                    returned < 0
+                ) {
+                    return res.status(400).json({
+                        error: "A visszahozott mennyiség nem negatív egész szám legyen.",
+                    });
+                }
+                if (returned === 0 && !replace) continue;
+
+                const stats = statsByItem.get(itemId);
+                if (!stats) {
+                    return res.status(400).json({
+                        error: `A(z) #${itemId} tétel nem része ennek a kiadásnak.`,
+                    });
+                }
+                const limit = replace
+                    ? stats.issued
+                    : Math.max(0, stats.issued - stats.returned);
+                if (returned > limit) {
+                    return res.status(400).json({
+                        error: replace
+                            ? `Túl sok: ${nameById.get(itemId) || `#${itemId}`} – kiadott mennyiség: ${limit} db.`
+                            : `Túl sok: ${nameById.get(itemId) || `#${itemId}`} – nyitott mennyiség: ${limit} db.`,
+                    });
+                }
+                seenIds.add(itemId);
+                parsedLines.push({ itemId, returned });
+            }
+
+            if (parsedLines.length === 0) {
+                return res.status(400).json({
+                    error: "Adj meg visszahozott mennyiséget.",
+                });
+            }
+
+            // Módosításnál a visszahozott mennyiség csökkenése a készletet is
+            // csökkenti: előre ellenőrizzük, hogy ne lehessen negatív.
+            if (replace) {
+                for (const line of parsedLines) {
+                    const stats = statsByItem.get(line.itemId);
+                    const delta = line.returned - (stats ? stats.returned : 0);
+                    if (delta < 0) {
+                        const currentQty = stockById.get(line.itemId) || 0;
+                        if (currentQty + delta < 0) {
+                            return res.status(400).json({
+                                error: `Nincs elég készlet a módosításhoz: ${nameById.get(line.itemId) || `#${line.itemId}`} (elérhető: ${currentQty} db).`,
+                            });
+                        }
+                    }
+                }
+            }
+
+            for (const line of parsedLines) {
+                const stats = statsByItem.get(line.itemId);
+                if (replace) {
+                    const delta = line.returned - (stats ? stats.returned : 0);
+                    await runSQL(
+                        "DELETE FROM szertar_issues WHERE event_id = $1 AND szertar_id = $2 AND kind = 'visszahozott'",
+                        [eventId, line.itemId],
+                    );
+                    if (delta !== 0) {
+                        await runSQL(
+                            "UPDATE szertar SET quantity = quantity + $1::int WHERE id = $2",
+                            [delta, line.itemId],
+                        );
+                    }
+                    if (line.returned > 0) {
+                        await runSQL(
+                            "INSERT INTO szertar_issues (szertar_id, event_id, kind, quantity, note, created_by) VALUES ($1, $2, 'visszahozott', $3, $4, $5)",
+                            [
+                                line.itemId,
+                                eventId,
+                                line.returned,
+                                note,
+                                userName,
+                            ],
+                        );
+                    }
+                } else {
+                    await runSQL(
+                        `WITH upd AS (
+                            UPDATE szertar
+                            SET quantity = quantity + $1::int
+                            WHERE id = $2 AND item_type = 'group'
+                            RETURNING id
+                        )
+                        INSERT INTO szertar_issues (szertar_id, event_id, kind, quantity, note, created_by)
+                        SELECT id, $3, 'visszahozott', $1::int, $4, $5 FROM upd`,
+                        [
+                            line.returned,
+                            line.itemId,
+                            eventId,
+                            note,
+                            userName,
+                        ],
+                    );
+                }
+            }
+
+            const autoClose = await autoCloseIfDone(eventId);
+            const details = parsedLines
+                .map(
+                    (l) =>
+                        `${nameById.get(l.itemId) || `#${l.itemId}`}: ${l.returned} db visszahozva`,
+                )
+                .join("; ");
+            await logActivity(
+                ecsetKod,
+                userName,
+                `Elszámolás ${replace ? "módosítva" : "rögzítve"}: ${event.title} (${event.borrower_name}) – ${details}`,
+            );
+
+            return res
+                .status(200)
+                .json({ ok: true, closed: autoClose.closed });
         }
 
         if (action !== "settle") {

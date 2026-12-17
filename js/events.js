@@ -96,6 +96,7 @@ function buildEventCard(ev) {
 
     const isOpen = !ev.closed_at;
     const items = ev.items || [];
+    const groupItems = ev.groupItems || [];
     const equipment = ev.equipment || [];
     const openEquipment = equipment.filter((item) => !item.returned);
 
@@ -162,7 +163,68 @@ function buildEventCard(ev) {
                 `;
               })
               .join("")
-        : `<p class="event-empty">Nincs fogyóeszköz ebben a kiadásban.</p>`;
+        : groupItems.length
+          ? ""
+          : `<p class="event-empty">Nincs fogyóeszköz ebben a kiadásban.</p>`;
+
+    const groupLinesHtml = groupItems.length
+        ? groupItems
+              .map((line) => {
+                  const outstanding = Math.max(
+                      0,
+                      parseFloat(line.outstanding) || 0,
+                  );
+                  const settled = outstanding <= 0.0001;
+                  const saved = (parseFloat(line.returned) || 0) > 0;
+
+                  const settleInputs =
+                      isOpen && !settled
+                          ? `<div class="event-line-inputs" data-role-block="group-settle-${line.itemId}">
+                                <input type="number" min="0" max="${fmt(outstanding)}" step="1" placeholder="visszahozva" data-role="group-ret-${line.itemId}" />
+                                <button type="button" class="btn-primary event-group-settle-btn" data-item-id="${line.itemId}">
+                                    <i class="ph ph-check"></i> Rögzítés
+                                </button>
+                            </div>`
+                          : "";
+
+                  const editBtn =
+                      isOpen && saved
+                          ? `<button type="button" class="btn-secondary event-group-edit-btn" data-item-id="${line.itemId}">
+                                <i class="ph ph-pencil-simple"></i> Módosítás
+                            </button>`
+                          : "";
+
+                  const editInputs =
+                      isOpen && saved
+                          ? `<div class="event-line-inputs event-edit-inputs is-hidden" data-role-block="group-edit-${line.itemId}">
+                                <input type="number" min="0" max="${fmt(line.issued)}" step="1" placeholder="visszahozva" value="${fmt(line.returned)}" data-role="group-edit-ret-${line.itemId}" />
+                                <button type="button" class="btn-primary event-group-edit-save-btn" data-item-id="${line.itemId}">
+                                    <i class="ph ph-check"></i> Mentés
+                                </button>
+                                <button type="button" class="btn-secondary event-group-edit-cancel-btn" data-item-id="${line.itemId}">
+                                    Mégse
+                                </button>
+                            </div>`
+                          : "";
+
+                  return `
+                    <div class="event-line event-group-line" data-group-id="${line.itemId}">
+                        <div class="event-line-info">
+                            <strong>${esc(line.name)}</strong>
+                            <span class="event-line-meta">kiadva: ${fmt(line.issued)} db${line.code ? ` (${esc(line.code)})` : ""}</span>
+                        </div>
+                        <div class="event-line-stats">
+                            <span title="Visszahozva"><i class="ph ph-arrow-u-down-left"></i> ${fmt(line.returned)}</span>
+                            <span class="${settled ? "settled" : "open"}" title="Nyitott mennyiség"><i class="ph ph-hourglass"></i> ${fmt(outstanding)}</span>
+                        </div>
+                        ${settleInputs}
+                        ${editBtn}
+                        ${editInputs}
+                    </div>
+                `;
+              })
+              .join("")
+        : "";
 
     const equipmentHtml = equipment.length
         ? `<div class="event-equipment">
@@ -179,8 +241,11 @@ function buildEventCard(ev) {
     const openLines = isOpen
         ? items.filter((l) => (parseFloat(l.outstanding) || 0) > 0.0001)
         : [];
+    const openGroupLines = isOpen
+        ? groupItems.filter((l) => (parseFloat(l.outstanding) || 0) > 0.0001)
+        : [];
     const footerHtml =
-        openLines.length > 0
+        openLines.length > 0 || openGroupLines.length > 0
             ? `<div class="event-footer">
                     <span class="event-save-progress text-muted"></span>
                     <button type="button" class="btn-primary event-save-all-btn" disabled>
@@ -242,6 +307,11 @@ function buildEventCard(ev) {
         </div>
         ${loanEditHtml}
         <div class="event-lines">${linesHtml}</div>
+        ${
+            groupLinesHtml
+                ? `<div class="event-lines event-group-lines">${groupLinesHtml}</div>`
+                : ""
+        }
         ${equipmentHtml}
         ${footerHtml}
     `;
@@ -274,17 +344,32 @@ function buildEventCard(ev) {
             if (Math.abs(returned + used - outstanding) > 0.0001) return null;
             collected.push({ consumableId: line.consumableId, returned, used });
         }
-        return collected;
+        const collectedGroups = [];
+        for (const line of openGroupLines) {
+            const retEl = card.querySelector(
+                `[data-role="group-ret-${line.itemId}"]`,
+            );
+            if (!retEl || retEl.value.trim() === "") return null;
+            const returned = parseInt(retEl.value, 10);
+            if (!Number.isInteger(returned) || returned <= 0) return null;
+            const outstanding = Math.max(
+                0,
+                parseFloat(line.outstanding) || 0,
+            );
+            if (returned > outstanding) return null;
+            collectedGroups.push({ itemId: line.itemId, returned });
+        }
+        return { lines: collected, groupLines: collectedGroups };
     };
 
     const updateSaveAll = () => {
         if (!saveAllBtn) return;
-        const lines = collectAllLines();
-        saveAllBtn.disabled = isEditing() || !lines;
+        const collected = collectAllLines();
+        saveAllBtn.disabled = isEditing() || !collected;
         if (progressEl) {
-            // Csak az a sor számít kitöltöttnek, amelynek a két mezője
-            // kiadja a nyitott mennyiséget (ugyanaz a feltétel, mint a mentésnél).
-            const filled = openLines.filter((line) => {
+            // Csak az a sor számít kitöltöttnek, amelynek a mezői
+            // kiadják a nyitott mennyiséget (ugyanaz a feltétel, mint a mentésnél).
+            let filled = openLines.filter((line) => {
                 const retEl = card.querySelector(
                     `[data-role="ret-${line.consumableId}"]`,
                 );
@@ -312,7 +397,24 @@ function buildEventCard(ev) {
                     Math.abs(returned + used - outstanding) <= 0.0001
                 );
             }).length;
-            progressEl.textContent = `${filled} / ${openLines.length} tétel kitöltve`;
+            filled += openGroupLines.filter((line) => {
+                const retEl = card.querySelector(
+                    `[data-role="group-ret-${line.itemId}"]`,
+                );
+                if (!retEl || retEl.value.trim() === "") return false;
+                const returned = parseInt(retEl.value, 10);
+                const outstanding = Math.max(
+                    0,
+                    parseFloat(line.outstanding) || 0,
+                );
+                return (
+                    Number.isInteger(returned) &&
+                    returned > 0 &&
+                    returned <= outstanding
+                );
+            }).length;
+            const totalLines = openLines.length + openGroupLines.length;
+            progressEl.textContent = `${filled} / ${totalLines} tétel kitöltve`;
         }
     };
 
@@ -376,6 +478,55 @@ function buildEventCard(ev) {
         }
     });
 
+    // Darabszámos tételek: visszahozott mennyiség rögzítése és javítása.
+    groupItems.forEach((line) => {
+        const id = line.itemId;
+        const lineEl = card.querySelector(
+            `.event-group-line[data-group-id="${id}"]`,
+        );
+        if (!lineEl) return;
+        const settleBlock = lineEl.querySelector(
+            `[data-role-block="group-settle-${id}"]`,
+        );
+        const editBlock = lineEl.querySelector(
+            `[data-role-block="group-edit-${id}"]`,
+        );
+        const editBtn = lineEl.querySelector(".event-group-edit-btn");
+        const retEl = lineEl.querySelector(`[data-role="group-ret-${id}"]`);
+        const editRetEl = lineEl.querySelector(
+            `[data-role="group-edit-ret-${id}"]`,
+        );
+        retEl?.addEventListener("input", updateSaveAll);
+
+        if (editBtn && editBlock) {
+            editBtn.addEventListener("click", () => {
+                editBlock.classList.remove("is-hidden");
+                editBtn.classList.add("is-hidden");
+                settleBlock?.classList.add("is-hidden");
+                updateSaveAll();
+            });
+            lineEl
+                .querySelector(".event-group-edit-cancel-btn")
+                ?.addEventListener("click", () => {
+                    editBlock.classList.add("is-hidden");
+                    editBtn.classList.remove("is-hidden");
+                    settleBlock?.classList.remove("is-hidden");
+                    if (editRetEl) editRetEl.value = fmt(line.returned);
+                    updateSaveAll();
+                });
+            lineEl
+                .querySelector(".event-group-edit-save-btn")
+                ?.addEventListener("click", (e) =>
+                    saveGroupLineEdit(ev.id, id, card, e.currentTarget),
+                );
+        }
+        lineEl
+            .querySelector(".event-group-settle-btn")
+            ?.addEventListener("click", (e) =>
+                settleGroupLine(ev.id, id, card, e.currentTarget),
+            );
+    });
+
     card.querySelectorAll(".event-settle-btn").forEach((btn) => {
         btn.addEventListener("click", () =>
             settleLine(
@@ -389,22 +540,52 @@ function buildEventCard(ev) {
 
     if (saveAllBtn) {
         saveAllBtn.addEventListener("click", async () => {
-            const lines = collectAllLines();
-            if (!lines || lines.length === 0) return;
+            const collected = collectAllLines();
+            if (
+                !collected ||
+                (collected.lines.length === 0 &&
+                    collected.groupLines.length === 0)
+            )
+                return;
             const original = saveAllBtn.innerHTML;
             saveAllBtn.disabled = true;
             saveAllBtn.innerHTML =
                 '<i class="ph ph-spinner ph-spin"></i> Mentés...';
             try {
-                const res = await fetch(`/api/events/${ev.id}`, {
-                    method: "PUT",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ action: "settle", lines }),
-                });
-                const data = await res.json().catch(() => ({}));
-                if (!res.ok)
-                    throw new Error(data.error || "Hiba a rögzítés során.");
-                notifyClosed(data);
+                let closed = false;
+                if (collected.lines.length > 0) {
+                    const res = await fetch(`/api/events/${ev.id}`, {
+                        method: "PUT",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            action: "settle",
+                            lines: collected.lines,
+                        }),
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok)
+                        throw new Error(
+                            data.error || "Hiba a rögzítés során.",
+                        );
+                    if (data.closed) closed = true;
+                }
+                if (collected.groupLines.length > 0) {
+                    const res = await fetch(`/api/events/${ev.id}`, {
+                        method: "PUT",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            action: "settle_group",
+                            lines: collected.groupLines,
+                        }),
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok)
+                        throw new Error(
+                            data.error || "Hiba a rögzítés során.",
+                        );
+                    if (data.closed) closed = true;
+                }
+                notifyClosed({ closed });
                 await renderActiveEvents();
             } catch (err) {
                 openAlertModal("Hiba", err.message, "var(--danger-color)");
@@ -612,6 +793,95 @@ async function saveLineEdit(eventId, consumableId, card, btn) {
     }
 }
 
+// Darabszámos tétel visszahozott mennyiségének rögzítése.
+async function settleGroupLine(eventId, itemId, card, btn) {
+    const retEl = card.querySelector(`[data-role="group-ret-${itemId}"]`);
+    const raw = (retEl?.value || "").trim();
+    const returned = parseInt(raw, 10);
+
+    if (raw === "" || !Number.isInteger(returned) || returned <= 0) {
+        openAlertModal(
+            "Figyelem",
+            "Adj meg pozitív visszahozott mennyiséget.",
+            "var(--warning-color)",
+        );
+        return;
+    }
+
+    const original = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="ph ph-spinner ph-spin"></i>';
+
+    try {
+        const res = await fetch(`/api/events/${eventId}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                action: "settle_group",
+                lines: [{ itemId, returned }],
+            }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Hiba a rögzítés során.");
+        notifyClosed(data);
+        await renderActiveEvents();
+    } catch (err) {
+        openAlertModal("Hiba", err.message, "var(--danger-color)");
+        btn.disabled = false;
+        btn.innerHTML = original;
+    }
+}
+
+// Darabszámos tétel már rögzített visszahozott mennyiségének javítása.
+async function saveGroupLineEdit(eventId, itemId, card, btn) {
+    const retEl = card.querySelector(
+        `[data-role="group-edit-ret-${itemId}"]`,
+    );
+    const raw = (retEl?.value || "").trim();
+    if (raw === "") {
+        openAlertModal(
+            "Figyelem",
+            "Adj meg visszahozott mennyiséget. Ha törölni akarod az elszámolást, írj 0-t.",
+            "var(--warning-color)",
+        );
+        return;
+    }
+    const returned = parseInt(raw, 10);
+    if (!Number.isInteger(returned) || returned < 0) {
+        openAlertModal(
+            "Figyelem",
+            "A mennyiség nem lehet negatív egész szám.",
+            "var(--warning-color)",
+        );
+        return;
+    }
+
+    const original = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="ph ph-spinner ph-spin"></i>';
+
+    try {
+        const res = await fetch(`/api/events/${eventId}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                action: "settle_group",
+                replace: true,
+                lines: [{ itemId, returned }],
+            }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok)
+            throw new Error(data.error || "Hiba a módosítás során.");
+        notifyClosed(data);
+        await renderActiveEvents();
+    } catch (err) {
+        openAlertModal("Hiba", err.message, "var(--danger-color)");
+        btn.disabled = false;
+        btn.innerHTML = original;
+    }
+}
+
 function reopenEvent(ev) {
     openConfirmModal(
         "Kiadás újranyitása",
@@ -628,6 +898,9 @@ function closeEvent(ev) {
     const openConsumables = (ev.items || []).filter(
         (line) => line.outstanding > 0.0001,
     );
+    const openGroupLines = (ev.groupItems || []).filter(
+        (line) => line.outstanding > 0.0001,
+    );
 
     const warnings = [];
     if (openEquipment.length > 0) {
@@ -635,6 +908,11 @@ function closeEvent(ev) {
     }
     if (openConsumables.length > 0) {
         warnings.push(`${openConsumables.length} fogyóeszköz nincs elszámolva`);
+    }
+    if (openGroupLines.length > 0) {
+        warnings.push(
+            `${openGroupLines.length} darabszámos tétel nincs elszámolva`,
+        );
     }
     const warningHtml =
         warnings.length > 0

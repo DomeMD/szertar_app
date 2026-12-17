@@ -30,10 +30,10 @@ Az alkalmazás statikus frontendből (HTML + natív JavaScript modulok) és Verc
 
 ## Mit tud
 
-- **Készlet**: eszközök név szerinti csoportosítva, szűrés helyszín, kategória és állapot szerint, darabszám- és állapotjelzéssel. A kiadás állapotától független **„javítás alatt”** jelző is bekapcsolható eszközönként (a szerkesztő modálban).
+- **Készlet**: eszközök név szerinti csoportosítva, szűrés helyszín, kategória és állapot szerint, darabszám- és állapotjelzéssel. A kiadás állapotától független **„javítás alatt”** jelző is bekapcsolható eszközönként (a szerkesztő modálban). Az „Új tárgy” űrlapon választható **darabszámos tétel** (pl. 5 kés egy sorban, közös készlettel); a készlet elérhető és kint lévő darabszámát mutatja, kiadásnál mennyiség adható meg. Az azonos nevű, szertárban lévő egyedi tételek a csoport „Összevonás” gombjával darabszámos tétellé alakíthatók, a darabszám pedig naplózott korrekcióval javítható.
 - **Kiadás**: egy tárgy kiadása vagy több tárgy kötelező egyszerre (kötegelt kiadás), határidővel, kiadó és átvevő nevével.
 - **Aktív kiadások**: lejárt és aktuális kiadások, visszavétel egy mozdulattal. A nyitott kiadás fogyóeszköz-elszámolása és adatai (kölcsönző, dátumok, megjegyzés) módosíthatók, „Összes rögzítése” gombbal az összes nyitott tétel egyszerre rögzíthető, a visszavett eszköz visszavétele visszavonható, a lezárt kiadás pedig újranyitható.
-- **Események**: egy kivitelhez több eszköz és fogyóeszköz rendelhető, beérkezés rögzíthető, az esemény lezárható; a lezárt esemény naplózza a visszahozott eszközöket. Egy kiadás csak a raktárban lévő eszközöket tartalmazhatja.
+- **Események**: egy kivitelhez több eszköz, darabszámos tétel és fogyóeszköz rendelhető, beérkezés rögzíthető, az esemény lezárható; a lezárt esemény naplózza a visszahozott eszközöket. Egy kiadás csak a raktárban lévő eszközöket tartalmazhatja. A darabszámos tételeknél a kiadás és a visszahozás mennyiséggel történik, az Aktív Kiadásokban részlegesen is elszámolhatók és javíthatók.
 - **Fogyóeszközök**: készlet nyilvántartás kiszereléssel (pl. 1 doboz = 12 db), beérkezés, kiadás, felhasználás, korrekció, mozgástörténet. A látható lista minden bejelentkezett felhasználónak letölthető CSV fájlban („CSV export” gomb); a fájl a beállított szűrést követi.
 - **Szerepkörök**: `user` (csak olvasás), `manager` (kiadás/visszavétel, eszköz- és fogyóeszköz-kezelés), `admin` (minden + felhasználók és napló).
 - **Admin napló**: minden módosítás naplózva (ki, mikor, mit).
@@ -62,6 +62,7 @@ api/                  Vercel serverless függvények (ESM)
   sql.js              általános, jogosultság-ellenőrzött SQL kapu
   consumables/        fogyóeszköz műveletek
   events/             esemény műveletek
+  equipment/          darabszámos tétel műveletek (összevonás, készletjavítás)
   roles.js            szerepkör kezelés (admin)
   logs.js             admin napló (admin)
   email.js            EmailJS értesítő (opcionális)
