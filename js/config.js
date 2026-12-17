@@ -10,7 +10,7 @@ export const APP_CONFIG = {
         title: "Szertár App",
         // A láblécben megjelenő verziószám. A legutóbbi minor kiadás
         // (pl. v1.1.0) óta minden javító commit eggyel növeli a patch számot.
-        version: "1.3.0",
+        version: "1.4.0",
         // A fejlécben a név után megjelenő szervezet (üresen hagyható)
         organization: "47. (P.C.F.)",
         // A fejléc ikonja (Phosphor Icons osztály)

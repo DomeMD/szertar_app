@@ -8,6 +8,8 @@ Minden jelentős változás ebben a fájlban szerepel. A formátum a [Keep a Cha
 
 ## [Nem kiadott]
 
+## [1.4.0] - 2026-12-17
+
 ### Hozzáadva
 
 - Készlet: új darabszámos (nem egyedi) tétel típus az „Új tárgy” űrlapon; az azonos tárgyak (pl. 5 kés) egy sorban, közös elérhető és kint lévő darabszámmal jelennek meg. Kiadásnál mennyiség adható meg, a tétel az Aktív Kiadásokban részlegesen is elszámolható (visszahozott mennyiség rögzítése és javítása), az esemény pedig automatikusan lezárul, ha minden tétel el van számolva. A készletjavítás naplózott mozgásként (`szertar_issues`) kerül be.
