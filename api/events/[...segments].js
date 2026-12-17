@@ -323,8 +323,9 @@ async function handleList(req, res) {
             const groupMap = new Map();
             (Array.isArray(rawGroupItems) ? rawGroupItems : []).forEach((g) => {
                 const itemId = parseInt(g?.itemId, 10);
-                const quantity = parseInt(g?.quantity, 10);
-                if (!itemId || !(quantity > 0)) return;
+                const quantity = Number(g?.quantity);
+                if (!itemId || !Number.isInteger(quantity) || quantity <= 0)
+                    return;
                 groupMap.set(itemId, (groupMap.get(itemId) || 0) + quantity);
             });
             const groupItems = [...groupMap.entries()].map(
@@ -1042,7 +1043,7 @@ async function handleEvent(req, res) {
             }
 
             const itemRows = await runSQL(
-                "SELECT id, nev, allapot, event_id, leiras FROM szertar WHERE id = $1",
+                "SELECT id, nev, allapot, event_id, leiras, item_type FROM szertar WHERE id = $1",
                 [itemId],
             );
             const item = itemRows[0];
@@ -1050,6 +1051,11 @@ async function handleEvent(req, res) {
                 return res
                     .status(404)
                     .json({ error: "Az eszköz nem található." });
+            }
+            if (item.item_type === "group") {
+                return res.status(400).json({
+                    error: "A darabszámos tétel nem egyedi eszközként kerül vissza.",
+                });
             }
             if (item.allapot === "elvitt" && Number(item.event_id) === eventId) {
                 return res
@@ -1328,7 +1334,7 @@ async function handleEvent(req, res) {
                         );
                     }
                 } else {
-                    await runSQL(
+                    const updated = await runSQL(
                         `WITH upd AS (
                             UPDATE szertar
                             SET quantity = quantity + $1::int
@@ -1336,7 +1342,8 @@ async function handleEvent(req, res) {
                             RETURNING id
                         )
                         INSERT INTO szertar_issues (szertar_id, event_id, kind, quantity, note, created_by)
-                        SELECT id, $3, 'visszahozott', $1::int, $4, $5 FROM upd`,
+                        SELECT id, $3, 'visszahozott', $1::int, $4, $5 FROM upd
+                        RETURNING id`,
                         [
                             line.returned,
                             line.itemId,
@@ -1345,6 +1352,11 @@ async function handleEvent(req, res) {
                             userName,
                         ],
                     );
+                    if (!updated || updated.length === 0) {
+                        return res.status(409).json({
+                            error: `A(z) ${nameById.get(line.itemId) || `#${line.itemId}`} tétel már nem darabszámos, nem rögzíthető a visszahozatal.`,
+                        });
+                    }
                 }
             }
 

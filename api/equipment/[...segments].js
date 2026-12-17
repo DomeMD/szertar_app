@@ -201,12 +201,15 @@ async function handle(req, res) {
 
         if (action === "stock") {
             const itemId = parseInt(req.body?.itemId, 10);
-            const quantity = Number(req.body?.quantity);
+            const rawQuantity = req.body?.quantity;
+            const quantity = Number(rawQuantity);
             if (
                 !itemId ||
-                !Number.isFinite(quantity) ||
-                quantity < 0 ||
-                !Number.isInteger(quantity)
+                rawQuantity === null ||
+                rawQuantity === undefined ||
+                String(rawQuantity).trim() === "" ||
+                !Number.isInteger(quantity) ||
+                quantity < 0
             ) {
                 return res.status(400).json({
                     error: "Adj meg egy nem negatív egész darabszámot.",
