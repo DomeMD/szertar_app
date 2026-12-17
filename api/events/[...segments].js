@@ -672,8 +672,10 @@ async function handleEvent(req, res) {
         return data.rows || [];
     }
 
-    // Ha minden fogyóeszköz el van számolva és nincs kint eszköz, lezárja az eseményt.
-    async function autoCloseIfDone(eventId) {
+    // Nyitott tételek: kint lévő eszközök, el nem számolt fogyóeszközök és
+    // darabszámos tételek. Az esemény csak akkor zárható le, ha minden tétel
+    // visszakerült vagy el lett számolva.
+    async function getOpenState(eventId) {
         const movementRows = await runSQL(
             "SELECT consumable_id, kind, quantity FROM consumable_movements WHERE event_id = $1",
             [eventId],
@@ -689,10 +691,10 @@ async function handleEvent(req, res) {
             else if (m.kind === "visszahozott") s.returned += qty;
             else if (m.kind === "felhasznalt") s.used += qty;
         });
-
-        const stillOpen = [...stats.values()].some(
+        const openConsumables = [...stats.values()].filter(
             (s) => s.issued - s.returned - s.used > 0.0001,
-        );
+        ).length;
+
         const equipmentRows = await runSQL(
             "SELECT COUNT(*)::int AS open FROM szertar WHERE event_id = $1 AND allapot = 'elvitt'",
             [eventId],
@@ -714,10 +716,20 @@ async function handleEvent(req, res) {
             if (m.kind === "kiadas") s.issued += qty;
             else s.returned += qty;
         });
-        const groupOpen = [...groupStats.values()].some(
+        const openGroups = [...groupStats.values()].filter(
             (s) => s.issued - s.returned > 0.0001,
-        );
-        const done = !stillOpen && openEquipment === 0 && !groupOpen;
+        ).length;
+
+        return { openEquipment, openConsumables, openGroups };
+    }
+
+    // Ha minden tétel el van számolva, lezárja az eseményt.
+    async function autoCloseIfDone(eventId) {
+        const state = await getOpenState(eventId);
+        const done =
+            state.openEquipment === 0 &&
+            state.openConsumables === 0 &&
+            state.openGroups === 0;
 
         if (done) {
             await runSQL(
@@ -726,7 +738,11 @@ async function handleEvent(req, res) {
             );
         }
 
-        return { closed: done, stillOpen, openEquipment };
+        return {
+            closed: done,
+            stillOpen: state.openConsumables > 0,
+            openEquipment: state.openEquipment,
+        };
     }
 
     async function logActivity(ecsetKod, userName, action) {
@@ -791,6 +807,23 @@ async function handleEvent(req, res) {
         const action = req.body?.action;
 
         if (action === "close") {
+            const state = await getOpenState(eventId);
+            const openParts = [];
+            if (state.openEquipment > 0)
+                openParts.push(`${state.openEquipment} eszköz még kint van`);
+            if (state.openConsumables > 0)
+                openParts.push(
+                    `${state.openConsumables} fogyóeszköz nincs elszámolva`,
+                );
+            if (state.openGroups > 0)
+                openParts.push(
+                    `${state.openGroups} darabszámos tétel nincs elszámolva`,
+                );
+            if (openParts.length > 0) {
+                return res.status(409).json({
+                    error: `A kiadás nem zárható le: ${openParts.join(", ")}.`,
+                });
+            }
             await runSQL("UPDATE events SET closed_at = NOW() WHERE id = $1", [
                 eventId,
             ]);

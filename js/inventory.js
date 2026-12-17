@@ -250,11 +250,6 @@ async function renderItems() {
         let groupActions = "";
         if (window.userRole !== "user") {
             groupActions = `
-                ${
-                    canMerge
-                        ? `<button class="action-btn btn-slim group-merge-btn"><i class="ph ph-git-merge"></i> Összevonás</button>`
-                        : ""
-                }
                 <button class="action-btn btn-slim group-edit-btn"><i class="ph ph-pencil-simple"></i> Szerkesztés</button>`;
         }
 
@@ -274,18 +269,6 @@ async function renderItems() {
         subItemsContainer.className = "group-content"; // Default to closed
 
         header.addEventListener("click", (e) => {
-            if (e.target.closest(".group-merge-btn")) {
-                e.stopPropagation();
-                openConfirmModal(
-                    "Egyedi tételek összevonása",
-                    `Biztosan összevonod a(z) <strong>${nev}</strong> szertárban lévő egyedi tételit egy darabszámos tétellé?<br><br>Az összevont kódok a naplóba kerülnek.`,
-                    "merge_group",
-                    { name: nev },
-                    "var(--primary-color)",
-                    "Összevonás",
-                );
-                return;
-            }
             if (e.target.closest(".group-edit-btn")) {
                 e.stopPropagation();
                 openGroupEditModal(nev, group);
@@ -474,6 +457,26 @@ async function renderItems() {
 
             subItemsContainer.appendChild(subItem);
         });
+
+        if (canMerge) {
+            const mergeRow = document.createElement("div");
+            mergeRow.className = "group-merge-row";
+            mergeRow.innerHTML = `<button class="action-btn btn-slim group-merge-btn"><i class="ph ph-git-merge"></i> Összevonás</button>`;
+            mergeRow
+                .querySelector(".group-merge-btn")
+                .addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    openConfirmModal(
+                        "Egyedi tételek összevonása",
+                        `Biztosan összevonod a(z) <strong>${nev}</strong> szertárban lévő egyedi tételit egy darabszámos tétellé?<br><br>Az összevont kódok a naplóba kerülnek.`,
+                        "merge_group",
+                        { name: nev },
+                        "var(--primary-color)",
+                        "Összevonás",
+                    );
+                });
+            subItemsContainer.appendChild(mergeRow);
+        }
 
         groupCard.appendChild(header);
         groupCard.appendChild(subItemsContainer);

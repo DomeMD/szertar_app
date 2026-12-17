@@ -914,14 +914,18 @@ function closeEvent(ev) {
             `${openGroupLines.length} darabszámos tétel nincs elszámolva`,
         );
     }
-    const warningHtml =
-        warnings.length > 0
-            ? `<br><br><span class="text-warning"><i class="ph ph-warning"></i> Figyelem: ${warnings.join(", ")}.</span>`
-            : "";
+    if (warnings.length > 0) {
+        openAlertModal(
+            "Kiadás nem zárható le",
+            `A kiadás csak akkor zárható le, ha minden tétel visszakerült vagy el van számolva.<br><br><span class="text-warning"><i class="ph ph-warning"></i> ${warnings.join(", ")}.</span>`,
+            "var(--warning-color)",
+        );
+        return;
+    }
 
     openConfirmModal(
         "Kiadás lezárása",
-        `Biztosan lezárod ezt a kiadást: <strong>${esc(ev.title)}</strong>?${warningHtml}`,
+        `Biztosan lezárod ezt a kiadást: <strong>${esc(ev.title)}</strong>?`,
         "close_event",
         ev,
         "var(--warning-color)",

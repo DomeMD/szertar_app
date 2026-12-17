@@ -8,6 +8,11 @@ Minden jelentős változás ebben a fájlban szerepel. A formátum a [Keep a Cha
 
 ## [Nem kiadott]
 
+### Módosítva
+
+- Készlet: az „Összevonás” gomb nem a csoport fejlécében, hanem a csoporton belül, az utolsó tétel után jelenik meg.
+- Aktív Kiadások: a kiadás csak akkor zárható le, ha minden eszköz visszakerült, és a kiadott fogyóeszközök és darabszámos tételek el vannak számolva (a visszahozott és a felhasznált mennyiség együtt kiadja a kiadottat). A szerver 409-et ad, a felület pedig figyelmeztet, ha még van nyitott tétel.
+
 ## [1.4.0] - 2026-12-17
 
 ### Hozzáadva
@@ -130,7 +135,8 @@ Az első kiadás: a teljes készlet- és fogyóeszköz-kezelés, eseményekhez k
 - Nincs `package.json` és build lépés: statikus frontend ES modulokból, Vercel serverless függvényekből és Neon Postgresből áll.
 - Az adatbázis-séma (`db/schema.sql`) idempotens, ezért friss telepítésnél és meglévő adatbázison is ugyanaz a fájl futtatható.
 
-[Nem kiadott]: https://github.com/DomeMD/szertar_app/compare/v1.3.0...HEAD
+[Nem kiadott]: https://github.com/DomeMD/szertar_app/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/DomeMD/szertar_app/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/DomeMD/szertar_app/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/DomeMD/szertar_app/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/DomeMD/szertar_app/compare/v1.0.0...v1.1.0

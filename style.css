@@ -2805,3 +2805,8 @@ a.nav-brand {
 .footer-link:hover {
     color: var(--text-main);
 }
+
+.group-merge-row {
+    display: flex;
+    justify-content: flex-end;
+}
