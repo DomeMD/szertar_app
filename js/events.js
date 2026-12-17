@@ -282,6 +282,8 @@ function buildEventCard(ev) {
         const lines = collectAllLines();
         saveAllBtn.disabled = isEditing() || !lines;
         if (progressEl) {
+            // Csak az a sor számít kitöltöttnek, amelynek a két mezője
+            // kiadja a nyitott mennyiséget (ugyanaz a feltétel, mint a mentésnél).
             const filled = openLines.filter((line) => {
                 const retEl = card.querySelector(
                     `[data-role="ret-${line.consumableId}"]`,
@@ -289,11 +291,25 @@ function buildEventCard(ev) {
                 const useEl = card.querySelector(
                     `[data-role="use-${line.consumableId}"]`,
                 );
-                return Boolean(
-                    retEl &&
-                        useEl &&
-                        retEl.value.trim() !== "" &&
-                        useEl.value.trim() !== "",
+                if (
+                    !retEl ||
+                    !useEl ||
+                    retEl.value.trim() === "" ||
+                    useEl.value.trim() === ""
+                )
+                    return false;
+                const returned = parseFloat(retEl.value);
+                const used = parseFloat(useEl.value);
+                const outstanding = Math.max(
+                    0,
+                    parseFloat(line.outstanding) || 0,
+                );
+                return (
+                    !isNaN(returned) &&
+                    !isNaN(used) &&
+                    returned >= 0 &&
+                    used >= 0 &&
+                    Math.abs(returned + used - outstanding) <= 0.0001
                 );
             }).length;
             progressEl.textContent = `${filled} / ${openLines.length} tétel kitöltve`;

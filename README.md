@@ -32,8 +32,8 @@ Az alkalmazás statikus frontendből (HTML + natív JavaScript modulok) és Verc
 
 - **Készlet**: eszközök név szerinti csoportosítva, szűrés helyszín, kategória és állapot szerint, darabszám- és állapotjelzéssel. A kiadás állapotától független **„javítás alatt”** jelző is bekapcsolható eszközönként (a szerkesztő modálban).
 - **Kiadás**: egy tárgy kiadása vagy több tárgy kötelező egyszerre (kötegelt kiadás), határidővel, kiadó és átvevő nevével.
-- **Aktív kiadások**: lejárt és aktuális kiadások, visszavétel egy mozdulattal.
-- **Események**: egy kivitelhez több eszköz és fogyóeszköz rendelhető, beérkezés rögzíthető, az esemény lezárható; a lezárt esemény naplózza a visszahozott eszközöket.
+- **Aktív kiadások**: lejárt és aktuális kiadások, visszavétel egy mozdulattal. A nyitott kiadás fogyóeszköz-elszámolása és adatai (kölcsönző, dátumok, megjegyzés) módosíthatók, „Összes rögzítése” gombbal az összes nyitott tétel egyszerre rögzíthető, a visszavett eszköz visszavétele visszavonható, a lezárt kiadás pedig újranyitható.
+- **Események**: egy kivitelhez több eszköz és fogyóeszköz rendelhető, beérkezés rögzíthető, az esemény lezárható; a lezárt esemény naplózza a visszahozott eszközöket. Egy kiadás csak a raktárban lévő eszközöket tartalmazhatja.
 - **Fogyóeszközök**: készlet nyilvántartás kiszereléssel (pl. 1 doboz = 12 db), beérkezés, kiadás, felhasználás, korrekció, mozgástörténet. A látható lista minden bejelentkezett felhasználónak letölthető CSV fájlban („CSV export” gomb); a fájl a beállított szűrést követi.
 - **Szerepkörök**: `user` (csak olvasás), `manager` (kiadás/visszavétel, eszköz- és fogyóeszköz-kezelés), `admin` (minden + felhasználók és napló).
 - **Admin napló**: minden módosítás naplózva (ki, mikor, mit).
@@ -209,7 +209,7 @@ A telepítés-specifikus dolgok **egy helyen**, a `js/config.js` fájlban vannak
 export const APP_CONFIG = {
     app: {
         title: "Szertár App", // böngészőfül + fejléc + login kártya
-        version: "1.2.0", // a láblécben jelenik meg
+        version: "1.3.0", // a láblécben jelenik meg
         organization: "47. (P.C.F.)", // a fejlécben a név után
         brandIcon: "ph ph-package", // Phosphor ikon osztály
         defaultTheme: "dark", // "dark" | "light" | "ecset"

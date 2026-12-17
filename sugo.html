@@ -21,7 +21,7 @@
         <nav class="top-nav">
             <div class="nav-brand" id="navBrand">
                 <i class="ph ph-package"></i>
-                <span>Szertár App - 47. (P.C.F.)</span>
+                <span id="navBrandText">Szertár App - 47. (P.C.F.)</span>
             </div>
             <a class="docs-back" href="/">
                 <i class="ph ph-arrow-left"></i> Vissza az apphoz
@@ -82,17 +82,25 @@
                     </li>
                     <li>
                         <strong>Aktív kiadások</strong> – a lejárt és a futó
-                        kiadások; a visszavétel egy mozdulattal lehetséges.
+                        kiadások; a visszavétel egy mozdulattal lehetséges. A
+                        nyitott kiadás fogyóeszköz-elszámolása és adatai
+                        módosíthatók, „Összes rögzítése” gombbal az összes
+                        nyitott tétel egyszerre rögzíthető, a visszavett eszköz
+                        visszavétele visszavonható, a lezárt kiadás pedig
+                        „Újranyitás” gombbal újra nyitottá tehető.
                     </li>
                     <li>
                         <strong>Fogyóeszközök</strong> – készlet kiszereléssel
                         (pl. 1 doboz = 12 db), beérkezés, kiadás, felhasználás,
-                        korrekció és változások.
+                        korrekció és változások. A lista „CSV export” gombbal a
+                        beállított szűréssel letölthető; a fogyóeszközök csak a
+                        beállított csapat tagjainak láthatók.
                     </li>
                     <li>
                         <strong>Események</strong> – egy kivitelhez több eszköz
                         és fogyóeszköz rendelhető, a beérkezés rögzíthető, az
-                        esemény lezárható.
+                        esemény lezárható. Egy kiadás csak a raktárban lévő
+                        eszközöket tartalmazhatja.
                     </li>
                     <li>
                         <strong>Felhasználók és napló</strong> – csak adminnak:
@@ -196,6 +204,14 @@
             if (theme === "ecset") document.body.classList.add("ecset-mode");
 
             document.title = `Súgó – ${APP_CONFIG.app.title}`;
+
+            const brandText = document.getElementById("navBrandText");
+            if (brandText) {
+                const suffix = APP_CONFIG.app.organization
+                    ? ` - ${APP_CONFIG.app.organization}`
+                    : "";
+                brandText.textContent = `${APP_CONFIG.app.title}${suffix}`;
+            }
 
             document
                 .getElementById("navBrand")

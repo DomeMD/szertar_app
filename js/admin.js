@@ -10,7 +10,7 @@ async function loadAdminData() {
     const tbody = document.getElementById("adminRolesListBody");
     if (!tbody) return;
 
-    tbody.innerHTML = `<tr><td colspan="5" class="table-status">Töltés...</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" class="table-status">Töltés...</td></tr>`;
     try {
         const res = await fetch("/api/roles");
         if (!res.ok) throw new Error(await res.text());
@@ -30,7 +30,7 @@ async function loadAdminData() {
         renderAdminTable();
         loadActivityLogs(); // Also refresh logs
     } catch (e) {
-        tbody.innerHTML = `<tr><td colspan="5" class="table-status text-danger">Hiba: ${e.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="table-status text-danger">Hiba: ${e.message}</td></tr>`;
     }
 }
 

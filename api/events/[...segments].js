@@ -258,15 +258,19 @@ async function handleList(req, res) {
                 }))
                 .filter((i) => i.consumableId && i.quantity > 0);
 
-            const equipIds = (
-                Array.isArray(equipmentIds)
-                    ? equipmentIds
-                    : Array.isArray(szertarIds)
-                      ? szertarIds
-                      : []
-            )
-                .map((id) => parseInt(id, 10))
-                .filter(Boolean);
+            const equipIds = [
+                ...new Set(
+                    (
+                        Array.isArray(equipmentIds)
+                            ? equipmentIds
+                            : Array.isArray(szertarIds)
+                              ? szertarIds
+                              : []
+                    )
+                        .map((id) => parseInt(id, 10))
+                        .filter(Boolean),
+                ),
+            ];
 
             if (consItems.length === 0 && equipIds.length === 0) {
                 return res
@@ -299,6 +303,32 @@ async function handleList(req, res) {
                 }
             }
 
+            // Csak a raktárban lévő eszköz adható ki; a már kint lévő eszközre
+            // hibát adunk, hogy ne kerülhessen át másik kiadásba.
+            const wantedEquipment = [];
+            if (equipIds.length > 0) {
+                const allItems = await runSQL(
+                    "SELECT id, nev, leiras, allapot FROM szertar",
+                );
+                const byId = new Map(
+                    (allItems || []).map((row) => [Number(row.id), row]),
+                );
+                for (const id of equipIds) {
+                    const row = byId.get(Number(id));
+                    if (!row) {
+                        return res
+                            .status(400)
+                            .json({ error: `Ismeretlen eszköz (#${id}).` });
+                    }
+                    if (row.allapot !== "szertarban") {
+                        return res.status(409).json({
+                            error: `Az eszköz nincs raktáron: ${row.nev || `#${id}`}.`,
+                        });
+                    }
+                    wantedEquipment.push(row);
+                }
+            }
+
             const eventRows = await runSQL(
                 `INSERT INTO events (title, borrower_name, start_date, due_date, notes, created_by)
                  VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
@@ -318,8 +348,10 @@ async function handleList(req, res) {
                     .json({ error: "Nem sikerült létrehozni az eseményt." });
             }
 
+            const appliedConsumables = [];
+            let failedConsumable = null;
             for (const item of consItems) {
-                await runSQL(
+                const moved = await runSQL(
                     `WITH upd AS (
                         UPDATE consumables
                         SET quantity = quantity - $1::numeric, updated_at = NOW()
@@ -338,18 +370,38 @@ async function handleList(req, res) {
                         userName,
                     ],
                 );
+                if (!moved || moved.length === 0) {
+                    failedConsumable = item;
+                    break;
+                }
+                appliedConsumables.push(item);
+            }
+
+            // Ha időközben elfogyott a készlet, a korábbi levonásokat és a
+            // létrehozott eseményt visszavonjuk.
+            if (failedConsumable) {
+                for (const item of appliedConsumables) {
+                    await runSQL(
+                        "DELETE FROM consumable_movements WHERE event_id = $1 AND consumable_id = $2 AND kind = 'kiadas'",
+                        [eventId, item.consumableId],
+                    );
+                    await runSQL(
+                        "UPDATE consumables SET quantity = quantity + $1::numeric, updated_at = NOW() WHERE id = $2",
+                        [item.quantity, item.consumableId],
+                    );
+                }
+                await runSQL("DELETE FROM events WHERE id = $1", [
+                    eventId,
+                ]);
+                const c = consumablesById.get(failedConsumable.consumableId);
+                return res.status(409).json({
+                    error: `Nincs elég készlet: ${c ? c.name : `#${failedConsumable.consumableId}`} (időközben elfogyott).`,
+                });
             }
 
             const equipment = [];
-            if (equipIds.length > 0) {
-                const allItems = await runSQL(
-                    "SELECT id, nev, leiras FROM szertar",
-                );
-                const wanted = (allItems || []).filter((row) =>
-                    equipIds.includes(Number(row.id)),
-                );
-
-                for (const item of wanted) {
+            if (wantedEquipment.length > 0) {
+                for (const item of wantedEquipment) {
                     const base =
                         item.leiras && item.leiras !== "NULL"
                             ? item.leiras.replace(/\[Kiadás:.*?\]/g, "").trim()
@@ -564,7 +616,7 @@ async function handleEvent(req, res) {
         }
 
         const eventRows = await runSQL(
-            "SELECT id, title, borrower_name, closed_at FROM events WHERE id = $1",
+            "SELECT id, title, borrower_name, notes, closed_at FROM events WHERE id = $1",
             [eventId],
         );
         const event = eventRows[0];
@@ -604,6 +656,11 @@ async function handleEvent(req, res) {
         }
 
         if (action === "return_item") {
+            if (event.closed_at) {
+                return res.status(409).json({
+                    error: "Ez a kiadás már le van zárva. Előbb nyisd újra.",
+                });
+            }
             const itemId = parseInt(req.body?.itemId, 10);
             if (!itemId) {
                 return res
@@ -690,6 +747,11 @@ async function handleEvent(req, res) {
         }
 
         if (action === "return_items") {
+            if (event.closed_at) {
+                return res.status(409).json({
+                    error: "Ez a kiadás már le van zárva. Előbb nyisd újra.",
+                });
+            }
             const itemIds = (Array.isArray(req.body?.itemIds)
                 ? req.body.itemIds
                 : []
@@ -838,7 +900,9 @@ async function handleEvent(req, res) {
                           .replace(/\[Kiadás:.*?\]/g, "")
                           .trim()
                     : "";
-            const note = (entry.note || "").toString().trim();
+            // A kiadás aktuális adatai az irányadók (az „Adatok módosítása”
+            // után is), nem a visszavételkor elmentett régi értékek.
+            const note = (event.notes || "").toString().trim();
             const description = note
                 ? (base
                       ? `${base} [Kiadás: ${note}]`
@@ -852,9 +916,9 @@ async function handleEvent(req, res) {
                      kiadta = $4, event_id = $5, leiras = $6
                  WHERE id = $7`,
                 [
-                    entry.borrower || event.borrower_name || null,
-                    entry.startDate || null,
-                    entry.dueDate || null,
+                    event.borrower_name || entry.borrower || null,
+                    event.start_date || null,
+                    event.due_date || null,
                     entry.issuer || null,
                     eventId,
                     description,
@@ -901,11 +965,35 @@ async function handleEvent(req, res) {
                     .json({ error: "A kölcsönző neve kötelező." });
             }
 
+            // Ha a cím a kölcsönző nevéből származott, kövesse az új nevet.
+            const nextTitle =
+                event.title === event.borrower_name ? borrowerName : event.title;
+            const dateOnly = (v) => (v ? String(v).slice(0, 10) : null);
+
             await runSQL(
                 `UPDATE events
-                 SET borrower_name = $1, start_date = $2, due_date = $3, notes = $4
-                 WHERE id = $5`,
-                [borrowerName, startDate, dueDate, cleanNotes, eventId],
+                 SET title = $1, borrower_name = $2, start_date = $3, due_date = $4, notes = $5
+                 WHERE id = $6`,
+                [nextTitle, borrowerName, startDate, dueDate, cleanNotes, eventId],
+            );
+
+            // A már visszahozott eszközök naplóbejegyzéseiben is frissülnek a
+            // kölcsön adatai, hogy a visszavétel visszavonása a módosított
+            // adatokat állítsa vissza.
+            await runSQL(
+                `UPDATE events
+                 SET equipment_log = COALESCE((
+                     SELECT jsonb_agg(
+                         x || jsonb_build_object(
+                             'borrower', $1::text,
+                             'startDate', $2::text,
+                             'dueDate', $3::text
+                         )
+                     )
+                     FROM jsonb_array_elements(COALESCE(equipment_log, '[]'::jsonb)) x
+                 ), '[]'::jsonb)
+                 WHERE id = $4 AND equipment_log IS NOT NULL`,
+                [borrowerName, dateOnly(startDate), dateOnly(dueDate), eventId],
             );
 
             await runSQL(
@@ -922,7 +1010,7 @@ async function handleEvent(req, res) {
             await logActivity(
                 ecsetKod,
                 userName,
-                `Kiadás adatai módosítva: ${event.title} (${event.borrower_name} → ${borrowerName})`,
+                `Kiadás adatai módosítva: ${nextTitle} (${event.borrower_name} → ${borrowerName})`,
             );
 
             return res.status(200).json({ ok: true });

@@ -173,7 +173,7 @@ async function handleMe(req, res) {
                         "Content-Type": "application/json",
                     },
                     body: JSON.stringify({
-                        query: "INSERT INTO user_roles (ecset_kod, role) VALUES ($1, 'admin') ON CONFLICT (ecset_kod) DO NOTHING",
+                        query: "INSERT INTO user_roles (ecset_kod, role) VALUES ($1, 'admin') ON CONFLICT (ecset_kod) DO UPDATE SET role = 'admin'",
                         params: [ecsetKod],
                     }),
                 });

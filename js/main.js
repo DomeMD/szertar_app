@@ -156,8 +156,7 @@ document
 document
     .getElementById("bulkClearSelectionBtn")
     ?.addEventListener("click", () => {
-        bulkSelectedIds.clear();
-        renderBulkLoanItems();
+        window.clearBulkEquipmentSelection?.();
     });
 
 // A "Több tétel kiadása" űrlap szakaszai összecsukhatók.

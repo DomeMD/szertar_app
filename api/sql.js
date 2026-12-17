@@ -7,6 +7,8 @@ const ADMIN_ECSET_KOD = process.env.ADMIN_ECSET_KOD || "";
 const OIDC_USERINFO_URL =
     process.env.OIDC_USERINFO_URL || "https://ecset.cserkesz.hu/o/userinfo/";
 
+import { hasTeamAccess, teamDeniedMessage } from "./_lib/team.js";
+
 export default async function handler(req, res) {
     if (req.method !== "POST") return res.status(405).end();
 
@@ -56,6 +58,7 @@ export default async function handler(req, res) {
 
         // 2. Fetch role from DB
         let role = "user";
+        let team = "";
         if (ecsetKod === ADMIN_ECSET_KOD) {
             role = "admin";
         } else {
@@ -66,7 +69,7 @@ export default async function handler(req, res) {
                     "Content-Type": "application/json",
                 },
                 body: JSON.stringify({
-                    query: "SELECT role FROM user_roles WHERE ecset_kod = $1",
+                    query: "SELECT role, team FROM user_roles WHERE ecset_kod = $1",
                     params: [ecsetKod],
                 }),
             });
@@ -74,6 +77,7 @@ export default async function handler(req, res) {
                 const roleData = await roleRes.json();
                 if (roleData.rows && roleData.rows.length > 0) {
                     role = roleData.rows[0].role;
+                    team = roleData.rows[0].team || "";
                 }
             }
         }
@@ -93,6 +97,15 @@ export default async function handler(req, res) {
                 .json({
                     error: "Érvénytelen lekérdezés. (Többszörös parancs nem engedélyezett)",
                 });
+        }
+
+        // Fogyóeszközök és mozgásaik csak a beállított csapatnak (admin mindig).
+        if (
+            role !== "admin" &&
+            /\b(CONSUMABLES|CONSUMABLE_MOVEMENTS)\b/.test(cleanQuery) &&
+            !hasTeamAccess(team, role)
+        ) {
+            return res.status(403).json({ error: teamDeniedMessage() });
         }
 
         // Strictly forbid querying user_roles for non-admins

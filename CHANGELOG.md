@@ -24,6 +24,16 @@ Minden jelentős változás ebben a fájlban szerepel. A formátum a [Keep a Cha
 
 ### Javítva
 
+- Aktív Kiadások: lezárt kiadás eszközének visszavétele csak a kiadás újranyitása után lehetséges; a szerver 409-et ad, ha a kiadás le van zárva.
+- Aktív Kiadások: az „Összes rögzítése” folyamatjelzője csak azokat a sorokat számolja kitöltöttnek, amelyeknél a visszahozott és a felhasznált mennyiség összege kiadja a nyitott mennyiséget.
+- Admin: a felhasználói táblázat töltés és hiba sora a „Csapat” oszloppal együtt teljes szélességű (6 oszlop).
+- Dokumentáció: a README és a Súgó leírja az új Aktív Kiadások műveleteket és a fogyóeszközök csapat-hatókörét; a Súgó fejléce a configból veszi a nevet; a CHANGELOG `[Nem kiadott]` hivatkozása a v1.3.0-tól számol.
+- Aktív Kiadások: az „Adatok módosítása” a már visszahozott eszközök naplóbejegyzéseiben is frissíti a kölcsönzőt és a dátumokat, így a „Visszavétel visszavonása” a módosított adatokat állítja vissza. Ha a kiadás címe a kölcsönző nevéből származott, a cím is követi az új nevet.
+- Aktív Kiadások: a „Visszavétel visszavonása” a kiadás aktuális adatait (kölcsönző, dátumok, megjegyzés) használja a visszavételkor elmentett, esetleg elavult adatok helyett; korábban a megjegyzés a tárgy leírásából származhatott.
+- Új kiadás: a szerver csak a raktárban lévő eszközöket adja ki (a más kiadásban lévő eszközre hibát ad), és ha a fogyóeszköz készlete időközben elfogy, visszavonja a létrehozott eseményt és a korábbi levonásokat.
+- Több tétel kiadása: a kijelölések törlése gomb újra működik; eddig hibát dobott, mert a kijelölési lista nem volt elérhető a nézetváltóból.
+- Bejelentkezés: az `ADMIN_ECSET_KOD` környezeti változóban megadott fő admin a felületen is admin szerepkört kap, nem csak a szerveroldali végpontokon (korábban az első belépés `user` szerepkörrel mentette el, és a felület sima felhasználóként kezelte).
+- Biztonság: a fogyóeszközök és a mozgásaik a `/api/sql` végponton is csak a beállított csapatnak (vagy adminnak) érhetők el, így más csapat menedzsere nem tudja megkerülni a csapat-hatókört.
 - App fejléc: a `mobile-web-app-capable` meta tag bekerült az `apple-mobile-web-app-capable` mellé, így a Chrome nem ír deprecated figyelmeztetést; az iOS-es tag megmarad az Apple eszközökhöz.
 - Új kiadás: a fogyóeszközök listája nem mutatja a 0 készleten lévő tételeket, mert azokból nem lehet kiadni; ha nincs kiadható fogyóeszköz, a „Nincs kiadható fogyóeszköz.” szöveg jelenik meg.
 - Új kiadás: a „Fogyóeszközök (opcionális)” rész nem látszik annak, akinek nincs hozzáférése a fogyóeszközökhöz (eddig csak a sima felhasználóknál tűnt el).
@@ -114,7 +124,8 @@ Az első kiadás: a teljes készlet- és fogyóeszköz-kezelés, eseményekhez k
 - Nincs `package.json` és build lépés: statikus frontend ES modulokból, Vercel serverless függvényekből és Neon Postgresből áll.
 - Az adatbázis-séma (`db/schema.sql`) idempotens, ezért friss telepítésnél és meglévő adatbázison is ugyanaz a fájl futtatható.
 
-[Nem kiadott]: https://github.com/DomeMD/szertar_app/compare/v1.2.0...HEAD
+[Nem kiadott]: https://github.com/DomeMD/szertar_app/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/DomeMD/szertar_app/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/DomeMD/szertar_app/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/DomeMD/szertar_app/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/DomeMD/szertar_app/releases/tag/v1.0.0

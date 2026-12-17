@@ -533,6 +533,12 @@ window.updateBulkCounter = updateBulkCounter;
 
 window.hasBulkEquipmentSelection = () => bulkSelectedIds.size > 0;
 
+// A kijelölések törlése a „Több tétel kiadása” nézetből is hívható.
+window.clearBulkEquipmentSelection = () => {
+    bulkSelectedIds.clear();
+    renderBulkLoanItems();
+};
+
 document
     .getElementById("bulkLoanForm")
     .addEventListener("submit", async (e) => {
