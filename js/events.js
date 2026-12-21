@@ -59,14 +59,14 @@ function dateInput(value) {
 }
 
 function equipmentChip(item, canReopen = false) {
-    const label = `${esc(item.nev)}${item.kod ? ` (${esc(item.kod)})` : ""}`;
+    const label = `<strong>${esc(item.nev)}</strong>${item.kod ? ` (${esc(item.kod)})` : ""}`;
     if (item.returned) {
         const when = item.returnedAt ? dateText(item.returnedAt) : "";
         const reopenBtn = canReopen
             ? `<button type="button" class="event-chip-action event-reopen-item-btn" data-item-id="${item.id}" data-item-name="${esc(item.nev)}" title="Visszavétel visszavonása"><i class="ph ph-arrow-counter-clockwise"></i></button>`
             : "";
         return `<span class="event-chip returned" title="Visszahozva${when ? `: ${esc(when)}` : ""}">
-            <i class="ph ph-check-circle"></i> ${label}
+            ${label}
             <small>visszahozva${when ? ` · ${esc(when)}` : ""}</small>${reopenBtn}
         </span>`;
     }
@@ -131,7 +131,7 @@ function buildEventCard(ev) {
                                 <input type="number" min="0" step="0.01" placeholder="visszahozva" data-role="ret-${line.consumableId}" />
                                 <input type="number" min="0" step="0.01" placeholder="felhasználva" data-role="use-${line.consumableId}" />
                                 <button type="button" class="btn-primary event-settle-btn" data-consumable-id="${line.consumableId}">
-                                    <i class="ph ph-check"></i> Rögzítés
+                                    Rögzítés
                                 </button>
                             </div>`
                           : "";
@@ -139,7 +139,7 @@ function buildEventCard(ev) {
                   const editBtn =
                       isOpen && saved
                           ? `<button type="button" class="btn-secondary event-edit-btn" data-consumable-id="${line.consumableId}">
-                                <i class="ph ph-pencil-simple"></i> Módosítás
+                                Módosítás
                             </button>`
                           : "";
 
@@ -149,7 +149,7 @@ function buildEventCard(ev) {
                                 <input type="number" min="0" step="0.01" placeholder="visszahozva" value="${fmt(line.returned)}" data-role="edit-ret-${line.consumableId}" />
                                 <input type="number" min="0" step="0.01" placeholder="felhasználva" value="${fmt(line.used)}" data-role="edit-use-${line.consumableId}" />
                                 <button type="button" class="btn-primary event-edit-save-btn" data-consumable-id="${line.consumableId}">
-                                    <i class="ph ph-check"></i> Mentés
+                                    Mentés
                                 </button>
                                 <button type="button" class="btn-secondary event-edit-cancel-btn" data-consumable-id="${line.consumableId}">
                                     Mégse
@@ -192,7 +192,7 @@ function buildEventCard(ev) {
                           ? `<div class="event-line-inputs" data-role-block="group-settle-${line.itemId}">
                                 <input type="number" min="0" max="${fmt(outstanding)}" step="1" placeholder="visszahozva" data-role="group-ret-${line.itemId}" />
                                 <button type="button" class="btn-primary event-group-settle-btn" data-item-id="${line.itemId}">
-                                    <i class="ph ph-check"></i> Rögzítés
+                                    Rögzítés
                                 </button>
                             </div>`
                           : "";
@@ -200,7 +200,7 @@ function buildEventCard(ev) {
                   const editBtn =
                       isOpen && saved
                           ? `<button type="button" class="btn-secondary event-group-edit-btn" data-item-id="${line.itemId}">
-                                <i class="ph ph-pencil-simple"></i> Módosítás
+                                Módosítás
                             </button>`
                           : "";
 
@@ -209,7 +209,7 @@ function buildEventCard(ev) {
                           ? `<div class="event-line-inputs event-edit-inputs is-hidden" data-role-block="group-edit-${line.itemId}">
                                 <input type="number" min="0" max="${fmt(line.issued)}" step="1" placeholder="visszahozva" value="${fmt(line.returned)}" data-role="group-edit-ret-${line.itemId}" />
                                 <button type="button" class="btn-primary event-group-edit-save-btn" data-item-id="${line.itemId}">
-                                    <i class="ph ph-check"></i> Mentés
+                                    Mentés
                                 </button>
                                 <button type="button" class="btn-secondary event-group-edit-cancel-btn" data-item-id="${line.itemId}">
                                     Mégse
@@ -240,10 +240,10 @@ function buildEventCard(ev) {
         equipment.length || groupItems.length
             ? `<div class="event-section event-equipment-section">
                 <div class="event-section-head">
-                    <span class="event-section-title"><i class="ph ph-package"></i> Eszközök</span>
+                    <span class="event-section-title">Eszközök</span>
                     ${
                         isOpen && openEquipment.length > 0
-                            ? `<button type="button" class="btn-secondary event-return-all-btn"><i class="ph ph-check-square"></i> Összes visszavétele</button>`
+                            ? `<button type="button" class="btn-secondary event-return-all-btn">Összes visszavétele</button>`
                             : ""
                     }
                 </div>
@@ -254,7 +254,7 @@ function buildEventCard(ev) {
                     ${
                         openEquipment.length > 0
                             ? `<span class="event-hint">visszavétel a tétel mellett</span>`
-                            : `<span class="event-hint"><i class="ph ph-check-circle"></i> minden eszköz visszahozva</span>`
+                            : `<span class="event-hint">minden eszköz visszahozva</span>`
                     }
                 </div>`
                         : ""
@@ -278,7 +278,7 @@ function buildEventCard(ev) {
             ? `<div class="event-footer">
                     <span class="event-save-progress text-muted"></span>
                     <button type="button" class="btn-primary event-save-all-btn" disabled>
-                        <i class="ph ph-check-double"></i> Összes rögzítése
+                        Összes rögzítése
                     </button>
                 </div>`
             : "";
@@ -300,7 +300,7 @@ function buildEventCard(ev) {
                     </label>
                 </div>
                 <div class="event-loan-edit-actions">
-                    <button type="button" class="btn-primary event-loan-save-btn"><i class="ph ph-check"></i> Mentés</button>
+                    <button type="button" class="btn-primary event-loan-save-btn">Mentés</button>
                     <button type="button" class="btn-secondary event-loan-cancel-btn">Mégse</button>
                 </div>
             </div>`
@@ -310,7 +310,6 @@ function buildEventCard(ev) {
         <div class="event-header">
             <div>
                 <h3>
-                    <i class="ph ph-calendar-check text-primary"></i>
                     ${esc(ev.title)}
                     <span class="event-badge ${ev.closed_at ? "closed" : "open"}">${ev.closed_at ? "Lezárva" : "Nyitott"}</span>
                 </h3>
@@ -319,18 +318,18 @@ function buildEventCard(ev) {
                     <span><i class="ph ph-calendar-blank"></i> ${dateText(ev.start_date)} – ${dateText(ev.due_date)}</span>
                     ${ev.created_by ? `<span><i class="ph ph-identification-card"></i> ${esc(ev.created_by)}</span>` : ""}
                 </p>
-                ${ev.notes ? `<p class="event-notes"><i class="ph ph-note"></i> ${esc(ev.notes)}</p>` : ""}
+                ${ev.notes ? `<p class="event-notes">${esc(ev.notes)}</p>` : ""}
             </div>
             <div class="event-header-actions">
                 ${
                     isOpen
-                        ? `<button type="button" class="btn-secondary event-edit-loan-btn"><i class="ph ph-pencil-simple"></i> Adatok módosítása</button>`
+                        ? `<button type="button" class="btn-secondary event-edit-loan-btn">Adatok módosítása</button>`
                         : ""
                 }
                 ${
                     ev.closed_at
-                        ? `<button type="button" class="btn-secondary event-reopen-btn"><i class="ph ph-lock-open"></i> Újranyitás</button>`
-                        : `<button type="button" class="btn-secondary event-close-btn"><i class="ph ph-lock-simple"></i> Lezárás</button>`
+                        ? `<button type="button" class="btn-secondary event-reopen-btn">Újranyitás</button>`
+                        : `<button type="button" class="btn-secondary event-close-btn">Lezárás</button>`
                 }
             </div>
         </div>
@@ -338,7 +337,7 @@ function buildEventCard(ev) {
         ${equipmentHtml}
         <div class="event-section event-consumables-section">
             <div class="event-section-head">
-                <span class="event-section-title"><i class="ph ph-drop"></i> Fogyóeszközök</span>
+                <span class="event-section-title">Fogyóeszközök</span>
             </div>
             <div class="event-lines">${linesHtml}</div>
         </div>
@@ -950,7 +949,7 @@ function closeEvent(ev) {
     if (warnings.length > 0) {
         openAlertModal(
             "Kiadás nem zárható le",
-            `A kiadás csak akkor zárható le, ha minden tétel visszakerült vagy el van számolva.<br><br><span class="text-warning"><i class="ph ph-warning"></i> ${warnings.join(", ")}.</span>`,
+            `A kiadás csak akkor zárható le, ha minden tétel visszakerült vagy el van számolva.<br><br><span class="text-warning">${warnings.join(", ")}.</span>`,
             "var(--warning-color)",
         );
         return;

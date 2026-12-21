@@ -17,9 +17,13 @@ Minden jelentős változás ebben a fájlban szerepel. A formátum a [Keep a Cha
 - Aktív Kiadások: az egyedi eszközök visszavétele a kiadás kártyájáról történik, a tétel melletti gombbal vagy az „Összes visszavétele” gombbal. A külön „Kijelölt eszközök visszavétele” lista megszűnt, így egy kiadás nem törik két csoportra.
 - Új Kiadás: a nézet külső elemei egységesek a többi fülével (egy soros cím, a helyzet fülek és a szűrők a szűrősorban, a fogyóeszközöknél Név (A-Z)/(Z-A) rendezés), és a feliratok egységesek („Kiadás mentése”, „Kiadás adatai”, „(kötelező)” / „(nem kötelező)”).
 - Szűrősávok (Készlet, Új Kiadás, Fogyóeszközök): a helyszín fülek külön sorban jelennek meg, alattuk egy sorban a keresőmező, a szűrők és a kijelölést törlő gomb.
+- Aktív Kiadások: az eszközök a fogyóeszköz sorokhoz hasonló méretű csempékben, rácsban jelennek meg (félkövér név, nagyobb érintőfelület a visszavétel gombnak).
+- Ecset téma: az oldal a Phosphor ikonok helyett Font Awesome 6 ikonokat használ (a Font Awesome stíluslap csak ecset témában töltődik be).
+- Felület: kevesebb díszítőikon (szöveges gombok, szakaszcímek, státuszok, modálcímek, kártyák); ikon csak ott maradt, ahol nincs mellette szöveg (menü, téma, bezárás, pörgő, nyilak, állapotjelzők), valamint a navigációs menüben.
 
 ### Javítva
 
+- Ecset téma: az Aktív Kiadások kártyái látható keretet kapnak, így elválnak a háttértől.
 - Új kiadás: telefonon az alsó sáv „Kiadás Mentése” gombja mentés közben ugyanúgy pörgő ikont és „Feldolgozás...” szöveget mutat, mint a felül lévő gomb.
 
 ## [1.4.0] - 2026-12-17

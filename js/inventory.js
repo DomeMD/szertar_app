@@ -250,12 +250,11 @@ async function renderItems() {
         let groupActions = "";
         if (window.userRole !== "user") {
             groupActions = `
-                <button class="action-btn btn-slim group-edit-btn"><i class="ph ph-pencil-simple"></i> Szerkesztés</button>`;
+                <button class="action-btn btn-slim group-edit-btn">Szerkesztés</button>`;
         }
 
         header.innerHTML = `
             <h3 class="group-title">
-                <i class="ph ph-folder text-primary shrink-0"></i>
                 <span class="truncate">${nev}</span>
                 <span class="badge-pill">${badgeCount} db</span>
             </h3>
@@ -293,11 +292,10 @@ async function renderItems() {
                 subItemActions = `
                 <div class="actions actions-tight">
                     <button class="action-btn group-checkout-btn" data-id="${item.id}" ${available <= 0 ? "disabled" : ""}>
-                        <i class="ph ph-export"></i>
                         Kiadás
                     </button>
-                    <button class="action-btn edit-btn" data-id="${item.id}"><i class="ph ph-pencil-simple"></i> Szerkesztés</button>
-                    <button class="action-btn delete-btn" data-id="${item.id}"><i class="ph ph-trash"></i> Törlés</button>
+                    <button class="action-btn edit-btn" data-id="${item.id}">Szerkesztés</button>
+                    <button class="action-btn delete-btn" data-id="${item.id}">Törlés</button>
                 </div>`;
             }
 
@@ -308,16 +306,16 @@ async function renderItems() {
                     </p>
                     <div class="item-flags">
                         <span class="status ${available > 0 ? "szertarban" : "elvitt"}">
-                            <i class="ph ${available > 0 ? "ph-check-circle" : "ph-warning-circle"}"></i> Elérhető: ${available} db
+                            Elérhető: ${available} db
                         </span>
                         ${
                             out > 0
-                                ? `<span class="status elvitt"><i class="ph ph-warning-circle"></i> Kint: ${out} db</span>`
+                                ? `<span class="status elvitt">Kint: ${out} db</span>`
                                 : ""
                         }
-                        ${item.javitas ? `<span class="status repair"><i class="ph ph-wrench"></i> Javítás alatt</span>` : ""}
+                        ${item.javitas ? `<span class="status repair">Javítás alatt</span>` : ""}
                     </div>
-                    ${item.leiras && item.leiras !== "NULL" ? `<p class="item-note"><i class="ph ph-note"></i> ${item.leiras}</p>` : ""}
+                    ${item.leiras && item.leiras !== "NULL" ? `<p class="item-note">${item.leiras}</p>` : ""}
                 </div>
                 ${subItemActions}
             `;
@@ -375,14 +373,11 @@ async function renderItems() {
             subItem.className = "sub-item";
             const isSzertar = item.allapot === "szertarban";
             const statusText = isSzertar ? "Szertárban" : "Elvitt";
-            const statusIcon = isSzertar
-                ? "ph-check-circle"
-                : "ph-warning-circle";
 
             const borrowedInfo =
                 item.elvitel && item.elvitte
                     ? `<span class="borrowed-info">
-                         <i class="ph ph-user"></i> ${item.elvitte}, ${item.datum ? new Date(item.datum).toLocaleDateString() : ""} - ${item.datum_ig ? new Date(item.datum_ig).toLocaleDateString() : "Végtelenségig"}
+                         ${item.elvitte}, ${item.datum ? new Date(item.datum).toLocaleDateString() : ""} - ${item.datum_ig ? new Date(item.datum_ig).toLocaleDateString() : "Végtelenségig"}
                        </span>`
                     : "";
 
@@ -391,11 +386,10 @@ async function renderItems() {
                 subItemActions = `
                 <div class="actions actions-tight">
                     <button class="action-btn toggle-status-btn" data-id="${item.id}">
-                        <i class="ph ${isSzertar ? "ph-export" : "ph-download-simple"}"></i>
                         ${isSzertar ? "Kiadás" : "Visszavétel"}
                     </button>
-                    <button class="action-btn edit-btn" data-id="${item.id}"><i class="ph ph-pencil-simple"></i> Szerkesztés</button>
-                    <button class="action-btn delete-btn" data-id="${item.id}"><i class="ph ph-trash"></i> Törlés</button>
+                    <button class="action-btn edit-btn" data-id="${item.id}">Szerkesztés</button>
+                    <button class="action-btn delete-btn" data-id="${item.id}">Törlés</button>
                 </div>`;
             }
 
@@ -406,12 +400,12 @@ async function renderItems() {
                     </p>
                     <div class="item-flags">
                         <span class="status ${item.allapot}">
-                            <i class="ph ${statusIcon}"></i> ${statusText}
+                            ${statusText}
                         </span> 
-                        ${item.javitas ? `<span class="status repair"><i class="ph ph-wrench"></i> Javítás alatt</span>` : ""}
+                        ${item.javitas ? `<span class="status repair">Javítás alatt</span>` : ""}
                         ${borrowedInfo}
                     </div>
-                    ${item.leiras && item.leiras !== "NULL" ? `<p class="item-note"><i class="ph ph-note"></i> ${item.leiras}</p>` : ""}
+                    ${item.leiras && item.leiras !== "NULL" ? `<p class="item-note">${item.leiras}</p>` : ""}
                 </div>
                 ${subItemActions}
             `;
@@ -461,7 +455,7 @@ async function renderItems() {
         if (canMerge) {
             const mergeRow = document.createElement("div");
             mergeRow.className = "group-merge-row";
-            mergeRow.innerHTML = `<button class="action-btn btn-slim group-merge-btn"><i class="ph ph-git-merge"></i> Összevonás</button>`;
+            mergeRow.innerHTML = `<button class="action-btn btn-slim group-merge-btn">Összevonás</button>`;
             mergeRow
                 .querySelector(".group-merge-btn")
                 .addEventListener("click", (e) => {
@@ -581,8 +575,7 @@ async function renderBulkLoanItems() {
         groupHeader.className = "bulk-group-header";
 
         const title = document.createElement("h3");
-        const icon = "ph-folder-open";
-        title.innerHTML = `<i class="ph ${icon} text-primary"></i> ${key}`;
+        title.innerHTML = `${key}`;
         title.className = "bulk-group-title";
 
         groupHeader.appendChild(title);
@@ -594,13 +587,9 @@ async function renderBulkLoanItems() {
             const allSelected = group.every((item) =>
                 bulkSelectedIds.has(item.id),
             );
-            if (allSelected) {
-                selectAllBtn.innerHTML =
-                    "<i class='ph ph-x-square'></i> Csoport törlése";
-            } else {
-                selectAllBtn.innerHTML =
-                    "<i class='ph ph-check-square'></i> Csoport kijelölése";
-            }
+            selectAllBtn.textContent = allSelected
+                ? "Csoport törlése"
+                : "Csoport kijelölése";
 
             selectAllBtn.onclick = () => {
                 if (allSelected) {
@@ -633,7 +622,7 @@ async function renderBulkLoanItems() {
                 card.innerHTML = `
                 <div class="w-full">
                     <p class="bulk-item-code"><strong>${item.nev || key}</strong> <span class="badge-pill">Darabszámos</span></p>
-                    <p class="bulk-item-meta"><i class="ph ph-map-pin"></i> Hely: ${formatLocation(item.helyszin)} · Kód: ${item.kod || "-"} · Elérhető: ${available} db</p>
+                    <p class="bulk-item-meta">Hely: ${formatLocation(item.helyszin)} · Kód: ${item.kod || "-"} · Elérhető: ${available} db</p>
                     <div class="bulk-group-qty-row">
                         <label for="bulkGroupQty-${item.id}">Kiadandó mennyiség (db):</label>
                         <input type="number" id="bulkGroupQty-${item.id}" class="field bulk-group-qty-input" min="0" max="${available}" step="1" value="${current > 0 ? current : ""}" data-group-id="${item.id}" />
@@ -667,7 +656,7 @@ async function renderBulkLoanItems() {
             card.innerHTML = `
                 <div class="w-full">
                     <p class="bulk-item-code"><strong>Kód:</strong> ${item.kod || "-"}</p>
-                    <p class="bulk-item-meta"><i class="ph ph-map-pin"></i> Hely: ${formatLocation(item.helyszin)}</p>
+                    <p class="bulk-item-meta">Hely: ${formatLocation(item.helyszin)}</p>
                 </div>
             `;
 
@@ -680,9 +669,9 @@ async function renderBulkLoanItems() {
                 const groupSelected = group.every((i) =>
                     bulkSelectedIds.has(i.id),
                 );
-                selectAllBtn.innerHTML = groupSelected
-                    ? "<i class='ph ph-x-square'></i> Csoport törlése"
-                    : "<i class='ph ph-check-square'></i> Csoport kijelölése";
+                selectAllBtn.textContent = groupSelected
+                    ? "Csoport törlése"
+                    : "Csoport kijelölése";
                 updateBulkCounter();
             });
 
@@ -794,7 +783,7 @@ document
         const setBulkSubmitting = (busy) => {
             const html = busy
                 ? '<i class="ph ph-spinner ph-spin"></i> Feldolgozás...'
-                : '<i class="ph ph-check-circle"></i> Kiadás mentése';
+                : "Kiadás mentése";
             if (submitBtn) {
                 submitBtn.innerHTML = html;
                 submitBtn.disabled = busy;

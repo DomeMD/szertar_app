@@ -24,12 +24,12 @@
                 <span id="navBrandText">Szertár App - 47. (P.C.F.)</span>
             </div>
             <a class="docs-back" href="/">
-                <i class="ph ph-arrow-left"></i> Vissza az apphoz
+                Vissza az apphoz
             </a>
         </nav>
 
         <main class="docs">
-            <h1><i class="ph ph-book-open"></i> Súgó</h1>
+            <h1>Súgó</h1>
             <p class="docs-lead">
                 A Szertár App a 47. (P.C.F.) cserkészcsapat
                 készletnyilvántartója: eszközök és fogyóeszközök kiadása,
@@ -39,7 +39,7 @@
             </p>
 
             <section class="docs-card">
-                <h2><i class="ph ph-sign-in"></i> Belépés és jogosultságok</h2>
+                <h2>Belépés és jogosultságok</h2>
                 <p>
                     A belépés az Ecset-fiókoddal történik. A jogosultságodat a
                     rendszer a szerepkörödből állapítja meg, ezért előfordulhat,
@@ -67,7 +67,7 @@
             </section>
 
             <section class="docs-card">
-                <h2><i class="ph ph-list-checks"></i> Nézetek</h2>
+                <h2>Nézetek</h2>
                 <ul>
                     <li>
                         <strong>Készlet</strong> – eszközök név szerint
@@ -120,7 +120,7 @@
             </section>
 
             <section class="docs-card">
-                <h2><i class="ph ph-device-mobile"></i> Telepítés telefonra</h2>
+                <h2>Telepítés telefonra</h2>
                 <p>
                     Az oldal telepíthető appként is: ilyenkor saját ikonnal,
                     böngészőfülek nélkül nyílik meg. Feltétel, hogy a böngésző
@@ -168,7 +168,7 @@
             </section>
 
             <section class="docs-card">
-                <h2><i class="ph ph-question"></i> Gyakori kérdések</h2>
+                <h2>Gyakori kérdések</h2>
                 <ul>
                     <li>
                         <strong>Nem frissül a lista:</strong> töltsd újra az
@@ -210,7 +210,15 @@
             const theme =
                 localStorage.getItem("theme") || APP_CONFIG.app.defaultTheme;
             if (theme === "dark") document.body.classList.add("dark-mode");
-            if (theme === "ecset") document.body.classList.add("ecset-mode");
+            if (theme === "ecset") {
+                document.body.classList.add("ecset-mode");
+                // Ecset téma: Font Awesome ikonok a Phosphor helyett.
+                const faLink = document.createElement("link");
+                faLink.rel = "stylesheet";
+                faLink.href =
+                    "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css";
+                document.head.appendChild(faLink);
+            }
 
             document.title = `Súgó – ${APP_CONFIG.app.title}`;
 

@@ -586,7 +586,6 @@ function renderConsumables() {
             header.className = "group-header";
             header.innerHTML = `
                 <h3 class="group-title group-title--sm">
-                    <i class="ph ph-folder text-primary"></i>
                     ${groupKey === "__none__" ? "Nincs kategória" : getCategoryLabel(groupKey)}
                     <span class="badge-pill">${groupItems.reduce((s, m) => s + m.length, 0)} tétel</span>
                 </h3>
@@ -642,8 +641,8 @@ function buildConsumableCard(c) {
         </div>
         <div class="cons-total-badge" title="Mennyiség × kiszerelés">${buildTotalBadge(c)}</div>
         <div class="item-details">
-            ${c.location ? `<p><i class="ph ph-map-pin"></i> <strong>Helyszín:</strong> ${c.location}</p>` : ""}
-            ${c.description ? `<p><i class="ph ph-text-align-left"></i> ${c.description}</p>` : ""}
+            ${c.location ? `<p><strong>Helyszín:</strong> ${c.location}</p>` : ""}
+            ${c.description ? `<p>${c.description}</p>` : ""}
         </div>
         ${
             canManageConsumables()
@@ -722,7 +721,7 @@ function buildConsumableGroupCard(members) {
                 <span class="cons-member-qty">${getQtyLabel(m)}</span>
                 ${memberPlace(m)}
                 ${packInfo}
-                ${m.location ? `<span class="cons-member-place"><i class="ph ph-map-pin"></i> ${m.location}</span>` : ""}
+                ${m.location ? `<span class="cons-member-place">${m.location}</span>` : ""}
                 ${m.description ? `<span class="cons-member-desc" title="${m.description}">${m.description}</span>` : ""}
                 <span class="cons-member-spacer"></span>
                 ${
@@ -854,7 +853,7 @@ function buildConsumableModalFields(c) {
 
 function openAddConsumableModal() {
     setModalState("add_consumable", null);
-    modalTitle.innerHTML = '<i class="ph ph-drop"></i> Új Fogyóeszköz';
+    modalTitle.textContent = "Új Fogyóeszköz";
     modalDynamicFields.innerHTML = buildConsumableModalFields(null);
     resetModalButtons("Hozzáadás");
     appModal.classList.add("show");
@@ -868,7 +867,7 @@ function openEditConsumableModal(id) {
     const c = consumablesData.find((x) => x.id === id);
     if (!c) return;
     setModalState("edit_consumable", c);
-    modalTitle.innerHTML = `<i class="ph ph-pencil-simple"></i> Szerkesztés: ${c.name}`;
+    modalTitle.textContent = `Szerkesztés: ${c.name}`;
     modalDynamicFields.innerHTML = buildConsumableModalFields(c);
     resetModalButtons("Mentés");
     appModal.classList.add("show");
@@ -1209,8 +1208,7 @@ function openStockInModal() {
         return;
     }
     setModalState("stock_in", null);
-    modalTitle.innerHTML =
-        '<i class="ph ph-arrow-down"></i> Fogyóeszköz beérkezés';
+    modalTitle.textContent = "Fogyóeszköz beérkezés";
     modalDynamicFields.innerHTML = buildStockInFields();
     resetModalButtons("Beérkezés rögzítése");
     appModal.classList.add("show");

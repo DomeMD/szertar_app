@@ -126,6 +126,27 @@ function enforceRoleUI() {
 const storedTheme =
     localStorage.getItem("theme") || APP_CONFIG.app.defaultTheme;
 
+// Ecset téma: a Phosphor ikonok helyett Font Awesome 6 ikonok jelennek meg.
+// A Font Awesome stíluslapot csak ecset témában töltjük be.
+const FA_CSS_ID = "fontAwesomeCss";
+const FA_CSS_URL =
+    "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css";
+
+function setFontAwesome(enabled) {
+    const link = document.getElementById(FA_CSS_ID);
+    if (enabled) {
+        if (!link) {
+            const el = document.createElement("link");
+            el.id = FA_CSS_ID;
+            el.rel = "stylesheet";
+            el.href = FA_CSS_URL;
+            document.head.appendChild(el);
+        }
+    } else if (link) {
+        link.remove();
+    }
+}
+
 function applyTheme(theme) {
     document.body.classList.remove("dark-mode", "ecset-mode");
     if (theme === "dark") {
@@ -138,6 +159,7 @@ function applyTheme(theme) {
         // light
         themeIcon.className = "ph ph-moon";
     }
+    setFontAwesome(theme === "ecset");
     localStorage.setItem("theme", theme);
 }
 

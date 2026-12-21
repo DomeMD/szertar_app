@@ -1090,6 +1090,11 @@ textarea:focus {
     opacity: 0.75;
 }
 
+/* Ecset téma: a --container-border átlátszó, adjunk látható keretet a kártyáknak. */
+body.ecset-mode .event-card {
+    border-color: var(--card-border);
+}
+
 .event-header {
     display: flex;
     justify-content: space-between;
@@ -1235,11 +1240,13 @@ textarea:focus {
 }
 
 .event-equipment {
-    display: flex;
-    align-items: center;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
     gap: 8px;
-    flex-wrap: wrap;
-    font-size: 0.9em;
+}
+
+.event-equipment .event-hint {
+    grid-column: 1 / -1;
 }
 
 .event-section-label {
@@ -1248,15 +1255,24 @@ textarea:focus {
 }
 
 .event-chip {
-    background: var(--nav-bg);
-    border: 1px solid var(--container-border);
-    padding: 3px 10px;
-    border-radius: 12px;
-    font-size: 0.85em;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    background: var(--sub-item-bg);
+    border: 1px solid var(--sub-item-border);
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-size: 0.95em;
+}
+
+.event-chip strong {
+    font-weight: 600;
+    overflow-wrap: anywhere;
 }
 
 .event-chip.out {
-    border-color: var(--container-border);
+    border-color: var(--sub-item-border);
 }
 
 .event-chip.returned {
@@ -1270,6 +1286,8 @@ textarea:focus {
 }
 
 .event-chip small {
+    margin-left: auto;
+    flex-shrink: 0;
     font-size: 0.85em;
     opacity: 0.8;
 }
@@ -1384,14 +1402,18 @@ textarea:focus {
 }
 
 .event-chip-action {
-    margin-left: 6px;
-    padding: 0 4px;
+    margin-left: auto;
+    padding: 4px 6px;
     border: none;
+    border-radius: 6px;
     background: transparent;
     color: var(--primary-color);
     cursor: pointer;
     font-size: 0.95em;
     vertical-align: middle;
+}
+.event-chip small + .event-chip-action {
+    margin-left: 0;
 }
 
 @media (max-width: 768px) {
@@ -2849,4 +2871,336 @@ a.nav-brand {
 .event-return-all-btn {
     padding: 4px 10px;
     font-size: 0.8em;
+}
+/* --- Ecset téma: Font Awesome 6 ikonok a Phosphor ikonok helyett --- */
+/* Csak ecset témában érvényes; a HTML-ben és a JS-ben marad a ph-* osztály. */
+body.ecset-mode .ph-archive-box::before {
+    content: "\f187";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-arrow-counter-clockwise::before {
+    content: "\f2ea";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-arrow-down::before {
+    content: "\f063";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-arrow-left::before {
+    content: "\f060";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-arrow-u-down-left::before {
+    content: "\f3e5";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-arrow-up-right::before {
+    content: "\f08e";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-arrows-clockwise::before {
+    content: "\f021";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-arrows-in-line-vertical::before {
+    content: "\f066";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-arrows-out-line-vertical::before {
+    content: "\f065";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-book-open::before {
+    content: "\f518";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-calendar-blank::before {
+    content: "\f073";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 400;
+}
+body.ecset-mode .ph-calendar-check::before {
+    content: "\f274";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 400;
+}
+body.ecset-mode .ph-caret-down::before {
+    content: "\f0d7";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-caret-up::before {
+    content: "\f0d8";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-check::before {
+    content: "\f00c";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-check-circle::before {
+    content: "\f058";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 400;
+}
+body.ecset-mode .ph-check-double::before {
+    content: "\f560";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-check-square::before {
+    content: "\f14a";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 400;
+}
+body.ecset-mode .ph-clock-counter-clockwise::before {
+    content: "\f1da";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-device-mobile::before {
+    content: "\f3cd";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-download-simple::before {
+    content: "\f019";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-drop::before {
+    content: "\f043";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-eraser::before {
+    content: "\f12d";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-export::before {
+    content: "\f56e";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-fire::before {
+    content: "\f06d";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-floppy-disk::before {
+    content: "\f0c7";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 400;
+}
+body.ecset-mode .ph-folder::before {
+    content: "\f07b";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 400;
+}
+body.ecset-mode .ph-folder-open::before {
+    content: "\f07c";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 400;
+}
+body.ecset-mode .ph-git-merge::before {
+    content: "\f387";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-hourglass::before {
+    content: "\f254";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 400;
+}
+body.ecset-mode .ph-identification-card::before {
+    content: "\f2c2";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 400;
+}
+body.ecset-mode .ph-info::before {
+    content: "\f05a";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-list::before {
+    content: "\f03a";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-list-checks::before {
+    content: "\f0ae";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-lock-open::before {
+    content: "\f3c1";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-lock-simple::before {
+    content: "\f023";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-map-pin::before {
+    content: "\f3c5";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-minus::before {
+    content: "\f068";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-moon::before {
+    content: "\f186";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 400;
+}
+body.ecset-mode .ph-note::before {
+    content: "\f249";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 400;
+}
+body.ecset-mode .ph-package::before {
+    content: "\f466";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-palette::before {
+    content: "\f53f";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-pencil-simple::before {
+    content: "\f303";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-plus::before {
+    content: "\2b";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 400;
+}
+body.ecset-mode .ph-plus-circle::before {
+    content: "\f055";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-question::before {
+    content: "\3f";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 400;
+}
+body.ecset-mode .ph-rows::before {
+    content: "\f00b";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-shield-check::before {
+    content: "\f3ed";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-shield-star::before {
+    content: "\f505";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-shopping-cart-simple::before {
+    content: "\f07a";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-sign-in::before {
+    content: "\f2f6";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-sign-out::before {
+    content: "\f2f5";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-spinner::before {
+    content: "\f110";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-star::before {
+    content: "\f005";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 400;
+}
+body.ecset-mode .ph-sun::before {
+    content: "\f185";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 400;
+}
+body.ecset-mode .ph-text-align-left::before {
+    content: "\f036";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-trash::before {
+    content: "\f1f8";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-user::before {
+    content: "\f007";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 400;
+}
+body.ecset-mode .ph-user-plus::before {
+    content: "\f234";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-users::before {
+    content: "\f0c0";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-users-three::before {
+    content: "\f500";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-warning::before {
+    content: "\f071";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-warning-circle::before {
+    content: "\f06a";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-wrench::before {
+    content: "\f0ad";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-x::before {
+    content: "\f00d";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+}
+body.ecset-mode .ph-x-square::before {
+    content: "\f2d3";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
 }

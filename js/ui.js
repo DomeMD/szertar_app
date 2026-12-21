@@ -506,7 +506,7 @@ function openCheckoutModal(item) {
     resetModalButtons();
     currentModalAction = "checkout";
     currentModalItem = item;
-    modalTitle.innerHTML = `<i class="ph ph-export text-primary"></i> Kiadás: ${item.nev}`;
+    modalTitle.textContent = `Kiadás: ${item.nev}`;
     modalDynamicFields.innerHTML = `
         <div class="form-group">
             <label for="modalBorrower">Kinek adod ki?</label>
@@ -531,7 +531,7 @@ function openGroupCheckoutModal(item) {
     currentModalAction = "checkout_group";
     currentModalItem = item;
     const available = Number(item.quantity) || 0;
-    modalTitle.innerHTML = `<i class="ph ph-export text-primary"></i> Kiadás: ${item.nev} (${available} db elérhető)`;
+    modalTitle.textContent = `Kiadás: ${item.nev} (${available} db elérhető)`;
     modalDynamicFields.innerHTML = `
         <div class="form-group">
             <label for="modalGroupQty">Mennyiség (db):</label>
@@ -558,7 +558,7 @@ function openEditModal(item) {
     resetModalButtons();
     currentModalAction = "edit";
     currentModalItem = item;
-    modalTitle.innerHTML = `<i class="ph ph-pencil-simple text-warning"></i> Szerkesztés`;
+    modalTitle.textContent = "Szerkesztés";
     modalDynamicFields.innerHTML = `
         <div class="form-group">
             <label for="modalName">Név (Kötelező):</label>
@@ -606,7 +606,7 @@ function openGroupEditModal(nev, group) {
 
     const firstItem = group[0];
 
-    modalTitle.innerHTML = `<i class="ph ph-pencil-simple text-warning"></i> Csoport Szerkesztése (${group.length} db)`;
+    modalTitle.textContent = `Csoport Szerkesztése (${group.length} db)`;
     modalDynamicFields.innerHTML = `
         <div class="form-group">
             <label for="modalGroupName">Név:</label>
@@ -640,7 +640,7 @@ function openConfirmModal(
     resetModalButtons(submitText);
     currentModalAction = actionType;
     currentModalItem = item;
-    modalTitle.innerHTML = `<i class="ph ph-warning-circle" style="color: ${iconColor};"></i> ${title}`;
+    modalTitle.textContent = title;
     modalDynamicFields.innerHTML = `
         <p class="modal-text">${text}</p>
     `;
@@ -651,7 +651,7 @@ function openAlertModal(title, text, iconColor = "var(--primary-color)") {
     resetModalButtons("Rendben");
     currentModalAction = "alert";
     currentModalItem = null;
-    modalTitle.innerHTML = `<i class="ph ph-info" style="color: ${iconColor};"></i> ${title}`;
+    modalTitle.textContent = title;
     modalDynamicFields.innerHTML = `
         <p class="modal-text">${text}</p>
     `;

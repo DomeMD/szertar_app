@@ -170,7 +170,7 @@ if (adminRoleForm) {
             alert("Hiba: " + e.message);
         } finally {
             btn.disabled = false;
-            btn.innerHTML = `<i class="ph ph-floppy-disk"></i> Mentés`;
+            btn.textContent = "Mentés";
         }
     });
 }
