@@ -67,13 +67,13 @@ function equipmentChip(item, canReopen = false) {
             : "";
         return `<span class="event-chip returned" title="Visszahozva${when ? `: ${esc(when)}` : ""}">
             ${label}
-            <small>visszahozva${when ? ` · ${esc(when)}` : ""}</small>${reopenBtn}
+            <span class="event-chip-right"><small>visszahozva${when ? ` · ${esc(when)}` : ""}</small>${reopenBtn}</span>
         </span>`;
     }
     const returnBtn = canReopen
         ? `<button type="button" class="event-chip-action event-return-item-btn" data-item-id="${item.id}" data-item-name="${esc(item.nev)}" title="Visszavétel"><i class="ph ph-download-simple"></i></button>`
         : "";
-    return `<span class="event-chip out" title="Még kint van"><i class="ph ph-arrow-up-right"></i> ${label}${returnBtn}</span>`;
+    return `<span class="event-chip out" title="Még kint van"><i class="ph ph-arrow-up-right"></i> ${label}${returnBtn ? `<span class="event-chip-right">${returnBtn}</span>` : ""}</span>`;
 }
 
 // Ha az egyik mezőbe számot írnak, a másik megkapja a fennmaradó mennyiséget.

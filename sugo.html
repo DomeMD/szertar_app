@@ -210,15 +210,7 @@
             const theme =
                 localStorage.getItem("theme") || APP_CONFIG.app.defaultTheme;
             if (theme === "dark") document.body.classList.add("dark-mode");
-            if (theme === "ecset") {
-                document.body.classList.add("ecset-mode");
-                // Ecset téma: Font Awesome ikonok a Phosphor helyett.
-                const faLink = document.createElement("link");
-                faLink.rel = "stylesheet";
-                faLink.href =
-                    "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css";
-                document.head.appendChild(faLink);
-            }
+            if (theme === "ecset") document.body.classList.add("ecset-mode");
 
             document.title = `Súgó – ${APP_CONFIG.app.title}`;
 
