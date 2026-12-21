@@ -2,7 +2,6 @@ import { APP_CONFIG } from "./config.js";
 import {
     renderItems,
     renderBulkLoanItems,
-    renderManageLoans,
 } from "./inventory.js";
 import { loadConsumables, renderBulkIssueList } from "./consumables.js";
 import { renderActiveEvents } from "./events.js";
@@ -67,7 +66,6 @@ function switchView(viewId) {
         if (window.canSeeConsumables) loadConsumables().then(renderBulkIssueList);
     }
     if (viewId === "view-manage-loans") {
-        renderManageLoans();
         renderActiveEvents();
     }
     if (viewId === "view-consumables" && window.canSeeConsumables) {
@@ -153,6 +151,12 @@ document
 document
     .getElementById("bulkSortSelect")
     ?.addEventListener("change", renderBulkLoanItems);
+document
+    .getElementById("bulkIssueSearch")
+    ?.addEventListener("input", renderBulkIssueList);
+document
+    .getElementById("bulkIssueSortSelect")
+    ?.addEventListener("change", renderBulkIssueList);
 document
     .getElementById("bulkClearSelectionBtn")
     ?.addEventListener("click", () => {

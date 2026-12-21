@@ -1001,6 +1001,9 @@ function getBulkIssueFilterState() {
             document.getElementById("bulkIssueCategoryFilter")?.value || "all",
         subcategory:
             document.getElementById("bulkIssueSubcategoryFilter")?.value || "all",
+        sort:
+            document.getElementById("bulkIssueSortSelect")?.value ||
+            "name_asc",
     };
 }
 
@@ -1099,13 +1102,15 @@ function renderBulkIssueList() {
         return;
     }
 
-    const { search, category, subcategory } = getBulkIssueFilterState();
+    const { search, category, subcategory, sort } =
+        getBulkIssueFilterState();
+    const dir = sort === "name_desc" ? -1 : 1;
     const filtered = filterConsumablesByControls(
         issueable,
         category,
         subcategory,
         search,
-    ).sort((a, b) => a.name.localeCompare(b.name, "hu"));
+    ).sort((a, b) => dir * a.name.localeCompare(b.name, "hu"));
     const groups = mergeConsumables(filtered);
 
     if (groups.length === 0) {

@@ -1460,8 +1460,10 @@ async function handleEvent(req, res) {
         const seenIds = new Set();
         for (const raw of lines) {
             const consumableId = parseInt(raw.consumableId, 10);
-            const returned = parseFloat(raw.returned) || 0;
-            const used = parseFloat(raw.used) || 0;
+            const returned =
+                parseFloat(String(raw.returned ?? "").replace(",", ".")) || 0;
+            const used =
+                parseFloat(String(raw.used ?? "").replace(",", ".")) || 0;
             if (!consumableId) continue;
             if (replace && seenIds.has(consumableId)) {
                 return res

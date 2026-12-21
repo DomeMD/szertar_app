@@ -1,7 +1,7 @@
 import { APP_CONFIG } from "./config.js";
 
 import { executeSQL, sendEmailNotification, dbUpdateItem } from "./api.js";
-import { renderItems, renderManageLoans } from "./inventory.js";
+import { renderItems } from "./inventory.js";
 import { loadConsumables } from "./consumables.js";
 
 // --- HELPERS ---
@@ -486,7 +486,6 @@ if (modalForm) {
                     .getElementById("view-manage-loans")
                     ?.classList.contains("active")
             ) {
-                renderManageLoans();
                 import("./events.js")
                     .then((m) => m.renderActiveEvents())
                     .catch(() => {});

@@ -27,6 +27,15 @@ function fmt(n) {
     return v % 1 === 0 ? parseInt(v) : v;
 }
 
+// Tizedes mennyiség beolvasása a kézi mezőkből: a vessző és a pont is jó.
+function parseQty(value) {
+    const raw = String(value ?? "")
+        .trim()
+        .replace(",", ".");
+    if (!/^(\d+(\.\d*)?|\.\d+)$/.test(raw)) return NaN;
+    return parseFloat(raw);
+}
+
 // "3 üveg (12000 g)" – a mozgásnál eltárolt kiszereléssel
 function amountText(qty, unit, packaging) {
     const p = parseFloat(packaging);
@@ -61,14 +70,17 @@ function equipmentChip(item, canReopen = false) {
             <small>visszahozva${when ? ` · ${esc(when)}` : ""}</small>${reopenBtn}
         </span>`;
     }
-    return `<span class="event-chip out" title="Még kint van"><i class="ph ph-arrow-up-right"></i> ${label}</span>`;
+    const returnBtn = canReopen
+        ? `<button type="button" class="event-chip-action event-return-item-btn" data-item-id="${item.id}" data-item-name="${esc(item.nev)}" title="Visszavétel"><i class="ph ph-download-simple"></i></button>`
+        : "";
+    return `<span class="event-chip out" title="Még kint van"><i class="ph ph-arrow-up-right"></i> ${label}${returnBtn}</span>`;
 }
 
 // Ha az egyik mezőbe számot írnak, a másik megkapja a fennmaradó mennyiséget.
 function bindAutoFill(source, target, total) {
     if (!source || !target) return;
     source.addEventListener("input", () => {
-        const value = parseFloat(source.value);
+        const value = parseQty(source.value);
         if (source.value.trim() === "" || isNaN(value)) {
             target.value = "";
             return;
@@ -163,9 +175,7 @@ function buildEventCard(ev) {
                 `;
               })
               .join("")
-        : groupItems.length
-          ? ""
-          : `<p class="event-empty">Nincs fogyóeszköz ebben a kiadásban.</p>`;
+        : `<p class="event-empty">Nincs fogyóeszköz ebben a kiadásban.</p>`;
 
     const groupLinesHtml = groupItems.length
         ? groupItems
@@ -226,17 +236,36 @@ function buildEventCard(ev) {
               .join("")
         : "";
 
-    const equipmentHtml = equipment.length
-        ? `<div class="event-equipment">
-                <span class="event-section-label"><i class="ph ph-package"></i> Eszközök:</span>
-                ${equipment.map((item) => equipmentChip(item, isOpen)).join("")}
+    const equipmentHtml =
+        equipment.length || groupItems.length
+            ? `<div class="event-section event-equipment-section">
+                <div class="event-section-head">
+                    <span class="event-section-title"><i class="ph ph-package"></i> Eszközök</span>
+                    ${
+                        isOpen && openEquipment.length > 0
+                            ? `<button type="button" class="btn-secondary event-return-all-btn"><i class="ph ph-check-square"></i> Összes visszavétele</button>`
+                            : ""
+                    }
+                </div>
                 ${
-                    openEquipment.length > 0
-                        ? `<span class="event-hint">visszavétel az alsó listában</span>`
-                        : `<span class="event-hint"><i class="ph ph-check-circle"></i> minden eszköz visszahozva</span>`
+                    equipment.length
+                        ? `<div class="event-equipment">
+                    ${equipment.map((item) => equipmentChip(item, isOpen)).join("")}
+                    ${
+                        openEquipment.length > 0
+                            ? `<span class="event-hint">visszavétel a tétel mellett</span>`
+                            : `<span class="event-hint"><i class="ph ph-check-circle"></i> minden eszköz visszahozva</span>`
+                    }
+                </div>`
+                        : ""
+                }
+                ${
+                    groupLinesHtml
+                        ? `<div class="event-lines event-group-lines">${groupLinesHtml}</div>`
+                        : ""
                 }
             </div>`
-        : "";
+            : "";
 
     const openLines = isOpen
         ? items.filter((l) => (parseFloat(l.outstanding) || 0) > 0.0001)
@@ -306,13 +335,13 @@ function buildEventCard(ev) {
             </div>
         </div>
         ${loanEditHtml}
-        <div class="event-lines">${linesHtml}</div>
-        ${
-            groupLinesHtml
-                ? `<div class="event-lines event-group-lines">${groupLinesHtml}</div>`
-                : ""
-        }
         ${equipmentHtml}
+        <div class="event-section event-consumables-section">
+            <div class="event-section-head">
+                <span class="event-section-title"><i class="ph ph-drop"></i> Fogyóeszközök</span>
+            </div>
+            <div class="event-lines">${linesHtml}</div>
+        </div>
         ${footerHtml}
     `;
 
@@ -333,14 +362,11 @@ function buildEventCard(ev) {
             );
             if (!retEl || !useEl) return null;
             if (!retEl.value.trim() || !useEl.value.trim()) return null;
-            const returned = parseFloat(retEl.value);
-            const used = parseFloat(useEl.value);
+            const returned = parseQty(retEl.value);
+            const used = parseQty(useEl.value);
             if (isNaN(returned) || isNaN(used) || returned < 0 || used < 0)
                 return null;
-            const outstanding = Math.max(
-                0,
-                parseFloat(line.outstanding) || 0,
-            );
+            const outstanding = Math.max(0, parseFloat(line.outstanding) || 0);
             if (Math.abs(returned + used - outstanding) > 0.0001) return null;
             collected.push({ consumableId: line.consumableId, returned, used });
         }
@@ -352,10 +378,7 @@ function buildEventCard(ev) {
             if (!retEl || retEl.value.trim() === "") return null;
             const returned = parseInt(retEl.value, 10);
             if (!Number.isInteger(returned) || returned <= 0) return null;
-            const outstanding = Math.max(
-                0,
-                parseFloat(line.outstanding) || 0,
-            );
+            const outstanding = Math.max(0, parseFloat(line.outstanding) || 0);
             if (returned > outstanding) return null;
             collectedGroups.push({ itemId: line.itemId, returned });
         }
@@ -383,8 +406,8 @@ function buildEventCard(ev) {
                     useEl.value.trim() === ""
                 )
                     return false;
-                const returned = parseFloat(retEl.value);
-                const used = parseFloat(useEl.value);
+                const returned = parseQty(retEl.value);
+                const used = parseQty(useEl.value);
                 const outstanding = Math.max(
                     0,
                     parseFloat(line.outstanding) || 0,
@@ -564,9 +587,7 @@ function buildEventCard(ev) {
                     });
                     const data = await res.json().catch(() => ({}));
                     if (!res.ok)
-                        throw new Error(
-                            data.error || "Hiba a rögzítés során.",
-                        );
+                        throw new Error(data.error || "Hiba a rögzítés során.");
                     if (data.closed) closed = true;
                 }
                 if (collected.groupLines.length > 0) {
@@ -580,9 +601,7 @@ function buildEventCard(ev) {
                     });
                     const data = await res.json().catch(() => ({}));
                     if (!res.ok)
-                        throw new Error(
-                            data.error || "Hiba a rögzítés során.",
-                        );
+                        throw new Error(data.error || "Hiba a rögzítés során.");
                     if (data.closed) closed = true;
                 }
                 notifyClosed({ closed });
@@ -602,8 +621,7 @@ function buildEventCard(ev) {
     if (closeBtn) closeBtn.addEventListener("click", () => closeEvent(ev));
 
     const reopenBtn = card.querySelector(".event-reopen-btn");
-    if (reopenBtn)
-        reopenBtn.addEventListener("click", () => reopenEvent(ev));
+    if (reopenBtn) reopenBtn.addEventListener("click", () => reopenEvent(ev));
 
     // Visszavétel visszavonása: az eszköz újra kint lévő lesz ebben a kiadásban.
     card.querySelectorAll(".event-reopen-item-btn").forEach((btn) => {
@@ -619,6 +637,35 @@ function buildEventCard(ev) {
             );
         });
     });
+
+    // Egyedi eszköz visszavétele közvetlenül a kártyáról.
+    card.querySelectorAll(".event-return-item-btn").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            openConfirmModal(
+                "Visszavétel",
+                `Biztosan visszaveszed ezt a tételt: <strong>${esc(btn.dataset.itemName)}</strong>?`,
+                "return",
+                { id: parseInt(btn.dataset.itemId, 10), event_id: ev.id },
+                "var(--primary-color)",
+                "Visszavétel",
+            );
+        });
+    });
+
+    const returnAllBtn = card.querySelector(".event-return-all-btn");
+    if (returnAllBtn) {
+        returnAllBtn.addEventListener("click", () => {
+            openConfirmModal(
+                "Összes visszavétele",
+                `Biztosan visszaveszed az összes kint lévő eszközt ettől: <strong>${esc(ev.borrower_name)}</strong>?`,
+                "return_all",
+                openEquipment.map((item) => ({ id: item.id, event_id: ev.id })),
+                "var(--primary-color)",
+                "Visszavétel",
+            );
+        });
+    }
 
     // A kiadás adatainak (kölcsönző, dátumok, megjegyzés) módosítása.
     const loanEditBtn = card.querySelector(".event-edit-loan-btn");
@@ -682,15 +729,8 @@ function buildEventCard(ev) {
                             data.error || "Hiba a módosítás során.",
                         );
                     await renderActiveEvents();
-                    import("./inventory.js")
-                        .then((m) => m.renderManageLoans())
-                        .catch(() => {});
                 } catch (err) {
-                    openAlertModal(
-                        "Hiba",
-                        err.message,
-                        "var(--danger-color)",
-                    );
+                    openAlertModal("Hiba", err.message, "var(--danger-color)");
                     btn.disabled = false;
                     btn.innerHTML = original;
                 }
@@ -703,8 +743,8 @@ function buildEventCard(ev) {
 async function settleLine(eventId, consumableId, card, btn) {
     const retEl = card.querySelector(`[data-role="ret-${consumableId}"]`);
     const useEl = card.querySelector(`[data-role="use-${consumableId}"]`);
-    const returned = parseFloat(retEl?.value) || 0;
-    const used = parseFloat(useEl?.value) || 0;
+    const returned = parseQty(retEl?.value) || 0;
+    const used = parseQty(useEl?.value) || 0;
 
     if (returned <= 0 && used <= 0) {
         openAlertModal(
@@ -744,10 +784,7 @@ async function saveLineEdit(eventId, consumableId, card, btn) {
     const retEl = card.querySelector(`[data-role="edit-ret-${consumableId}"]`);
     const useEl = card.querySelector(`[data-role="edit-use-${consumableId}"]`);
 
-    if (
-        !retEl?.value.trim() &&
-        !useEl?.value.trim()
-    ) {
+    if (!retEl?.value.trim() && !useEl?.value.trim()) {
         openAlertModal(
             "Figyelem",
             "Adj meg visszahozott vagy felhasznált mennyiséget. Ha törölni akarod az elszámolást, írj 0-t mindkét mezőbe.",
@@ -756,8 +793,8 @@ async function saveLineEdit(eventId, consumableId, card, btn) {
         return;
     }
 
-    const returned = parseFloat(retEl?.value) || 0;
-    const used = parseFloat(useEl?.value) || 0;
+    const returned = parseQty(retEl?.value) || 0;
+    const used = parseQty(useEl?.value) || 0;
     if (returned < 0 || used < 0) {
         openAlertModal(
             "Figyelem",
@@ -782,8 +819,7 @@ async function saveLineEdit(eventId, consumableId, card, btn) {
             }),
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok)
-            throw new Error(data.error || "Hiba a módosítás során.");
+        if (!res.ok) throw new Error(data.error || "Hiba a módosítás során.");
         notifyClosed(data);
         await renderActiveEvents();
     } catch (err) {
@@ -834,9 +870,7 @@ async function settleGroupLine(eventId, itemId, card, btn) {
 
 // Darabszámos tétel már rögzített visszahozott mennyiségének javítása.
 async function saveGroupLineEdit(eventId, itemId, card, btn) {
-    const retEl = card.querySelector(
-        `[data-role="group-edit-ret-${itemId}"]`,
-    );
+    const retEl = card.querySelector(`[data-role="group-edit-ret-${itemId}"]`);
     const raw = (retEl?.value || "").trim();
     if (raw === "") {
         openAlertModal(
@@ -871,8 +905,7 @@ async function saveGroupLineEdit(eventId, itemId, card, btn) {
             }),
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok)
-            throw new Error(data.error || "Hiba a módosítás során.");
+        if (!res.ok) throw new Error(data.error || "Hiba a módosítás során.");
         notifyClosed(data);
         await renderActiveEvents();
     } catch (err) {

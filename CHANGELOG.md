@@ -12,6 +12,15 @@ Minden jelentős változás ebben a fájlban szerepel. A formátum a [Keep a Cha
 
 - Készlet: az „Összevonás” gomb nem a csoport fejlécében, hanem a csoporton belül, az utolsó tétel után jelenik meg.
 - Aktív Kiadások: a kiadás csak akkor zárható le, ha minden eszköz visszakerült, és a kiadott fogyóeszközök és darabszámos tételek el vannak számolva (a visszahozott és a felhasznált mennyiség együtt kiadja a kiadottat). A szerver 409-et ad, a felület pedig figyelmeztet, ha még van nyitott tétel.
+- Aktív Kiadások: a fogyóeszköz elszámolás tizedes mennyiségeket is elfogad (pl. 1 kg sóból 0,2 visszahozva, 0,8 felhasználva), a vessző és a pont is használható.
+- Aktív Kiadások: a kiadás kártyájának sorrendje az Új Kiadáséval egyezik (előbb az eszközök, utána a fogyóeszközök), és a szakaszok címei, feliratai egységesek.
+- Aktív Kiadások: az egyedi eszközök visszavétele a kiadás kártyájáról történik, a tétel melletti gombbal vagy az „Összes visszavétele” gombbal. A külön „Kijelölt eszközök visszavétele” lista megszűnt, így egy kiadás nem törik két csoportra.
+- Új Kiadás: a nézet külső elemei egységesek a többi fülével (egy soros cím, a helyzet fülek és a szűrők a szűrősorban, a fogyóeszközöknél Név (A-Z)/(Z-A) rendezés), és a feliratok egységesek („Kiadás mentése”, „Kiadás adatai”, „(kötelező)” / „(nem kötelező)”).
+- Szűrősávok (Készlet, Új Kiadás, Fogyóeszközök): a helyszín fülek külön sorban jelennek meg, alattuk egy sorban a keresőmező, a szűrők és a kijelölést törlő gomb.
+
+### Javítva
+
+- Új kiadás: telefonon az alsó sáv „Kiadás Mentése” gombja mentés közben ugyanúgy pörgő ikont és „Feldolgozás...” szöveget mutat, mint a felül lévő gomb.
 
 ## [1.4.0] - 2026-12-17
 

@@ -786,9 +786,25 @@ document
         }
 
         const submitBtn = document.getElementById("bulkSubmitBtn");
-        submitBtn.innerHTML =
-            '<i class="ph ph-spinner ph-spin"></i> Feldolgozás...';
-        submitBtn.disabled = true;
+        const mobileSubmitBtn = document.getElementById(
+            "bulkMobileSubmitBtn",
+        );
+        // A telefonos alsó sáv gombja ugyanúgy pörögjön mentés közben,
+        // mint a felül lévő, az adatmezők melletti gomb.
+        const setBulkSubmitting = (busy) => {
+            const html = busy
+                ? '<i class="ph ph-spinner ph-spin"></i> Feldolgozás...'
+                : '<i class="ph ph-check-circle"></i> Kiadás mentése';
+            if (submitBtn) {
+                submitBtn.innerHTML = html;
+                submitBtn.disabled = busy;
+            }
+            if (mobileSubmitBtn) {
+                mobileSubmitBtn.innerHTML = html;
+                mobileSubmitBtn.disabled = busy;
+            }
+        };
+        setBulkSubmitting(true);
 
         // Esemény létrehozása: eszközök + fogyóeszközök egy kiadásban
         let eventResult;
@@ -817,8 +833,7 @@ document
                 );
             }
         } catch (err) {
-            submitBtn.innerHTML =
-                '<i class="ph ph-check-circle"></i> Kiadás Mentése';
+            setBulkSubmitting(false);
             updateBulkCounter();
             openAlertModal("Hiba", err.message, "var(--danger-color)");
             return;
@@ -881,125 +896,9 @@ document
 
         // Auto-switch to Manage Loans view to see result
         switchView("view-manage-loans");
-        submitBtn.innerHTML =
-            '<i class="ph ph-check-circle"></i> Kiadás Mentése';
+        setBulkSubmitting(false);
         updateBulkCounter();
     });
-
-// --- VIEW 3: MANAGE LOANS LOGIC ---
-async function renderManageLoans() {
-    const items = await dbGetAllItems();
-    // Only show items that are currently loaned out
-    const loanedItems = items.filter((i) => i.allapot === "elvitt");
-
-    const listContainer = document.getElementById("activeLoansList");
-    if (!listContainer) return;
-    listContainer.innerHTML = "";
-
-    if (loanedItems.length === 0) {
-        listContainer.innerHTML =
-            "<p class='text-muted text-italic'>Jelenleg nincs kiadott tétel.</p>";
-        return;
-    }
-
-    // Group the loaned items
-    const groupedLoans = {};
-    loanedItems.forEach((item) => {
-        const borrower = item.elvitte || "Ismeretlen";
-        const date = item.datum || "Nincs";
-        const endDate = item.datum_ig || "Nincs";
-        const kiadta = item.kiadta || "Ismeretlen";
-        const note = item.leiras && item.leiras !== "NULL" ? item.leiras : "";
-        const key = `${borrower}_${date}_${endDate}_${note}_${kiadta}`;
-
-        if (!groupedLoans[key]) {
-            groupedLoans[key] = {
-                borrower: borrower,
-                date: item.datum,
-                endDate: item.datum_ig,
-                note: note,
-                kiadta: kiadta,
-                items: [],
-            };
-        }
-        groupedLoans[key].items.push(item);
-    });
-
-    Object.values(groupedLoans).forEach((group) => {
-        const record = document.createElement("div");
-        record.className = "loan-record";
-        record.classList.add("loan-record--stack");
-
-        const header = document.createElement("div");
-        header.className = "loan-record-header";
-
-        header.innerHTML = `
-            <div class="loan-info">
-                <h3 class="loan-record-title">
-                    <i class="ph-fill ph-user"></i> ${group.borrower}
-                </h3>
-                <p><i class="ph-bold ph-calendar-blank text-muted"></i> <strong>Kiadás Dátuma:</strong> ${group.date ? new Date(group.date).toLocaleDateString() : "Ismeretlen"} - ${group.endDate ? new Date(group.endDate).toLocaleDateString() : "Végtelenségig"}</p>
-                <p class="mt-8"><i class="ph-bold ph-identification-card text-muted"></i> <strong>Kiadta:</strong> ${group.kiadta}</p>
-                ${group.note ? `<p class="text-muted text-italic mt-8"><i class="ph ph-note"></i> ${group.note}</p>` : ""}
-            </div>
-            <div>
-                <button class="return-all-btn return-btn return-all-btn--soft">
-                    <i class="ph-bold ph-check-square"></i> Összes Visszavétele
-                </button>
-            </div>
-        `;
-
-        const returnAllBtn = header.querySelector(".return-all-btn");
-
-        returnAllBtn.addEventListener("click", () => {
-            openConfirmModal(
-                "Összes Visszavétele",
-                `Biztosan visszaveszed az összes tételt ettől: <strong>${group.borrower}</strong>?`,
-                "return_all",
-                group.items,
-                "var(--primary-color)",
-                "Visszavétel",
-            );
-        });
-
-        const itemsContainer = document.createElement("div");
-        itemsContainer.className = "loan-items";
-
-        group.items.forEach((item) => {
-            const itemRow = document.createElement("div");
-            itemRow.className = "loan-item-row";
-
-            itemRow.innerHTML = `
-                <div>
-                    <strong class="loan-item-name">${item.nev}</strong> 
-                    <span class="loan-item-code">(Kód: ${item.kod || "-"})</span>
-                </div>
-                <button class="return-single-btn return-btn btn-tight btn-compact" data-id="${item.id}">
-                    <i class="ph-bold ph-download-simple"></i> Visszavétel
-                </button>
-            `;
-
-            // Setup single return button functionality
-            const returnSingleBtn = itemRow.querySelector(".return-single-btn");
-            returnSingleBtn.addEventListener("click", () => {
-                openConfirmModal(
-                    "Visszavétel",
-                    `Visszaveszed ezt a tételt: <strong>${item.nev}</strong>?`,
-                    "return",
-                    item,
-                    "var(--primary-color)",
-                    "Visszavétel",
-                );
-            });
-
-            itemsContainer.appendChild(itemRow);
-        });
-
-        record.appendChild(header);
-        record.appendChild(itemsContainer);
-        listContainer.appendChild(record);
-    });
-}
 
 // --- VIEW 4: ADD NEW ITEM LOGIC ---
 
@@ -1085,4 +984,4 @@ document.getElementById("addItemForm").addEventListener("submit", async (e) => {
 
 // Boot up the main view on load is now handled in checkAuth()
 
-export { renderItems, renderTabs, renderBulkLoanItems, renderManageLoans };
+export { renderItems, renderTabs, renderBulkLoanItems };

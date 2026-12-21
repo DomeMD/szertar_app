@@ -1662,11 +1662,20 @@ textarea:focus {
     margin-bottom: 15px;
 }
 .toolbar-tabs {
-    flex: 1;
+    flex: 1 1 100%;
     min-width: 200px;
+}
+.list-controls .search-wide {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 180px;
+    margin: 0;
 }
 .controls-row {
     display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 10px;
 }
 .empty-state {
@@ -2809,4 +2818,35 @@ a.nav-brand {
 .group-merge-row {
     display: flex;
     justify-content: flex-end;
+}
+
+/* --- Aktív Kiadások kártya szakaszai (az Új Kiadás sorrendjében) --- */
+.event-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.event-section + .event-section {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--container-border);
+}
+.event-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.event-section-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-muted);
+    font-size: 0.9em;
+    font-weight: 600;
+}
+.event-return-all-btn {
+    padding: 4px 10px;
+    font-size: 0.8em;
 }
