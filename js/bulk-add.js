@@ -22,6 +22,39 @@ const CONS_LOC_OPTS = CONS_LOCS.map((l) => ({
 const UNIT_OPTS = CONS_UNITS.map((u) => ({ value: u, label: u }));
 
 const MAX_ROWS = 200;
+const STORAGE_KEY = "szertar_bulk_add_draft";
+
+function loadDraft() {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed.equipment) state.equipment = parsed.equipment;
+            if (parsed.consumable) state.consumable = parsed.consumable;
+        }
+    } catch (e) {
+        console.warn("Could not load bulk add draft:", e);
+    }
+}
+
+function saveDraft() {
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            equipment: state.equipment,
+            consumable: state.consumable,
+        }));
+    } catch (e) {
+        console.warn("Could not save bulk add draft:", e);
+    }
+}
+
+function clearDraft() {
+    try {
+        localStorage.removeItem(STORAGE_KEY);
+    } catch (e) {
+        console.warn("Could not clear bulk add draft:", e);
+    }
+}
 
 const state = {
     equipment: [],
@@ -359,6 +392,7 @@ async function appendPastedRows(kind, mapRow) {
     if (el[kind]?.paste) el[kind].paste.value = "";
     renderTable(kind);
     updateUI(kind);
+    saveDraft();
     if (lines.length > room) {
         warn(
             `Csak az első ${room} sor került be (legfeljebb ${MAX_ROWS} sor).`,
@@ -424,6 +458,7 @@ async function submitBulk(kind, url, items, refresh, successText) {
             throw new Error(data.error || "Hiba a mentés során.");
         }
         state[kind] = [];
+        clearDraft();
         refresh();
         openAlertModal(
             "Siker!",
@@ -432,6 +467,16 @@ async function submitBulk(kind, url, items, refresh, successText) {
         );
     } catch (err) {
         console.error("Bulk save error:", err);
+        // Scroll to and highlight the failing row if error message contains row number
+        const match = err.message?.match(/a (\d+)\. sornál/);
+        if (match) {
+            const rowIndex = parseInt(match[1], 10) - 1;
+            const tr = el[kind]?.body?.querySelector(`tr[data-row="${rowIndex}"]`);
+            if (tr) {
+                tr.classList.add("is-invalid");
+                tr.scrollIntoView({ behavior: "smooth", block: "center" });
+            }
+        }
         openAlertModal(
             "Hiba",
             err.message || "Hiba a mentés során.",
@@ -571,6 +616,7 @@ function bindTableEvents(kind) {
         state[kind].splice(Number(tr.dataset.row), 1);
         renderTable(kind);
         updateUI(kind);
+        saveDraft();
     });
 }
 
@@ -583,11 +629,14 @@ function addManualRow(kind) {
     rows.push(kind === "equipment" ? newEquipmentRow() : newConsumableRow());
     renderTable(kind);
     updateUI(kind);
+    saveDraft();
 }
 
 function initBulkAdd() {
     if (initialized) return;
     initialized = true;
+
+    loadDraft();
 
     el.tabs = document.getElementById("bulkAddTabs");
     el.equipment = {
