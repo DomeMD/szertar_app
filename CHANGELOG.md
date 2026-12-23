@@ -8,8 +8,13 @@ Minden jelentős változás ebben a fájlban szerepel. A formátum a [Keep a Cha
 
 ## [Nem kiadott]
 
+### Hozzáadva
+
+- Adatfelvitel: új nézet menedzsernek és adminnak, ahol egyszerre sok eszköz vagy fogyóeszköz vehető fel. A sorok táblázatból (Excel, Google Sheets) illeszthetők be vagy egyenként is felvihetők, a táblázatban szerkeszthetők és ellenőrizhetők, majd egy kéréssel menthetők (egyszerre legfeljebb 200 sor).
+
 ### Módosítva
 
+- Menü: a fülek sorrendje Készlet, Fogyóeszközök, Új Kiadás, Aktív Kiadások, Adatfelvitel, Admin. Az „Új Tárgy” nézet megszűnt: a Készlet nézet fejlécében az „Új tárgy” gomb nyitja meg a felviteli űrlapot, ugyanúgy, mint a fogyóeszközöknél.
 - Készlet: az „Összevonás” gomb nem a csoport fejlécében, hanem a csoporton belül, az utolsó tétel után jelenik meg.
 - Aktív Kiadások: a kiadás csak akkor zárható le, ha minden eszköz visszakerült, és a kiadott fogyóeszközök és darabszámos tételek el vannak számolva (a visszahozott és a felhasznált mennyiség együtt kiadja a kiadottat). A szerver 409-et ad, a felület pedig figyelmeztet, ha még van nyitott tétel.
 - Aktív Kiadások: a fogyóeszköz elszámolás tizedes mennyiségeket is elfogad (pl. 1 kg sóból 0,2 visszahozva, 0,8 felhasználva), a vessző és a pont is használható.
@@ -17,13 +22,15 @@ Minden jelentős változás ebben a fájlban szerepel. A formátum a [Keep a Cha
 - Aktív Kiadások: az egyedi eszközök visszavétele a kiadás kártyájáról történik, a tétel melletti gombbal vagy az „Összes visszavétele” gombbal. A külön „Kijelölt eszközök visszavétele” lista megszűnt, így egy kiadás nem törik két csoportra.
 - Új Kiadás: a nézet külső elemei egységesek a többi fülével (egy soros cím, a helyzet fülek és a szűrők a szűrősorban, a fogyóeszközöknél Név (A-Z)/(Z-A) rendezés), és a feliratok egységesek („Kiadás mentése”, „Kiadás adatai”, „(kötelező)” / „(nem kötelező)”).
 - Szűrősávok (Készlet, Új Kiadás, Fogyóeszközök): a helyszín fülek külön sorban jelennek meg, alattuk egy sorban a keresőmező, a szűrők és a kijelölést törlő gomb.
-- Aktív Kiadások: az eszközök a fogyóeszköz sorokhoz hasonlóan teljes szélességű sorokban jelennek meg, bal oldalon a név és a kód, jobb oldalon a státusz szöveg és a nagyobb visszavétel gomb.
+- Aktív Kiadások: az eszközök a fogyóeszköz sorokhoz hasonlóan teljes szélességű sorokban jelennek meg, bal oldalon a név és a kód, jobb oldalon a státusz szöveg és a nagyobb visszavétel gomb. A visszavétel és a visszavonás gomb ugyanolyan, mint a fogyóeszköz „Rögzítés” gomb („Visszavétel”, illetve „Visszavonás” felirattal).
 - Felület: kevesebb díszítőikon (szöveges gombok, szakaszcímek, státuszok, modálcímek, kártyák); ikon csak ott maradt, ahol nincs mellette szöveg (menü, téma, bezárás, pörgő, nyilak, állapotjelzők), valamint a navigációs menüben.
 
 ### Javítva
 
 - Ecset téma: az Aktív Kiadások kártyái látható keretet kapnak, így elválnak a háttértől.
 - Új kiadás: telefonon az alsó sáv „Kiadás Mentése” gombja mentés közben ugyanúgy pörgő ikont és „Feldolgozás...” szöveget mutat, mint a felül lévő gomb.
+- Adatfelvitel: a mentés hibaüzenete a saját figyelmeztető ablakban jelenik meg, nem böngésző-riasztásban.
+- Adatfelvitel: a mentés egyetlen tranzakcióban fut, így vagy minden sor bekerül, vagy egy sem. Hiba esetén az üzenet megmondja, melyik sor hibázott.
 
 ## [1.4.0] - 2026-12-17
 

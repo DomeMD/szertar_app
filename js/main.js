@@ -6,6 +6,7 @@ import {
 import { loadConsumables, renderBulkIssueList } from "./consumables.js";
 import { renderActiveEvents } from "./events.js";
 import { checkAuth } from "./auth.js";
+import { initBulkAdd } from "./bulk-add.js";
 
 // --- MÁRKANÉV / SZÍNEK A CONFIGBÓL ---
 function applyBranding() {
@@ -70,6 +71,9 @@ function switchView(viewId) {
     }
     if (viewId === "view-consumables" && window.canSeeConsumables) {
         loadConsumables();
+    }
+    if (viewId === "view-bulk-add") {
+        initBulkAdd();
     }
 }
 

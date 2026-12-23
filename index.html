@@ -47,21 +47,25 @@
                     <button class="nav-btn active" data-view="view-inventory">
                         <i class="ph ph-archive-box"></i> Készlet
                     </button>
-                    <button class="nav-btn" data-view="view-bulk-loan">
-                        <i class="ph ph-shopping-cart-simple"></i> Új Kiadás
-                    </button>
-                    <button class="nav-btn" data-view="view-manage-loans">
-                        <i class="ph ph-list-checks"></i> Aktív Kiadások
-                    </button>
-                    <button class="nav-btn" data-view="view-add-item">
-                        <i class="ph ph-plus-circle"></i> Új Tárgy
-                    </button>
                     <button
                         class="nav-btn is-hidden"
                         data-view="view-consumables"
                         id="navConsumablesBtn"
                     >
                         <i class="ph ph-drop"></i> Fogyóeszközök
+                    </button>
+                    <button class="nav-btn" data-view="view-bulk-loan">
+                        <i class="ph ph-shopping-cart-simple"></i> Új Kiadás
+                    </button>
+                    <button class="nav-btn" data-view="view-manage-loans">
+                        <i class="ph ph-list-checks"></i> Aktív Kiadások
+                    </button>
+                    <button
+                        class="nav-btn"
+                        data-view="view-bulk-add"
+                        id="navBulkAddBtn"
+                    >
+                        <i class="ph ph-plus-circle"></i> Adatfelvitel
                     </button>
                     <button
                         class="nav-btn is-hidden"
@@ -115,7 +119,17 @@
         <div class="container main-container">
             <main>
                 <section id="view-inventory" class="view-section active">
-                    <h2>Készlet</h2>
+                    <div class="flex-between mb-15">
+                        <h2>Készlet</h2>
+                        <button
+                            type="button"
+                            class="btn-primary"
+                            id="addItemBtn"
+                            onclick="openAddItemModal()"
+                        >
+                            Új tárgy
+                        </button>
+                    </div>
                     <div class="list-controls">
                         <div
                             id="locationTabs"
@@ -392,126 +406,6 @@
                     <div id="activeEventsList" class="active-loans-list"></div>
                 </section>
 
-                <section id="view-add-item" class="view-section">
-                    <h2>Új Tárgy Felvitele</h2>
-                    <form id="addItemForm" class="add-form">
-                        <div class="form-group">
-                            <label for="itemName">Név (Kötelező):</label>
-                            <input
-                                type="text"
-                                id="itemName"
-                                required
-                                placeholder="Pl. Kétszemélyes Sátor"
-                            />
-                        </div>
-
-                        <div class="form-group">
-                            <label for="itemCode">Kód:</label>
-                            <input
-                                type="text"
-                                id="itemCode"
-                                placeholder="pl. ASO 1"
-                            />
-                        </div>
-
-                        <div class="form-group">
-                            <label>Tétel típusa:</label>
-                            <div class="location-grid" id="addTypeGrid">
-                                <div
-                                    class="loc-card selected"
-                                    data-val="unique"
-                                >
-                                    Egyedi tétel
-                                </div>
-                                <div class="loc-card" data-val="group">
-                                    Darabszámos tétel
-                                </div>
-                            </div>
-                            <input type="hidden" id="itemType" value="unique" />
-                        </div>
-
-                        <div
-                            class="form-group is-hidden"
-                            id="itemQuantityGroup"
-                        >
-                            <label for="itemQuantity"
-                                >Darabszám (Kötelező):</label
-                            >
-                            <input
-                                type="number"
-                                id="itemQuantity"
-                                min="1"
-                                step="1"
-                                value="1"
-                            />
-                        </div>
-
-                        <div class="form-group">
-                            <label for="itemDescription">Leírás:</label>
-                            <textarea
-                                id="itemDescription"
-                                rows="3"
-                                placeholder="Tárgy állapota, jellemzői..."
-                            ></textarea>
-                        </div>
-
-                        <div class="form-group">
-                            <label>Kategória:</label>
-                            <div class="location-grid" id="addCategoryGrid">
-                                <div class="loc-card selected" data-val="sator">
-                                    Sátor
-                                </div>
-                                <div class="loc-card" data-val="szerszam">
-                                    Szerszám
-                                </div>
-                                <div class="loc-card" data-val="custom">
-                                    Egyéb...
-                                </div>
-                            </div>
-                            <input
-                                type="text"
-                                id="itemCategory"
-                                value="sator"
-                                class="is-hidden"
-                            />
-                        </div>
-
-                        <div class="form-group">
-                            <label>Helyszín:</label>
-                            <div class="location-grid" id="addLocationGrid">
-                                <div
-                                    class="loc-card selected"
-                                    data-val="1. arkad"
-                                >
-                                    1. árkád
-                                </div>
-                                <div class="loc-card" data-val="2. arkad">
-                                    2. árkád
-                                </div>
-                                <div class="loc-card" data-val="3. arkad">
-                                    3. árkád
-                                </div>
-                                <div class="loc-card" data-val="folyoso">
-                                    Folyosó
-                                </div>
-                                <div class="loc-card" data-val="custom">
-                                    Egyéb...
-                                </div>
-                            </div>
-                            <input
-                                type="text"
-                                id="itemLocation"
-                                value="1. arkad"
-                                class="is-hidden"
-                            />
-                        </div>
-
-                        <button type="submit" class="btn-primary mt-10">
-                            Hozzáadás
-                        </button>
-                    </form>
-                </section>
-
                 <section id="view-consumables" class="view-section">
                     <div class="flex-between mb-15">
                         <h2>Fogyóeszközök</h2>
@@ -599,6 +493,163 @@
                     </div>
                 </section>
 
+                <section id="view-bulk-add" class="view-section">
+                    <h2>Tömeges felvitel</h2>
+                    <div id="bulkAddTabs" class="tabs-container toolbar-tabs">
+                        <button
+                            type="button"
+                            class="tab-btn active"
+                            data-kind="equipment"
+                        >
+                            Eszközök
+                        </button>
+                        <button
+                            type="button"
+                            class="tab-btn"
+                            data-kind="consumable"
+                        >
+                            Fogyóeszközök
+                        </button>
+                    </div>
+
+                    <div id="bulkAddEquipmentPanel" class="bulk-add-panel">
+                        <p class="fs-085 text-muted bulk-add-hint">
+                            Illeszd be a sorokat Excelből vagy Google Sheetsből
+                            (tab vagy pontosvessző elválasztóval). Oszlopok:
+                            Név; Kód; Típus; Darabszám; Kategória; Helyszín;
+                            Leírás
+                        </p>
+                        <textarea
+                            id="bulkAddEquipmentPaste"
+                            rows="4"
+                            placeholder="Scout; ASO 1; egyedi; ; sator; 1. arkad; Jó állapot"
+                        ></textarea>
+                        <div class="flex-end gap-8 mt-10">
+                            <button
+                                type="button"
+                                class="btn-secondary btn-tight"
+                                id="bulkAddEquipmentParse"
+                            >
+                                Sorok hozzáadása
+                            </button>
+                            <button
+                                type="button"
+                                class="btn-secondary btn-tight"
+                                id="bulkAddEquipmentAdd"
+                            >
+                                Új sor
+                            </button>
+                        </div>
+                        <div class="table-wrap bulk-add-table-wrap">
+                            <table class="data-table bulk-add-table">
+                                <thead>
+                                    <tr>
+                                        <th>Név</th>
+                                        <th>Kód</th>
+                                        <th>Típus</th>
+                                        <th>Darabszám</th>
+                                        <th>Kategória</th>
+                                        <th>Helyszín</th>
+                                        <th>Leírás</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="bulkAddEquipmentBody"></tbody>
+                            </table>
+                        </div>
+                        <div
+                            id="bulkAddEquipmentErrors"
+                            class="bulk-add-errors"
+                        ></div>
+                        <div class="flex-between bulk-add-actions">
+                            <span
+                                id="bulkAddEquipmentCount"
+                                class="text-muted"
+                            ></span>
+                            <button
+                                type="button"
+                                class="btn-primary"
+                                id="bulkAddEquipmentSave"
+                                disabled
+                            >
+                                Mentés
+                            </button>
+                        </div>
+                        <datalist id="bulkAddEquipmentCategoryList"></datalist>
+                        <datalist id="bulkAddEquipmentLocationList"></datalist>
+                    </div>
+
+                    <div
+                        id="bulkAddConsumablePanel"
+                        class="bulk-add-panel is-hidden"
+                    >
+                        <p class="fs-085 text-muted bulk-add-hint">
+                            Illeszd be a sorokat Excelből vagy Google Sheetsből
+                            (tab vagy pontosvessző elválasztóval). Oszlopok:
+                            Név; Mennyiség; Mértékegység; Kiszerelés; Kategória;
+                            Alkategória; Helyszín; Leírás
+                        </p>
+                        <textarea
+                            id="bulkAddConsumablePaste"
+                            rows="4"
+                            placeholder="Cukor; 2; g; 1000; fuszer; edes; 1. arkad; Kristálycukor"
+                        ></textarea>
+                        <div class="flex-end gap-8 mt-10">
+                            <button
+                                type="button"
+                                class="btn-secondary btn-tight"
+                                id="bulkAddConsumableParse"
+                            >
+                                Sorok hozzáadása
+                            </button>
+                            <button
+                                type="button"
+                                class="btn-secondary btn-tight"
+                                id="bulkAddConsumableAdd"
+                            >
+                                Új sor
+                            </button>
+                        </div>
+                        <div class="table-wrap bulk-add-table-wrap">
+                            <table class="data-table bulk-add-table">
+                                <thead>
+                                    <tr>
+                                        <th>Név</th>
+                                        <th>Mennyiség</th>
+                                        <th>Mértékegység</th>
+                                        <th>Kiszerelés</th>
+                                        <th>Kategória</th>
+                                        <th>Alkategória</th>
+                                        <th>Helyszín</th>
+                                        <th>Leírás</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="bulkAddConsumableBody"></tbody>
+                            </table>
+                        </div>
+                        <div
+                            id="bulkAddConsumableErrors"
+                            class="bulk-add-errors"
+                        ></div>
+                        <div class="flex-between bulk-add-actions">
+                            <span
+                                id="bulkAddConsumableCount"
+                                class="text-muted"
+                            ></span>
+                            <button
+                                type="button"
+                                class="btn-primary"
+                                id="bulkAddConsumableSave"
+                                disabled
+                            >
+                                Mentés
+                            </button>
+                        </div>
+                        <datalist id="bulkAddConsumableLocationList"></datalist>
+                    </div>
+                </section>
+
                 <section id="view-admin" class="view-section">
                     <div class="flex-between mb-20">
                         <h2>Adminisztrációs Panel</h2>
@@ -621,9 +672,7 @@
                             >
                                 -
                             </h3>
-                            <p class="stat-label">
-                                Összes felhasználó
-                            </p>
+                            <p class="stat-label">Összes felhasználó</p>
                         </div>
                         <div class="stat-card">
                             <h3
@@ -632,25 +681,18 @@
                             >
                                 -
                             </h3>
-                            <p class="stat-label">
-                                Menedzserek
-                            </p>
+                            <p class="stat-label">Menedzserek</p>
                         </div>
                         <div class="stat-card">
                             <h3 class="stat-value text-danger" id="stat-admins">
                                 -
                             </h3>
-                            <p class="stat-label">
-                                Adminok
-                            </p>
+                            <p class="stat-label">Adminok</p>
                         </div>
                     </div>
 
                     <div class="add-form mb-30">
-                        <h3>
-                            Jogosultság
-                            módosítása / Új hozzáadása
-                        </h3>
+                        <h3>Jogosultság módosítása / Új hozzáadása</h3>
                         <form id="adminRoleForm" class="admin-role-form">
                             <div class="form-group form-group--wide">
                                 <label for="adminEcsetKod">Ecset Kód:</label>
@@ -679,10 +721,7 @@
                     </div>
 
                     <div class="flex-between mb-15">
-                        <h3>
-                            Rendszer
-                            Felhasználók és Logok
-                        </h3>
+                        <h3>Rendszer Felhasználók és Logok</h3>
                         <input
                             type="text"
                             id="adminSearchInput"
@@ -714,9 +753,7 @@
                     </div>
 
                     <div class="flex-between mb-15">
-                        <h3>
-                            Tevékenységnapló (Logok)
-                        </h3>
+                        <h3>Tevékenységnapló (Logok)</h3>
                         <button
                             class="btn-secondary"
                             onclick="loadActivityLogs()"

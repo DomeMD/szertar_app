@@ -63,9 +63,7 @@ function enforceRoleUI() {
     const btnLoans = document.querySelector(
         '.nav-btn[data-view="view-manage-loans"]',
     );
-    const btnAdd = document.querySelector(
-        '.nav-btn[data-view="view-add-item"]',
-    );
+    const btnBulkAdd = document.getElementById("navBulkAddBtn");
     const btnAdmin = document.getElementById("navAdminBtn");
     const btnConsumables = document.getElementById("navConsumablesBtn");
 
@@ -82,12 +80,12 @@ function enforceRoleUI() {
     if (role === "user") {
         if (btnBulk) btnBulk.remove();
         if (btnLoans) btnLoans.remove();
-        if (btnAdd) btnAdd.remove();
+        if (btnBulkAdd) btnBulkAdd.remove();
         if (btnAdmin) btnAdmin.remove();
 
         // A fogyóeszközök oldal a sima felhasználóknak is elérhető,
         // de csak a tartalmat és a szűrőket látják (kezelő gombok nélkül).
-        ["stockInBtn", "addConsumableBtn"].forEach((id) =>
+        ["stockInBtn", "addConsumableBtn", "addItemBtn"].forEach((id) =>
             document.getElementById(id)?.remove(),
         );
 
@@ -95,7 +93,7 @@ function enforceRoleUI() {
         const viewsToErase = [
             "view-bulk-loan",
             "view-manage-loans",
-            "view-add-item",
+            "view-bulk-add",
             "view-admin",
         ];
         viewsToErase.forEach((id) => {
@@ -105,7 +103,7 @@ function enforceRoleUI() {
     } else if (role === "manager") {
         if (btnBulk) btnBulk.classList.remove("is-hidden");
         if (btnLoans) btnLoans.classList.remove("is-hidden");
-        if (btnAdd) btnAdd.classList.remove("is-hidden");
+        if (btnBulkAdd) btnBulkAdd.classList.remove("is-hidden");
         if (btnAdmin) btnAdmin.remove();
 
         // Hard erase admin HTML
@@ -114,7 +112,7 @@ function enforceRoleUI() {
     } else if (role === "admin") {
         if (btnBulk) btnBulk.classList.remove("is-hidden");
         if (btnLoans) btnLoans.classList.remove("is-hidden");
-        if (btnAdd) btnAdd.classList.remove("is-hidden");
+        if (btnBulkAdd) btnBulkAdd.classList.remove("is-hidden");
         if (btnAdmin) btnAdmin.classList.remove("is-hidden");
 
         // Load admin data

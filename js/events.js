@@ -63,7 +63,7 @@ function equipmentChip(item, canReopen = false) {
     if (item.returned) {
         const when = item.returnedAt ? dateText(item.returnedAt) : "";
         const reopenBtn = canReopen
-            ? `<button type="button" class="event-chip-action event-reopen-item-btn" data-item-id="${item.id}" data-item-name="${esc(item.nev)}" title="Visszavétel visszavonása"><i class="ph ph-arrow-counter-clockwise"></i></button>`
+            ? `<button type="button" class="btn-primary event-settle-btn event-reopen-item-btn" data-item-id="${item.id}" data-item-name="${esc(item.nev)}" title="Visszavétel visszavonása">Visszavonás</button>`
             : "";
         return `<span class="event-chip returned" title="Visszahozva${when ? `: ${esc(when)}` : ""}">
             ${label}
@@ -71,7 +71,7 @@ function equipmentChip(item, canReopen = false) {
         </span>`;
     }
     const returnBtn = canReopen
-        ? `<button type="button" class="event-chip-action event-return-item-btn" data-item-id="${item.id}" data-item-name="${esc(item.nev)}" title="Visszavétel"><i class="ph ph-download-simple"></i></button>`
+        ? `<button type="button" class="btn-primary event-settle-btn event-return-item-btn" data-item-id="${item.id}" data-item-name="${esc(item.nev)}" title="Visszavétel">Visszavétel</button>`
         : "";
     return `<span class="event-chip out" title="Még kint van"><i class="ph ph-arrow-up-right"></i> ${label}${returnBtn ? `<span class="event-chip-right">${returnBtn}</span>` : ""}</span>`;
 }

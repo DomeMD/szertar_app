@@ -1234,9 +1234,11 @@ body.ecset-mode .event-card {
     font-size: 0.9em;
 }
 
-.event-line-inputs .event-settle-btn {
+.event-line-inputs .event-settle-btn,
+.event-chip-right .event-settle-btn {
     padding: 6px 12px;
     font-size: 0.85em;
+    white-space: nowrap;
 }
 
 .event-equipment {
@@ -1279,10 +1281,6 @@ body.ecset-mode .event-card {
     color: var(--text-muted);
     background: transparent;
     border-style: dashed;
-}
-
-.event-chip.returned i {
-    color: var(--success-color, var(--primary-color));
 }
 
 .event-chip small {
@@ -1399,22 +1397,6 @@ body.ecset-mode .event-card {
     display: flex;
     justify-content: flex-end;
     gap: 8px;
-}
-
-.event-chip-action {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    min-width: 32px;
-    min-height: 32px;
-    padding: 6px 8px;
-    border: none;
-    border-radius: 6px;
-    background: transparent;
-    color: var(--primary-color);
-    cursor: pointer;
-    font-size: 0.95em;
 }
 
 @media (max-width: 768px) {
@@ -2872,4 +2854,51 @@ a.nav-brand {
 .event-return-all-btn {
     padding: 4px 10px;
     font-size: 0.8em;
+}
+
+/* --- Adatfelvitel (tömeges felvitel) --- */
+.bulk-add-panel {
+    margin-top: 15px;
+}
+.bulk-add-hint {
+    margin-bottom: 8px;
+}
+.bulk-add-table-wrap {
+    margin-top: 15px;
+    margin-bottom: 10px;
+}
+.bulk-add-table {
+    min-width: 860px;
+}
+.bulk-add-table th,
+.bulk-add-table td {
+    padding: 6px 8px;
+    vertical-align: middle;
+}
+.bulk-add-table th {
+    font-size: 0.85em;
+    white-space: nowrap;
+}
+.bulk-add-table input,
+.bulk-add-table select {
+    min-width: 90px;
+    padding: 6px 8px;
+    font-size: 0.9rem;
+}
+.bulk-add-table input[data-field="name"] {
+    min-width: 170px;
+}
+.bulk-add-table input[data-field="description"] {
+    min-width: 160px;
+}
+.bulk-add-table tr.is-invalid td {
+    background-color: rgba(220, 53, 69, 0.08);
+}
+.bulk-add-errors p {
+    margin: 4px 0;
+    color: var(--danger-color);
+    font-size: 0.9em;
+}
+.bulk-add-actions {
+    margin-top: 10px;
 }

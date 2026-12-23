@@ -319,6 +319,65 @@ if (modalForm) {
                     [currentModalItem.id],
                     `Törölte: ${currentModalItem.nev} (${currentModalItem.kod})`,
                 );
+            } else if (currentModalAction === "add_item") {
+                const name = document.getElementById("itemName").value.trim();
+                const code = document.getElementById("itemCode").value.trim();
+                const description = document
+                    .getElementById("itemDescription")
+                    .value.trim();
+                const location = document.getElementById("itemLocation").value;
+                const category = document.getElementById("itemCategory").value;
+                const itemType =
+                    document.getElementById("itemType")?.value === "group"
+                        ? "group"
+                        : "unique";
+                let quantity = 1;
+                if (itemType === "group") {
+                    const rawQty =
+                        document.getElementById("itemQuantity")?.value;
+                    const parsedQty = Number(rawQty);
+                    if (
+                        String(rawQty ?? "").trim() === "" ||
+                        !Number.isInteger(parsedQty) ||
+                        parsedQty < 1
+                    ) {
+                        throw new Error(
+                            "Adj meg legalább 1 darabot a darabszámos tételhez.",
+                        );
+                    }
+                    quantity = parsedQty;
+                }
+                await executeSQL(
+                    `INSERT INTO szertar (nev, kod, sorszam, helyszin, allapot, elvitel, elvitte, datum, datum_ig, leiras, kategoria, item_type, quantity)
+                     VALUES ($1, $2, (SELECT COALESCE(MAX(sorszam), 0) + 1 FROM szertar), $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+                    [
+                        name,
+                        code,
+                        location,
+                        "szertarban",
+                        false,
+                        null,
+                        null,
+                        null,
+                        description,
+                        category,
+                        itemType,
+                        quantity,
+                    ],
+                    `Létrehozta: ${name} (${code})`,
+                );
+                closeModal();
+                renderItems();
+                setTimeout(
+                    () =>
+                        openAlertModal(
+                            "Siker!",
+                            "Új elem sikeresen hozzáadva!",
+                            "var(--success-color)",
+                        ),
+                    0,
+                );
+                return;
             } else if (currentModalAction === "add_consumable") {
                 const newConsumable = {
                     name: document.getElementById("consName").value,
@@ -554,6 +613,103 @@ function openGroupCheckoutModal(item) {
     setTimeout(() => document.getElementById("modalBorrower")?.focus(), 100);
 }
 
+// Új tárgy felvitele a Készlet nézetből nyíló modálban.
+function openAddItemModal() {
+    resetModalButtons("Hozzáadás");
+    currentModalAction = "add_item";
+    currentModalItem = null;
+    modalTitle.textContent = "Új Tárgy";
+    const firstLoc = APP_CONFIG.inventory.locations[0];
+    const firstCat = APP_CONFIG.inventory.categories[0];
+    modalDynamicFields.innerHTML = `
+        <div class="form-group">
+            <label for="itemName">Név (Kötelező):</label>
+            <input
+                type="text"
+                id="itemName"
+                required
+                placeholder="Pl. Scout"
+            />
+        </div>
+
+        <div class="form-group">
+            <label for="itemCode">Kód:</label>
+            <input type="text" id="itemCode" placeholder="pl. ASO 1" />
+        </div>
+
+        <div class="form-group">
+            <label>Tétel típusa:</label>
+            <div class="location-grid" id="addTypeGrid">
+                <div class="loc-card selected" data-val="unique">
+                    Egyedi tétel
+                </div>
+                <div class="loc-card" data-val="group">
+                    Darabszámos tétel
+                </div>
+            </div>
+            <input type="hidden" id="itemType" value="unique" />
+        </div>
+
+        <div class="form-group is-hidden" id="itemQuantityGroup">
+            <label for="itemQuantity">Darabszám (Kötelező):</label>
+            <input
+                type="number"
+                id="itemQuantity"
+                min="1"
+                step="1"
+                value="1"
+            />
+        </div>
+
+        <div class="form-group">
+            <label for="itemDescription">Leírás:</label>
+            <textarea
+                id="itemDescription"
+                rows="3"
+                placeholder="Tárgy állapota, jellemzői..."
+            ></textarea>
+        </div>
+
+        <div class="form-group">
+            <label>Kategória:</label>
+            <div class="location-grid" id="addCategoryGrid">
+                ${categoryCardsHtml(firstCat?.value)}
+            </div>
+            <input
+                type="text"
+                id="itemCategory"
+                value="${firstCat?.value || ""}"
+                class="is-hidden"
+            />
+        </div>
+
+        <div class="form-group">
+            <label>Helyszín:</label>
+            <div class="location-grid" id="addLocationGrid">
+                ${locationCardsHtml(firstLoc?.value)}
+            </div>
+            <input
+                type="text"
+                id="itemLocation"
+                value="${firstLoc?.value || ""}"
+                class="is-hidden"
+            />
+        </div>
+    `;
+    appModal.classList.add("show");
+    setupLocationCards("addLocationGrid", "itemLocation");
+    setupLocationCards("addCategoryGrid", "itemCategory");
+    setupLocationCards("addTypeGrid", "itemType");
+    document.getElementById("addTypeGrid")?.addEventListener("click", () => {
+        const isGroup = document.getElementById("itemType")?.value === "group";
+        document
+            .getElementById("itemQuantityGroup")
+            ?.classList.toggle("is-hidden", !isGroup);
+    });
+    setTimeout(() => document.getElementById("itemName")?.focus(), 100);
+}
+window.openAddItemModal = openAddItemModal;
+
 function openEditModal(item) {
     resetModalButtons();
     currentModalAction = "edit";
@@ -708,38 +864,6 @@ function categoryCardsHtml(selected) {
     return `${cards}<div class="loc-card ${known ? "" : "selected"}" data-val="custom">Egyéb...</div>`;
 }
 
-// Az "Új tárgy" űrlap helyszín/kategória kártyáit a configból töltjük.
-function renderAddItemGrids() {
-    const firstLoc = APP_CONFIG.inventory.locations[0];
-    const locGrid = document.getElementById("addLocationGrid");
-    const locInput = document.getElementById("itemLocation");
-    if (locGrid && firstLoc) {
-        locGrid.innerHTML = locationCardsHtml(firstLoc.value);
-        if (locInput && !locInput.value) locInput.value = firstLoc.value;
-    }
-
-    const firstCat = APP_CONFIG.inventory.categories[0];
-    const catGrid = document.getElementById("addCategoryGrid");
-    const catInput = document.getElementById("itemCategory");
-    if (catGrid && firstCat) {
-        catGrid.innerHTML = categoryCardsHtml(firstCat.value);
-        if (catInput && !catInput.value) catInput.value = firstCat.value;
-    }
-}
-
-renderAddItemGrids();
-
-setupLocationCards("addLocationGrid", "itemLocation");
-setupLocationCards("addCategoryGrid", "itemCategory");
-setupLocationCards("addTypeGrid", "itemType");
-
-document.getElementById("addTypeGrid")?.addEventListener("click", () => {
-    const isGroup = document.getElementById("itemType")?.value === "group";
-    document
-        .getElementById("itemQuantityGroup")
-        ?.classList.toggle("is-hidden", !isGroup);
-});
-
 export {
     appModal,
     modalTitle,
@@ -751,6 +875,7 @@ export {
     resetModalButtons,
     openCheckoutModal,
     openGroupCheckoutModal,
+    openAddItemModal,
     openEditModal,
     openGroupEditModal,
     openConfirmModal,
