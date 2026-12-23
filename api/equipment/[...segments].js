@@ -7,6 +7,8 @@ const ADMIN_ECSET_KOD = process.env.ADMIN_ECSET_KOD || "";
 const OIDC_USERINFO_URL =
     process.env.OIDC_USERINFO_URL || "https://ecset.cserkesz.hu/o/userinfo/";
 
+import { insertAllOrNothing } from "../_lib/bulk.js";
+
 // Darabszámos (nem egyedi) eszközök műveletei:
 //   POST /api/equipment/merge  { name }
 //     -> az azonos nevű, szertárban lévő egyedi tételek összevonása egy
@@ -75,6 +77,34 @@ async function handle(req, res) {
             throw err;
         }
         return data.rows || [];
+    }
+
+    // Több utasítás egy tranzakcióban (a Neon SQL-over-HTTP batch módja).
+    async function runBatch(queries) {
+        const r = await fetch(sqlUrl, {
+            method: "POST",
+            headers: {
+                "Neon-Connection-String": neonUrl,
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ queries }),
+        });
+        const text = await r.text();
+        let data = {};
+        try {
+            data = text ? JSON.parse(text) : {};
+        } catch (e) {
+            data = { raw: text };
+        }
+        if (!r.ok) {
+            const err = new Error(
+                data.message || data.raw || `SQL hiba (${r.status})`,
+            );
+            err.status = r.status;
+            err.code = data.code;
+            throw err;
+        }
+        return data.results || [];
     }
 
     async function logActivity(ecsetKod, userName, action) {
@@ -257,6 +287,83 @@ async function handle(req, res) {
             );
 
             return res.status(200).json({ ok: true, quantity });
+        }
+
+        // Tömeges felvitel: POST /api/equipment/bulk { items: [...] }
+        if (action === "bulk") {
+            const rawItems = Array.isArray(req.body?.items)
+                ? req.body.items
+                : [];
+            if (rawItems.length === 0) {
+                return res.status(400).json({ error: "Nincs menthető tétel." });
+            }
+            if (rawItems.length > 200) {
+                return res.status(400).json({
+                    error: "Egyszerre legfeljebb 200 tétel adható hozzá.",
+                });
+            }
+            const cleaned = [];
+            for (const raw of rawItems) {
+                const name = (raw?.name || "").toString().trim();
+                const code = (raw?.code || "").toString().trim();
+                const type = raw?.type === "group" ? "group" : "unique";
+                const quantity = type === "group" ? Number(raw?.quantity) : 1;
+                const category = (raw?.category || "").toString().trim();
+                const location = (raw?.location || "").toString().trim();
+                const description = (raw?.description || "").toString().trim();
+                if (!name) {
+                    return res
+                        .status(400)
+                        .json({ error: "Minden tételnek kell neve legyen." });
+                }
+                if (!Number.isInteger(quantity) || quantity < 1) {
+                    return res.status(400).json({
+                        error: `Hibás darabszám: ${name}.`,
+                    });
+                }
+                cleaned.push({
+                    name,
+                    code,
+                    category,
+                    location,
+                    description,
+                    type,
+                    quantity,
+                });
+            }
+            try {
+                await insertAllOrNothing(
+                    runBatch,
+                    cleaned.map((item) => ({
+                        query: `INSERT INTO szertar (nev, kod, sorszam, helyszin, allapot, elvitel, elvitte, datum, datum_ig, leiras, kategoria, item_type, quantity)
+                     VALUES ($1, $2, (SELECT COALESCE(MAX(sorszam), 0) + 1 FROM szertar), $3, 'szertarban', FALSE, NULL, NULL, NULL, $4, $5, $6, $7)`,
+                        params: [
+                            item.name,
+                            item.code,
+                            item.location,
+                            item.description,
+                            item.category,
+                            item.type,
+                            item.quantity,
+                        ],
+                    })),
+                    cleaned.map((item) => item.name),
+                );
+            } catch (error) {
+                return res.status(error.status || 500).json({
+                    error: error.message,
+                });
+            }
+            const names = cleaned.map((i) => i.name);
+            const shown = names.slice(0, 10).join(", ");
+            const more =
+                names.length > 10 ? ` és ${names.length - 10} további` : "";
+            await logActivity(
+                ecsetKod,
+                userName,
+                `Tömeges felvitel: ${cleaned.length} eszköz hozzáadva (${shown}${more})`,
+            );
+            return res.status(200).json({ ok: true, count: cleaned.length });
         }
 
         return res.status(404).json({ error: "Ismeretlen végpont." });

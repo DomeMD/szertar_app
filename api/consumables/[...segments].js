@@ -10,6 +10,7 @@ const OIDC_USERINFO_URL =
 // Csapat-hatókör: a fogyóeszközök csak a beállított csapatnak (alapból a 47.)
 // érhetők el, a user_roles.team oszlop alapján.
 import { hasTeamAccess, teamDeniedMessage } from "../_lib/team.js";
+import { insertAllOrNothing } from "../_lib/bulk.js";
 
 // A csapat-ellenőrzés mindhárom végponton ugyanaz: admin mindig, más csak
 // egyező csapattal.
@@ -206,36 +207,26 @@ async function handleCollection(req, res) {
     }
 }
 
-// Fogyóeszköz beérkezés (új készlet: vásárlás, adomány, visszahozott áru).
-// POST { consumableId, quantity, note, partner }
-
-async function handleStock(req, res) {
-    res.setHeader("Access-Control-Allow-Credentials", true);
-    res.setHeader("Access-Control-Allow-Origin", "*");
-    res.setHeader("Access-Control-Allow-Methods", "POST,OPTIONS");
-    res.setHeader(
-        "Access-Control-Allow-Headers",
-        "X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version",
-    );
-
-    if (req.method === "OPTIONS") {
-        return res.status(200).end();
-    }
-
+// Közös előkészítés a fogyóeszköz módosító végpontokhoz (készlet, tömeges
+// felvitel): token és Neon SQL segédek, bejelentkezett felhasználó, majd
+// csapat- és szerepkör-ellenőrzés. Hiba esetén már válaszolt, és null-t ad.
+async function prepareManagerRequest(req, res, forbiddenError) {
     const cookies = req.headers.cookie || "";
     const tokenCookie = cookies
         .split("; ")
         .find((c) => c.startsWith("ecset_token="));
     if (!tokenCookie) {
-        return res
-            .status(401)
-            .json({ error: "Nincs jogosultságod! Kérjük lépj be." });
+        res.status(401).json({
+            error: "Nincs jogosultságod! Kérjük lépj be.",
+        });
+        return null;
     }
     const token = tokenCookie.split("=")[1];
 
     const neonUrl = process.env.DATABASE_URL;
     if (!neonUrl) {
-        return res.status(500).json({ error: "DATABASE_URL nincs beállítva." });
+        res.status(500).json({ error: "DATABASE_URL nincs beállítva." });
+        return null;
     }
     const sqlUrl = `https://${new URL(neonUrl).hostname}/sql`;
 
@@ -267,6 +258,34 @@ async function handleStock(req, res) {
         return data.rows || [];
     }
 
+    // Több utasítás egy tranzakcióban (a Neon SQL-over-HTTP batch módja).
+    async function runBatch(queries) {
+        const r = await fetch(sqlUrl, {
+            method: "POST",
+            headers: {
+                "Neon-Connection-String": neonUrl,
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ queries }),
+        });
+        const text = await r.text();
+        let data = {};
+        try {
+            data = text ? JSON.parse(text) : {};
+        } catch (e) {
+            data = { raw: text };
+        }
+        if (!r.ok) {
+            const err = new Error(
+                data.message || data.raw || `SQL hiba (${r.status})`,
+            );
+            err.status = r.status;
+            err.code = data.code;
+            throw err;
+        }
+        return data.results || [];
+    }
+
     async function logActivity(ecsetKod, userName, action) {
         try {
             await runSQL(
@@ -278,51 +297,71 @@ async function handleStock(req, res) {
         }
     }
 
+    const userResponse = await fetch(OIDC_USERINFO_URL, {
+        headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!userResponse.ok) {
+        res.status(401).json({ error: "Érvénytelen vagy lejárt token." });
+        return null;
+    }
+
+    const userData = await userResponse.json();
+    const ecsetKod =
+        userData.preferred_username || userData.sub || userData.ecset_kod;
+    const userName = userData.name || userData.given_name || ecsetKod;
+
+    let role = "user";
+    let team = "";
+    if (ecsetKod === ADMIN_ECSET_KOD) {
+        role = "admin";
+    } else {
+        const roleRows = await runSQL(
+            "SELECT role, team FROM user_roles WHERE ecset_kod = $1",
+            [ecsetKod],
+        );
+        if (roleRows.length > 0) {
+            role = roleRows[0].role;
+            team = roleRows[0].team || "";
+        }
+    }
+
+    // A fogyóeszközök csak a beállított csapat tagjainak láthatók.
+    if (denyIfWrongTeam(res, team, role)) return null;
+    if (role !== "admin" && role !== "manager") {
+        res.status(403).json({ error: forbiddenError });
+        return null;
+    }
+    return { ecsetKod, userName, runSQL, runBatch, logActivity };
+}
+
+// Fogyóeszköz beérkezés (új készlet: vásárlás, adomány, visszahozott áru).
+// POST { consumableId, quantity, note, partner }
+async function handleStock(req, res) {
+    // CORS headers
+    res.setHeader("Access-Control-Allow-Credentials", true);
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Access-Control-Allow-Methods", "POST,OPTIONS");
+    res.setHeader(
+        "Access-Control-Allow-Headers",
+        "X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version",
+    );
+
+    if (req.method === "OPTIONS") {
+        return res.status(200).end();
+    }
+    if (req.method !== "POST") {
+        res.setHeader("Allow", ["POST"]);
+        return res.status(405).end(`Method ${req.method} Not Allowed`);
+    }
+
     try {
-        const userResponse = await fetch(OIDC_USERINFO_URL, {
-            headers: { Authorization: `Bearer ${token}` },
-        });
-        if (!userResponse.ok) {
-            return res
-                .status(401)
-                .json({ error: "Érvénytelen vagy lejárt token." });
-        }
-
-        const userData = await userResponse.json();
-        const ecsetKod =
-            userData.preferred_username || userData.sub || userData.ecset_kod;
-        const userName = userData.name || userData.given_name || ecsetKod;
-
-        let role = "user";
-        let team = "";
-        if (ecsetKod === ADMIN_ECSET_KOD) {
-            role = "admin";
-        } else {
-            const roleRows = await runSQL(
-                "SELECT role, team FROM user_roles WHERE ecset_kod = $1",
-                [ecsetKod],
-            );
-            if (roleRows.length > 0) {
-                role = roleRows[0].role;
-                team = roleRows[0].team || "";
-            }
-        }
-
-        // A fogyóeszközök csak a beállított csapat tagjainak láthatók.
-        if (denyIfWrongTeam(res, team, role)) return;
-
-        if (role !== "admin" && role !== "manager") {
-            return res
-                .status(403)
-                .json({
-                    error: "Csak menedzserek és adminisztrátorok módosíthatják a készletet.",
-                });
-        }
-
-        if (req.method !== "POST") {
-            res.setHeader("Allow", ["POST"]);
-            return res.status(405).end(`Method ${req.method} Not Allowed`);
-        }
+        const ctx = await prepareManagerRequest(
+            req,
+            res,
+            "Csak menedzserek és adminisztrátorok módosíthatják a készletet.",
+        );
+        if (!ctx) return;
+        const { ecsetKod, userName, runSQL, logActivity } = ctx;
 
         const consumableId = parseInt(req.body?.consumableId, 10);
         const quantity = parseFloat(req.body?.quantity);
@@ -376,6 +415,138 @@ async function handleStock(req, res) {
                 error: "Hiba történt a szerveren.",
                 details: error.message,
             });
+    }
+}
+
+// Tömeges felvitel: POST /api/consumables/bulk { items: [...] }
+async function handleBulk(req, res) {
+    // CORS headers
+    res.setHeader("Access-Control-Allow-Credentials", true);
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Access-Control-Allow-Methods", "POST,OPTIONS");
+    res.setHeader(
+        "Access-Control-Allow-Headers",
+        "X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version",
+    );
+
+    if (req.method === "OPTIONS") {
+        return res.status(200).end();
+    }
+    if (req.method !== "POST") {
+        res.setHeader("Allow", ["POST"]);
+        return res.status(405).end(`Method ${req.method} Not Allowed`);
+    }
+
+    try {
+        const ctx = await prepareManagerRequest(
+            req,
+            res,
+            "Csak menedzserek és adminisztrátorok módosíthatják a fogyóeszközöket.",
+        );
+        if (!ctx) return;
+        const { ecsetKod, userName, runBatch, logActivity } = ctx;
+
+        const rawItems = Array.isArray(req.body?.items) ? req.body.items : [];
+        if (rawItems.length === 0) {
+            return res.status(400).json({ error: "Nincs menthető tétel." });
+        }
+        if (rawItems.length > 200) {
+            return res.status(400).json({
+                error: "Egyszerre legfeljebb 200 fogyóeszköz adható hozzá.",
+            });
+        }
+
+        const cleaned = [];
+        for (const raw of rawItems) {
+            const name = (raw?.name || "").toString().trim();
+            const category = (raw?.category || "").toString().trim() || null;
+            const subcategory =
+                (raw?.subcategory || "").toString().trim() || null;
+            const quantity = Number(raw?.quantity ?? 0);
+            const unit = (raw?.unit || "").toString().trim();
+            const packaging =
+                raw?.packaging === "" || raw?.packaging == null
+                    ? null
+                    : Number(raw.packaging);
+            const location = (raw?.location || "").toString().trim() || null;
+            const description =
+                (raw?.description || "").toString().trim() || null;
+            if (!name) {
+                return res
+                    .status(400)
+                    .json({ error: "Minden fogyóeszköznek kell neve legyen." });
+            }
+            if (!unit) {
+                return res
+                    .status(400)
+                    .json({ error: `Hiányzó mértékegység: ${name}.` });
+            }
+            if (!Number.isFinite(quantity) || quantity < 0) {
+                return res
+                    .status(400)
+                    .json({ error: `Hibás mennyiség: ${name}.` });
+            }
+            if (
+                packaging !== null &&
+                (!Number.isFinite(packaging) || packaging <= 0)
+            ) {
+                return res
+                    .status(400)
+                    .json({ error: `Hibás kiszerelés: ${name}.` });
+            }
+            cleaned.push({
+                name,
+                category,
+                subcategory,
+                quantity,
+                unit,
+                packaging,
+                location,
+                description,
+            });
+        }
+
+        try {
+            await insertAllOrNothing(
+                runBatch,
+                cleaned.map((item) => ({
+                    query: "INSERT INTO consumables (name, category, subcategory, quantity, unit, packaging, location, description, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW())",
+                    params: [
+                        item.name,
+                        item.category,
+                        item.subcategory,
+                        item.quantity,
+                        item.unit,
+                        item.packaging,
+                        item.location,
+                        item.description,
+                    ],
+                })),
+                cleaned.map((item) => item.name),
+            );
+        } catch (error) {
+            return res.status(error.status || 500).json({
+                error: error.message,
+            });
+        }
+
+        const names = cleaned.map((i) => i.name);
+        const shown = names.slice(0, 10).join(", ");
+        const more =
+            names.length > 10 ? ` és ${names.length - 10} további` : "";
+        await logActivity(
+            ecsetKod,
+            userName,
+            `Tömeges felvitel: ${cleaned.length} fogyóeszköz hozzáadva (${shown}${more})`,
+        );
+
+        return res.status(200).json({ ok: true, count: cleaned.length });
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({
+            error: "Hiba történt a szerveren.",
+            details: error.message,
+        });
     }
 }
 
@@ -655,6 +826,9 @@ export default function handler(req, res) {
     }
     if (first === "stock") {
         return handleStock(req, res);
+    }
+    if (first === "bulk") {
+        return handleBulk(req, res);
     }
     if (segments.length > 1) {
         return res.status(404).json({ error: "Ismeretlen végpont." });
