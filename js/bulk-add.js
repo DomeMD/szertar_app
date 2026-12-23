@@ -39,10 +39,13 @@ function loadDraft() {
 
 function saveDraft() {
     try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-            equipment: state.equipment,
-            consumable: state.consumable,
-        }));
+        localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({
+                equipment: state.equipment,
+                consumable: state.consumable,
+            }),
+        );
     } catch (e) {
         console.warn("Could not save bulk add draft:", e);
     }
@@ -235,7 +238,9 @@ function consumableErrors(r) {
             errs.push("a kiszerelés pozitív szám legyen");
         }
     }
-    if (r.subcategory) {
+    if (r.subcategory === "__INVALID__") {
+        errs.push("az alkategória nem ismert a kategóriához");
+    } else if (r.subcategory) {
         const subs = subcategoriesOf(r.category);
         if (!subs.some((s) => s.value === r.subcategory)) {
             errs.push("az alkategória nem tartozik a kategóriához");
@@ -425,7 +430,14 @@ async function parseConsumablePaste() {
     await appendPastedRows("consumable", (line) => {
         const c = splitLine(line);
         const category = resolveOption(c[4], CONS_CATS);
-        const subcategory = resolveOption(c[5], subcategoriesOf(category));
+        const rawSubcategory = c[5] || "";
+        const resolvedSubcategory = resolveOption(
+            rawSubcategory,
+            subcategoriesOf(category),
+        );
+        // Ha volt bemenet de nem ismert -> hiba jelzéshez őrizzük meg az eredetit
+        const subcategory =
+            resolvedSubcategory || (rawSubcategory ? "__INVALID__" : "");
         const unit = resolveOption(c[2], UNIT_OPTS);
         const locationRaw = c[6] || "";
         return {
@@ -468,10 +480,13 @@ async function submitBulk(kind, url, items, refresh, successText) {
     } catch (err) {
         console.error("Bulk save error:", err);
         // Scroll to and highlight the failing row if error message contains row number
-        const match = err.message?.match(/a (\d+)\. sornál/);
+        // API message: "Hiba a 1. sornél (\"Név\"): ..." or "Hiba a 1. sornál..."
+        const match = err.message?.match(/a (\d+)\. sorn[áé]l/);
         if (match) {
             const rowIndex = parseInt(match[1], 10) - 1;
-            const tr = el[kind]?.body?.querySelector(`tr[data-row="${rowIndex}"]`);
+            const tr = el[kind]?.body?.querySelector(
+                `tr[data-row="${rowIndex}"]`,
+            );
             if (tr) {
                 tr.classList.add("is-invalid");
                 tr.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -632,6 +647,15 @@ function addManualRow(kind) {
     saveDraft();
 }
 
+function clearAllRows(kind) {
+    if (state[kind].length === 0) return;
+    if (!confirm("Biztosan törölni szeretnéd az összes sort?")) return;
+    state[kind] = [];
+    renderTable(kind);
+    updateUI(kind);
+    saveDraft();
+}
+
 function initBulkAdd() {
     if (initialized) return;
     initialized = true;
@@ -643,6 +667,7 @@ function initBulkAdd() {
         paste: document.getElementById("bulkAddEquipmentPaste"),
         parse: document.getElementById("bulkAddEquipmentParse"),
         add: document.getElementById("bulkAddEquipmentAdd"),
+        clear: document.getElementById("bulkAddEquipmentClear"),
         body: document.getElementById("bulkAddEquipmentBody"),
         errors: document.getElementById("bulkAddEquipmentErrors"),
         count: document.getElementById("bulkAddEquipmentCount"),
@@ -652,6 +677,7 @@ function initBulkAdd() {
         paste: document.getElementById("bulkAddConsumablePaste"),
         parse: document.getElementById("bulkAddConsumableParse"),
         add: document.getElementById("bulkAddConsumableAdd"),
+        clear: document.getElementById("bulkAddConsumableClear"),
         body: document.getElementById("bulkAddConsumableBody"),
         errors: document.getElementById("bulkAddConsumableErrors"),
         count: document.getElementById("bulkAddConsumableCount"),
@@ -673,6 +699,12 @@ function initBulkAdd() {
     el.consumable.add?.addEventListener("click", () =>
         addManualRow("consumable"),
     );
+    el.equipment.clear?.addEventListener("click", () =>
+        clearAllRows("equipment"),
+    );
+    el.consumable.clear?.addEventListener("click", () =>
+        clearAllRows("consumable"),
+    );
     el.equipment.parse?.addEventListener("click", parseEquipmentPaste);
     el.consumable.parse?.addEventListener("click", parseConsumablePaste);
     el.equipment.save?.addEventListener("click", saveEquipment);
@@ -685,6 +717,9 @@ function initBulkAdd() {
     renderConsumableTable();
     updateUI("equipment");
     updateUI("consumable");
+
+    // Expose globally for inline onclick handlers in modals
+    window.setActiveBulkAddTab = setActiveKind;
 }
 
-export { initBulkAdd };
+export { initBulkAdd, setActiveKind };

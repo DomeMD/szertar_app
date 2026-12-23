@@ -207,8 +207,7 @@ if (modalForm) {
                     const data = await res.json().catch(() => ({}));
                     if (!res.ok) {
                         throw new Error(
-                            data.error ||
-                                "Hiba a darabszám módosítása során.",
+                            data.error || "Hiba a darabszám módosítása során.",
                         );
                     }
                 }
@@ -694,6 +693,16 @@ function openAddItemModal() {
                 value="${firstLoc?.value || ""}"
                 class="is-hidden"
             />
+        </div>
+
+        <div class="form-group text-center mt-15">
+            <button
+                type="button"
+                class="btn-secondary"
+                onclick="closeModal(); switchView('view-bulk-add'); setTimeout(() => setActiveBulkAddTab('equipment'), 50)"
+            >
+                Tömeges felvitel megnyitása
+            </button>
         </div>
     `;
     appModal.classList.add("show");

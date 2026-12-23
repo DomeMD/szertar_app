@@ -11,8 +11,18 @@ Minden jelentős változás ebben a fájlban szerepel. A formátum a [Keep a Cha
 ### Hozzáadva
 
 - Adatfelvitel: új nézet menedzsernek és adminnak, ahol egyszerre sok eszköz vagy fogyóeszköz vehető fel. A sorok táblázatból (Excel, Google Sheets) illeszthetők be vagy egyenként is felvihetők, a táblázatban szerkeszthetők és ellenőrizhetők, majd egy kéréssel menthetők (egyszerre legfeljebb 200 sor).
+- Adatfelvitel: „Tömeges felvitel megnyitása” gomb az „Új Tárgy” (eszközök) és „Új Fogyóeszköz” modálokban, ami bezárja a modált és megnyitja a megfelelő fület a Tömeges felvitel nézetben.
+- Adatfelvitel: „Törlés” gomb a Tömeges felvitel nézetben mindkét fülhöz (Eszközök/Fogyóeszközök), megerősítés kérdez.
+- Adatfelvitel: lokális piszkozat-mentés (localStorage) – a beillesztett/kézzel felvett sorok visszamaradnak böngésző-frissítés, kilépés, telefon alvás után.
+- Adatfelvitel: egységtesztek a validációs logikához, duplikátum-ellenőrzéshez és csapat-jogosultsághoz (`tests/bulk-add.test.js`, futtatható Bun-nal).
 
 ### Módosítva
+
+- Darabszámos tétel sorszám generálása: `MAX(sorszam)+1` helyett `nextval('szertar_sorszam_seq')` sequence, elkerüli a primary key race condition-t tömeges mentésnél.
+- Adatfelvitel hibaüzenetből kinyert sorszám: regex most támogatja mindkét ékezetes változatot (`sornál` / `sornél`).
+- Fogyóeszköz alkategória validáció: ismeretlen alkategória most hibát jelez a táblázatban, nem engedi a mentést.
+
+### Javítva
 
 - Menü: a fülek sorrendje Készlet, Fogyóeszközök, Új Kiadás, Aktív Kiadások, Adatfelvitel, Admin. Az „Új Tárgy” nézet megszűnt: a Készlet nézet fejlécében az „Új tárgy” gomb nyitja meg a felviteli űrlapot, ugyanúgy, mint a fogyóeszközöknél.
 - Készlet: az „Összevonás” gomb nem a csoport fejlécében, hanem a csoporton belül, az utolsó tétel után jelenik meg.

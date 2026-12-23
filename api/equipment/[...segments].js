@@ -187,10 +187,10 @@ async function handle(req, res) {
                 targetId = Number(existingGroup.id);
                 newQuantity =
                     (parseInt(existingGroup.quantity, 10) || 0) + count;
-                await runSQL(
-                    "UPDATE szertar SET quantity = $1 WHERE id = $2",
-                    [newQuantity, targetId],
-                );
+                await runSQL("UPDATE szertar SET quantity = $1 WHERE id = $2", [
+                    newQuantity,
+                    targetId,
+                ]);
             } else {
                 targetId = Number(uniqueInStock[0].id);
                 newQuantity = count;
@@ -268,10 +268,10 @@ async function handle(req, res) {
                 return res.status(200).json({ ok: true, quantity });
             }
 
-            await runSQL(
-                "UPDATE szertar SET quantity = $1 WHERE id = $2",
-                [quantity, itemId],
-            );
+            await runSQL("UPDATE szertar SET quantity = $1 WHERE id = $2", [
+                quantity,
+                itemId,
+            ]);
             const note =
                 (req.body?.note || "").toString().trim() ||
                 `Készlet módosítva: ${oldQuantity} → ${quantity} db`;
@@ -332,11 +332,19 @@ async function handle(req, res) {
                 });
             }
             try {
+                // Ensure sorszam sequence exists (idempotent)
+                await runSQL(`
+                    DO $$ BEGIN
+                        IF NOT EXISTS (SELECT 1 FROM pg_class WHERE relname = 'szertar_sorszam_seq') THEN
+                            CREATE SEQUENCE szertar_sorszam_seq;
+                        END IF;
+                    END $$;
+                `);
                 await insertAllOrNothing(
                     runBatch,
                     cleaned.map((item) => ({
                         query: `INSERT INTO szertar (nev, kod, sorszam, helyszin, allapot, elvitel, elvitte, datum, datum_ig, leiras, kategoria, item_type, quantity)
-                     VALUES ($1, $2, (SELECT COALESCE(MAX(sorszam), 0) + 1 FROM szertar), $3, 'szertarban', FALSE, NULL, NULL, NULL, $4, $5, $6, $7)`,
+                     VALUES ($1, $2, nextval('szertar_sorszam_seq'), $3, 'szertarban', FALSE, NULL, NULL, NULL, $4, $5, $6, $7)`,
                         params: [
                             item.name,
                             item.code,

@@ -119,13 +119,21 @@
                         beillesztett sorok táblázatban szerkeszthetők és
                         ellenőrizhetők; a hibás sorok pirossal jelölve, a
                         hibalista mutatja a pontos okot (hiányzó név, üres
-                        kategória/helyszín, nem létező alkategória stb.). A
-                        mentés egyetlen tranzakcióban történik: vagy minden sor
+                        kategória/helyszín, nem létező alkategória stb.).
+                        Duplikátumok (ugyanaz a név a listában, a beillesztésben
+                        vagy már a készletben) figyelmeztetéssel kihagyva.
+                        A mentés egyetlen tranzakcióban történik: vagy minden sor
                         bekerül, vagy egy sem. Hiba esetén az üzenet megmondja,
-                        melyik sor hibázott. Legfeljebb 200 sor vehető fel
-                        egyszerre. A nézet a sima felhasználónál nem látszik (a
-                        menüpont és a Készlet fejlécbeli „Új tárgy” gomb is
-                        eltűnik).
+                        melyik sor hibázott, és a tábla ráugrik rá. Legfeljebb
+                        200 sor vehető fel egyszerre. A nézet a sima
+                        felhasználónál nem látszik (a menüpont és a Készlet
+                        fejlécbeli „Új tárgy” gomb is eltűnik).
+                        Az „Új Tárgy” és az „Új Fogyóeszköz” modálban
+                        „Tömeges felvitel megnyitása” gomb navigál a nézethez.
+                        A Tömeges felvitel nézetben „Törlés” gomb törli az
+                        összes sort (megerősítés kérdez). A beírt sorok a
+                        böngésző bezárása/frissítése után is megmaradnak
+                        (localStorage).
                     </li>
                     <li>
                         <strong>Felhasználók és napló</strong> – csak adminnak:

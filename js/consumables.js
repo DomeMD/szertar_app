@@ -848,6 +848,21 @@ function buildConsumableModalFields(c) {
             <label>Megjegyzés:</label>
             <textarea id="consDesc" rows="2" placeholder="Opcionális...">${desc}</textarea>
         </div>
+        ${
+            !c
+                ? `
+        <div class="form-group text-center mt-15">
+            <button
+                type="button"
+                class="btn-secondary"
+                onclick="closeModal(); switchView('view-bulk-add'); setTimeout(() => setActiveBulkAddTab('consumable'), 50)"
+            >
+                Tömeges felvitel megnyitása
+            </button>
+        </div>
+        `
+                : ""
+        }
     `;
 }
 
@@ -999,10 +1014,10 @@ function getBulkIssueFilterState() {
         category:
             document.getElementById("bulkIssueCategoryFilter")?.value || "all",
         subcategory:
-            document.getElementById("bulkIssueSubcategoryFilter")?.value || "all",
+            document.getElementById("bulkIssueSubcategoryFilter")?.value ||
+            "all",
         sort:
-            document.getElementById("bulkIssueSortSelect")?.value ||
-            "name_asc",
+            document.getElementById("bulkIssueSortSelect")?.value || "name_asc",
     };
 }
 
@@ -1010,9 +1025,7 @@ function bulkIssueDraftValue(id) {
     const value = bulkIssueDraft.get(id);
     return value == null
         ? ""
-        : String(value)
-              .replace(/&/g, "&amp;")
-              .replace(/"/g, "&quot;");
+        : String(value).replace(/&/g, "&amp;").replace(/"/g, "&quot;");
 }
 
 function buildBulkIssueInput(c) {
@@ -1101,8 +1114,7 @@ function renderBulkIssueList() {
         return;
     }
 
-    const { search, category, subcategory, sort } =
-        getBulkIssueFilterState();
+    const { search, category, subcategory, sort } = getBulkIssueFilterState();
     const dir = sort === "name_desc" ? -1 : 1;
     const filtered = filterConsumablesByControls(
         issueable,
