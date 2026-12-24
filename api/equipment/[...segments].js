@@ -1,13 +1,11 @@
-// Az első admin Ecset-kódja. Nyilvános repóban nincs beégetett alapérték,
-// ezért az ADMIN_ECSET_KOD környezeti változót kötelező beállítani.
-const ADMIN_ECSET_KOD = process.env.ADMIN_ECSET_KOD || "";
-
-// Az OIDC userinfo végpont. Alapértelmezés: Ecset; más szolgáltatónál állítsd
-// be az OIDC_USERINFO_URL környezeti változót.
-const OIDC_USERINFO_URL =
-    process.env.OIDC_USERINFO_URL || "https://ecset.cserkesz.hu/o/userinfo/";
-
 import { insertAllOrNothing } from "../_lib/bulk.js";
+import { setCorsHeaders, getToken } from "../_lib/http.js";
+import { createSqlClient, createLogActivity } from "../_lib/sql.js";
+import {
+    getUserInfo,
+    getUserIdentity,
+    resolveRole,
+} from "../_lib/auth.js";
 
 // Darabszámos (nem egyedi) eszközök műveletei:
 //   POST /api/equipment/merge  { name }
@@ -17,13 +15,7 @@ import { insertAllOrNothing } from "../_lib/bulk.js";
 //     -> darabszámos tétel elérhető készletének javítása naplózott mozgással.
 
 async function handle(req, res) {
-    res.setHeader("Access-Control-Allow-Credentials", true);
-    res.setHeader("Access-Control-Allow-Origin", "*");
-    res.setHeader("Access-Control-Allow-Methods", "POST,OPTIONS");
-    res.setHeader(
-        "Access-Control-Allow-Headers",
-        "X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version",
-    );
+    setCorsHeaders(res, "POST,OPTIONS");
 
     if (req.method === "OPTIONS") {
         return res.status(200).end();
@@ -34,115 +26,30 @@ async function handle(req, res) {
         return res.status(405).end(`Method ${req.method} Not Allowed`);
     }
 
-    const cookies = req.headers.cookie || "";
-    const tokenCookie = cookies
-        .split("; ")
-        .find((c) => c.startsWith("ecset_token="));
-    if (!tokenCookie) {
+    const token = getToken(req);
+    if (!token) {
         return res
             .status(401)
             .json({ error: "Nincs jogosultságod! Kérjük lépj be." });
     }
-    const token = tokenCookie.split("=")[1];
 
     const neonUrl = process.env.DATABASE_URL;
     if (!neonUrl) {
         return res.status(500).json({ error: "DATABASE_URL nincs beállítva." });
     }
-    const sqlUrl = `https://${new URL(neonUrl).hostname}/sql`;
-
-    async function runSQL(query, params = []) {
-        const r = await fetch(sqlUrl, {
-            method: "POST",
-            headers: {
-                "Neon-Connection-String": neonUrl,
-                "Content-Type": "application/json",
-            },
-            body: JSON.stringify(
-                params.length > 0 ? { query, params } : { query },
-            ),
-        });
-        const text = await r.text();
-        let data = {};
-        try {
-            data = text ? JSON.parse(text) : {};
-        } catch (e) {
-            data = { raw: text };
-        }
-        if (!r.ok) {
-            const err = new Error(
-                data.message || data.raw || `SQL hiba (${r.status})`,
-            );
-            err.status = r.status;
-            throw err;
-        }
-        return data.rows || [];
-    }
-
-    // Több utasítás egy tranzakcióban (a Neon SQL-over-HTTP batch módja).
-    async function runBatch(queries) {
-        const r = await fetch(sqlUrl, {
-            method: "POST",
-            headers: {
-                "Neon-Connection-String": neonUrl,
-                "Content-Type": "application/json",
-            },
-            body: JSON.stringify({ queries }),
-        });
-        const text = await r.text();
-        let data = {};
-        try {
-            data = text ? JSON.parse(text) : {};
-        } catch (e) {
-            data = { raw: text };
-        }
-        if (!r.ok) {
-            const err = new Error(
-                data.message || data.raw || `SQL hiba (${r.status})`,
-            );
-            err.status = r.status;
-            err.code = data.code;
-            throw err;
-        }
-        return data.results || [];
-    }
-
-    async function logActivity(ecsetKod, userName, action) {
-        try {
-            await runSQL(
-                "INSERT INTO activity_logs (ecset_kod, name, action, timestamp) VALUES ($1, $2, $3, NOW())",
-                [ecsetKod, userName, action],
-            );
-        } catch (e) {
-            console.error("Failed to log activity:", e);
-        }
-    }
+    const { runSQL, runBatch } = createSqlClient(neonUrl);
+    const logActivity = createLogActivity(runSQL);
 
     try {
-        const userResponse = await fetch(OIDC_USERINFO_URL, {
-            headers: { Authorization: `Bearer ${token}` },
-        });
-        if (!userResponse.ok) {
+        const userData = await getUserInfo(token);
+        if (!userData) {
             return res
                 .status(401)
                 .json({ error: "Érvénytelen vagy lejárt token." });
         }
 
-        const userData = await userResponse.json();
-        const ecsetKod =
-            userData.preferred_username || userData.sub || userData.ecset_kod;
-        const userName = userData.name || userData.given_name || ecsetKod;
-
-        let role = "user";
-        if (ecsetKod === ADMIN_ECSET_KOD) {
-            role = "admin";
-        } else {
-            const roleRows = await runSQL(
-                "SELECT role FROM user_roles WHERE ecset_kod = $1",
-                [ecsetKod],
-            );
-            if (roleRows.length > 0) role = roleRows[0].role;
-        }
+        const { ecsetKod, userName } = getUserIdentity(userData);
+        const { role } = await resolveRole(ecsetKod, runSQL);
 
         if (role !== "admin" && role !== "manager") {
             return res.status(403).json({
@@ -332,14 +239,6 @@ async function handle(req, res) {
                 });
             }
             try {
-                // Ensure sorszam sequence exists (idempotent)
-                await runSQL(`
-                    DO $$ BEGIN
-                        IF NOT EXISTS (SELECT 1 FROM pg_class WHERE relname = 'szertar_sorszam_seq') THEN
-                            CREATE SEQUENCE szertar_sorszam_seq;
-                        END IF;
-                    END $$;
-                `);
                 await insertAllOrNothing(
                     runBatch,
                     cleaned.map((item) => ({

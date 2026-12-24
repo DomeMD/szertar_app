@@ -19,6 +19,7 @@ Minden jelentős változás ebben a fájlban szerepel. A formátum a [Keep a Cha
 ### Módosítva
 
 - Darabszámos tétel sorszám generálása: `MAX(sorszam)+1` helyett `nextval('szertar_sorszam_seq')` sequence, elkerüli a primary key race condition-t tömeges mentésnél.
+- Új tárgy mentése: a sorszám szintén a `szertar_sorszam_seq` sequence-ből jön, mint a tömeges felvitelnél. A tömeges mentés már nem hozza létre a sequence-t minden alkalommal, azt a `db/schema.sql` állítja be.
 - Adatfelvitel hibaüzenetből kinyert sorszám: regex most támogatja mindkét ékezetes változatot (`sornál` / `sornél`).
 - Fogyóeszköz alkategória és kötelező mezők validációja: ismeretlen alkategória, valamint hiányzó kategória vagy helyszín most hibát jelez a táblázatban, nem engedi a mentést.
 
@@ -41,6 +42,7 @@ Minden jelentős változás ebben a fájlban szerepel. A formátum a [Keep a Cha
 - Új kiadás: telefonon az alsó sáv „Kiadás Mentése” gombja mentés közben ugyanúgy pörgő ikont és „Feldolgozás...” szöveget mutat, mint a felül lévő gomb.
 - Adatfelvitel: a mentés hibaüzenete a saját figyelmeztető ablakban jelenik meg, nem böngésző-riasztásban.
 - Adatfelvitel: a mentés egyetlen tranzakcióban fut, így vagy minden sor bekerül, vagy egy sem. Hiba esetén az üzenet megmondja, melyik sor hibázott.
+- Adatfelvitel: a modálok „Tömeges felvitel megnyitása” gombja hiba nélkül átvált a Tömeges felvitel nézetre, és a „Törlés” gomb megerősítése is működik.
 
 ## [1.4.0] - 2026-12-17
 

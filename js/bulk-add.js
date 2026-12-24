@@ -1,25 +1,32 @@
-import { APP_CONFIG, CONSUMABLE_LOCATIONS } from "./config.js";
-import { openAlertModal, formatLocation } from "./ui.js";
+import { openAlertModal, openConfirmModal } from "./ui.js";
 import { renderItems } from "./inventory.js";
 import { loadConsumables } from "./consumables.js";
 import { dbGetAllItems } from "./api.js";
+import {
+    INV_LOCS,
+    INV_CATS,
+    CONS_CATS,
+    CONS_LOC_OPTS,
+    UNIT_OPTS,
+    esc,
+    norm,
+    toNumberText,
+    resolveOption,
+    subcategoriesOf,
+    readPasteLines,
+    equipmentErrors,
+    consumableErrors,
+    rowErrors,
+    parseEquipmentRow,
+    parseConsumableRow,
+    checkDuplicates as findDuplicates,
+    filterUniqueRows,
+} from "./bulk-add-core.js";
 
 // --- ADATFELVITEL (tömeges felvitel) ---
 // Két fül: Eszközök és Fogyóeszközök. A sorok táblázatból beilleszthetők
 // vagy egyenként felvihetők, a táblázatban szerkeszthetők, ellenőrizhetők,
 // majd egy kéréssel menthetők.
-
-const INV_LOCS = APP_CONFIG.inventory.locations;
-const INV_CATS = APP_CONFIG.inventory.categories;
-const CONS_UNITS = APP_CONFIG.consumables.units;
-const CONS_CATS = APP_CONFIG.consumables.categories;
-const CONS_SUBS = APP_CONFIG.consumables.subcategories;
-const CONS_LOCS = CONSUMABLE_LOCATIONS;
-const CONS_LOC_OPTS = CONS_LOCS.map((l) => ({
-    value: l,
-    label: formatLocation(l),
-}));
-const UNIT_OPTS = CONS_UNITS.map((u) => ({ value: u, label: u }));
 
 const MAX_ROWS = 200;
 const STORAGE_KEY = "szertar_bulk_add_draft";
@@ -65,41 +72,6 @@ const state = {
 };
 const el = {};
 let initialized = false;
-
-function esc(value) {
-    return String(value ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/"/g, "&quot;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
-}
-
-function norm(value) {
-    return String(value ?? "")
-        .trim()
-        .toLowerCase();
-}
-
-function toNumberText(value) {
-    return String(value ?? "")
-        .trim()
-        .replace(",", ".");
-}
-
-// A beillesztett érték lehet tárolt érték (pl. "sator") vagy felirat
-// (pl. "Sátor"); mindkettőt a tárolt értékre képezzük le.
-function resolveOption(input, options) {
-    const t = norm(input);
-    if (!t) return "";
-    const found = options.find(
-        (o) => norm(o.value) === t || norm(o.label) === t,
-    );
-    return found ? found.value : "";
-}
-
-function subcategoriesOf(category) {
-    return CONS_SUBS[category] || [];
-}
 
 function optionsHtml(options, selected, emptyLabel = null) {
     const parts = [];
@@ -201,55 +173,6 @@ function renderConsumableTable() {
         .join("");
 }
 
-function equipmentErrors(r) {
-    const errs = [];
-    if (!String(r.name || "").trim()) errs.push("hiányzó név");
-    if (r.type === "group") {
-        const q = Number(toNumberText(r.quantity));
-        if (
-            String(r.quantity ?? "").trim() === "" ||
-            !Number.isInteger(q) ||
-            q < 1
-        ) {
-            errs.push("a darabszám 1 vagy több egész szám legyen");
-        }
-    }
-    if (!String(r.category || "").trim()) errs.push("hiányzó kategória");
-    if (!String(r.location || "").trim()) errs.push("hiányzó helyszín");
-    return errs;
-}
-
-function consumableErrors(r) {
-    const errs = [];
-    if (!String(r.name || "").trim()) errs.push("hiányzó név");
-    const q = Number(toNumberText(r.quantity));
-    if (String(r.quantity ?? "").trim() === "" || Number.isNaN(q) || q < 0) {
-        errs.push("a mennyiség 0 vagy több szám legyen");
-    }
-    if (!r.unit) errs.push("válassz mértékegységet");
-    if (!r.category) errs.push("válassz kategóriát");
-    if (!r.location) errs.push("válassz helyszínt");
-    if (String(r.packaging ?? "").trim() !== "") {
-        const p = Number(toNumberText(r.packaging));
-        if (Number.isNaN(p) || p <= 0) {
-            errs.push("a kiszerelés pozitív szám legyen");
-        }
-    }
-    if (r.subcategory === "__INVALID__") {
-        errs.push("az alkategória nem ismert a kategóriához");
-    } else if (r.subcategory) {
-        const subs = subcategoriesOf(r.category);
-        if (!subs.some((s) => s.value === r.subcategory)) {
-            errs.push("az alkategória nem tartozik a kategóriához");
-        }
-    }
-    return errs;
-}
-
-function rowErrors(kind, row) {
-    return kind === "equipment" ? equipmentErrors(row) : consumableErrors(row);
-}
-
 function updateUI(kind) {
     const rows = state[kind];
     const ui = el[kind];
@@ -275,18 +198,6 @@ function updateUI(kind) {
                 : `${rows.length} sor${errorCount ? ` · ${errorCount} hibás sor` : " · mentésre kész"}`;
     }
     if (ui.save) ui.save.disabled = rows.length === 0 || errorCount > 0;
-}
-
-function splitLine(line) {
-    const cells = line.includes("\t") ? line.split("\t") : line.split(";");
-    return cells.map((c) => c.trim());
-}
-
-function readPasteLines(text) {
-    return String(text || "")
-        .split(/\r?\n/)
-        .map((l) => l.trim())
-        .filter(Boolean);
 }
 
 function warn(text) {
@@ -325,21 +236,7 @@ async function checkDuplicates(kind, newRows) {
         existingInDb = getExistingConsumableNames();
     }
 
-    const duplicates = [];
-    const seenInPaste = new Set();
-    for (const row of newRows) {
-        const n = norm(row.name);
-        if (!n) continue;
-        if (seenInPaste.has(n)) {
-            duplicates.push(`${row.name} (ismétlés a beillesztésben)`);
-        } else if (existingInList.has(n)) {
-            duplicates.push(`${row.name} (már a listában van)`);
-        } else if (existingInDb.has(n)) {
-            duplicates.push(`${row.name} (már létezik a készletben)`);
-        }
-        seenInPaste.add(n);
-    }
-    return duplicates;
+    return findDuplicates(newRows, existingInList, existingInDb);
 }
 
 function renderTable(kind) {
@@ -374,21 +271,7 @@ async function appendPastedRows(kind, mapRow) {
     const existingNames = new Set(
         state[kind].map((r) => norm(r.name)).filter(Boolean),
     );
-    const seenInPaste = new Set();
-    const uniqueRows = [];
-    for (const row of newRows) {
-        const n = norm(row.name);
-        if (!n) {
-            uniqueRows.push(row);
-            continue;
-        }
-        if (seenInPaste.has(n) || existingNames.has(n)) {
-            continue; // kihagyjuk a duplikátumot
-        }
-        seenInPaste.add(n);
-        existingNames.add(n);
-        uniqueRows.push(row);
-    }
+    const uniqueRows = filterUniqueRows(newRows, existingNames);
 
     state[kind].push(...uniqueRows);
     if (el[kind]?.paste) el[kind].paste.value = "";
@@ -403,51 +286,11 @@ async function appendPastedRows(kind, mapRow) {
 }
 
 async function parseEquipmentPaste() {
-    await appendPastedRows("equipment", (line) => {
-        const c = splitLine(line);
-        const typeRaw = norm(c[2]);
-        const isGroup = ["group", "darabszámos", "darab", "db"].includes(
-            typeRaw,
-        );
-        const categoryRaw = c[4] || "";
-        const locationRaw = c[5] || "";
-        return {
-            name: c[0] || "",
-            code: c[1] || "",
-            type: isGroup ? "group" : "unique",
-            quantity: isGroup ? toNumberText(c[3]) || "1" : "1",
-            category: resolveOption(categoryRaw, INV_CATS) || categoryRaw,
-            location: resolveOption(locationRaw, INV_LOCS) || locationRaw,
-            description: c[6] || "",
-        };
-    });
+    await appendPastedRows("equipment", parseEquipmentRow);
 }
 
 async function parseConsumablePaste() {
-    await appendPastedRows("consumable", (line) => {
-        const c = splitLine(line);
-        const category = resolveOption(c[4], CONS_CATS);
-        const rawSubcategory = c[5] || "";
-        const resolvedSubcategory = resolveOption(
-            rawSubcategory,
-            subcategoriesOf(category),
-        );
-        // Ha volt bemenet de nem ismert -> hiba jelzéshez őrizzük meg az eredetit
-        const subcategory =
-            resolvedSubcategory || (rawSubcategory ? "__INVALID__" : "");
-        const unit = resolveOption(c[2], UNIT_OPTS);
-        const locationRaw = c[6] || "";
-        return {
-            name: c[0] || "",
-            quantity: toNumberText(c[1]) || "0",
-            unit,
-            packaging: toNumberText(c[3]),
-            category,
-            subcategory,
-            location: resolveOption(locationRaw, CONS_LOC_OPTS) || locationRaw,
-            description: c[7] || "",
-        };
-    });
+    await appendPastedRows("consumable", parseConsumableRow);
 }
 
 async function submitBulk(kind, url, items, refresh, successText) {
@@ -714,8 +557,7 @@ function initBulkAdd() {
     updateUI("equipment");
     updateUI("consumable");
 
-    // Expose globally for inline onclick handlers in modals
-    window.setActiveBulkAddTab = setActiveKind;
+    // A megerősítő modálból hívható (js/ui.js).
     window.clearBulkAddRows = clearAllRows;
 }
 

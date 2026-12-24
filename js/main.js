@@ -6,7 +6,8 @@ import {
 import { loadConsumables, renderBulkIssueList } from "./consumables.js";
 import { renderActiveEvents } from "./events.js";
 import { checkAuth } from "./auth.js";
-import { initBulkAdd } from "./bulk-add.js";
+import { initBulkAdd, setActiveKind } from "./bulk-add.js";
+import { closeModal } from "./ui.js";
 
 // --- MÁRKANÉV / SZÍNEK A CONFIGBÓL ---
 function applyBranding() {
@@ -92,6 +93,16 @@ document.querySelectorAll(".nav-btn").forEach((btn) => {
 document.getElementById("navBrand")?.addEventListener("click", () => {
     switchView("view-inventory");
     setMenuOpen(false);
+});
+
+// A modálok „Tömeges felvitel megnyitása” gombja átvált az Adatfelvitel
+// nézet megfelelő fülére (a modál tartalma dinamikus, ezért delegáljuk).
+document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-bulk-add-open]");
+    if (!btn) return;
+    closeModal();
+    switchView("view-bulk-add");
+    setActiveKind(btn.dataset.bulkAddOpen);
 });
 
 // --- MOBIL MENÜ (hamburger + fiók) ---

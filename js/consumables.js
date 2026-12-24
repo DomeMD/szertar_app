@@ -855,7 +855,7 @@ function buildConsumableModalFields(c) {
             <button
                 type="button"
                 class="btn-secondary"
-                onclick="closeModal(); switchView('view-bulk-add'); setTimeout(() => setActiveBulkAddTab('consumable'), 50)"
+                data-bulk-add-open="consumable"
             >
                 Tömeges felvitel megnyitása
             </button>

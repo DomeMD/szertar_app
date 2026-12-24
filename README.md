@@ -48,6 +48,8 @@ js/
   events.js           események
   admin.js            felhasználók és napló
   ui.js               modálok, közös felületi elemek
+  bulk-add.js         Adatfelvitel nézet (táblázat, események, mentés)
+  bulk-add-core.js    Adatfelvitel tiszta segédfüggvényei (DOM nélkül, tesztelhető)
 api/                  Vercel serverless függvények (ESM)
   auth/[action].js    login / callback / logout / me
   sql.js              általános, jogosultság-ellenőrzött SQL kapu
@@ -57,13 +59,17 @@ api/                  Vercel serverless függvények (ESM)
   roles.js            szerepkör kezelés (admin)
   logs.js             admin napló (admin)
   email.js            EmailJS értesítő (opcionális)
+  _lib/               közös segédek (CORS, token, SQL, napló, csapat) – nem függvény
 db/schema.sql         teljes adatbázis séma (idempotens)
+tests/                Bun egységtesztek (bun test tests/)
 import/               CSV → SQL import fogyóeszközökhöz
 scripts/bump-version.py  verziószám (és kiadásnál a CHANGELOG) frissítése
 vercel.json           URL átírások (pl. /api/consumables → _index)
 ```
 
 Az `api/` mappa fájljai Vercel serverless függvények: mindegyik ellenőrzi az `ecset_token` cookie-t, lekéri a felhasználót az Ecset userinfo végpontjáról, majd az adatbázisban tárolt szerepkör alapján dönt a jogosultságról.
+
+A `_lib/` mappa fájljai a `_` előtag miatt nem válnak külön függvénnyé, így a Vercel Hobby csomagjának 12 függvényes korlátjából nem foglalnak helyet. Jelenleg 8 függvény van a mappában.
 
 ## Saját példány telepítése
 
@@ -85,7 +91,7 @@ A repóban nincs beégetett titok: minden kulcs a `process.env.*` változókon k
 
 ## Ismert korlátok
 
-- Nincs `package.json`, build lépés vagy automatizált teszt; a frontend natív ES modulokból áll, a visszajelzést a böngésző adja.
+- Nincs `package.json` és build lépés; a frontend natív ES modulokból áll. Az egységtesztek Bun-nal futtathatók: `bun test tests/`.
 - Az adatbázis-séma magyar oszlopneveket használ; ez a meglévő adatok miatt szándékos, és nem érdemes átnevezni.
 - Az értesítő email az EmailJS-re épül, és csak akkor megy ki, ha mind a négy `EMAILJS_*` változó be van állítva.
 

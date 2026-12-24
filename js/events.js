@@ -739,6 +739,30 @@ function buildEventCard(ev) {
     return card;
 }
 
+// Közös PUT kérés az esemény végpontra: pörgő, hibaüzenet és frissítés.
+// A mennyiségek ellenőrzését minden hívó maga végzi előtte.
+async function putEventAction(eventId, body, btn, errorText) {
+    const original = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="ph ph-spinner ph-spin"></i>';
+
+    try {
+        const res = await fetch(`/api/events/${eventId}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || errorText);
+        notifyClosed(data);
+        await renderActiveEvents();
+    } catch (err) {
+        openAlertModal("Hiba", err.message, "var(--danger-color)");
+        btn.disabled = false;
+        btn.innerHTML = original;
+    }
+}
+
 async function settleLine(eventId, consumableId, card, btn) {
     const retEl = card.querySelector(`[data-role="ret-${consumableId}"]`);
     const useEl = card.querySelector(`[data-role="use-${consumableId}"]`);
@@ -754,28 +778,15 @@ async function settleLine(eventId, consumableId, card, btn) {
         return;
     }
 
-    const original = btn.innerHTML;
-    btn.disabled = true;
-    btn.innerHTML = '<i class="ph ph-spinner ph-spin"></i>';
-
-    try {
-        const res = await fetch(`/api/events/${eventId}`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                action: "settle",
-                lines: [{ consumableId, returned, used }],
-            }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error || "Hiba a rögzítés során.");
-        notifyClosed(data);
-        await renderActiveEvents();
-    } catch (err) {
-        openAlertModal("Hiba", err.message, "var(--danger-color)");
-        btn.disabled = false;
-        btn.innerHTML = original;
-    }
+    await putEventAction(
+        eventId,
+        {
+            action: "settle",
+            lines: [{ consumableId, returned, used }],
+        },
+        btn,
+        "Hiba a rögzítés során.",
+    );
 }
 
 // Már rögzített mennyiség javítása: a régi érték helyére új kerül.
@@ -803,29 +814,16 @@ async function saveLineEdit(eventId, consumableId, card, btn) {
         return;
     }
 
-    const original = btn.innerHTML;
-    btn.disabled = true;
-    btn.innerHTML = '<i class="ph ph-spinner ph-spin"></i>';
-
-    try {
-        const res = await fetch(`/api/events/${eventId}`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                action: "settle",
-                replace: true,
-                lines: [{ consumableId, returned, used }],
-            }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error || "Hiba a módosítás során.");
-        notifyClosed(data);
-        await renderActiveEvents();
-    } catch (err) {
-        openAlertModal("Hiba", err.message, "var(--danger-color)");
-        btn.disabled = false;
-        btn.innerHTML = original;
-    }
+    await putEventAction(
+        eventId,
+        {
+            action: "settle",
+            replace: true,
+            lines: [{ consumableId, returned, used }],
+        },
+        btn,
+        "Hiba a módosítás során.",
+    );
 }
 
 // Darabszámos tétel visszahozott mennyiségének rögzítése.
@@ -843,28 +841,15 @@ async function settleGroupLine(eventId, itemId, card, btn) {
         return;
     }
 
-    const original = btn.innerHTML;
-    btn.disabled = true;
-    btn.innerHTML = '<i class="ph ph-spinner ph-spin"></i>';
-
-    try {
-        const res = await fetch(`/api/events/${eventId}`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                action: "settle_group",
-                lines: [{ itemId, returned }],
-            }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error || "Hiba a rögzítés során.");
-        notifyClosed(data);
-        await renderActiveEvents();
-    } catch (err) {
-        openAlertModal("Hiba", err.message, "var(--danger-color)");
-        btn.disabled = false;
-        btn.innerHTML = original;
-    }
+    await putEventAction(
+        eventId,
+        {
+            action: "settle_group",
+            lines: [{ itemId, returned }],
+        },
+        btn,
+        "Hiba a rögzítés során.",
+    );
 }
 
 // Darabszámos tétel már rögzített visszahozott mennyiségének javítása.
@@ -889,29 +874,16 @@ async function saveGroupLineEdit(eventId, itemId, card, btn) {
         return;
     }
 
-    const original = btn.innerHTML;
-    btn.disabled = true;
-    btn.innerHTML = '<i class="ph ph-spinner ph-spin"></i>';
-
-    try {
-        const res = await fetch(`/api/events/${eventId}`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                action: "settle_group",
-                replace: true,
-                lines: [{ itemId, returned }],
-            }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error || "Hiba a módosítás során.");
-        notifyClosed(data);
-        await renderActiveEvents();
-    } catch (err) {
-        openAlertModal("Hiba", err.message, "var(--danger-color)");
-        btn.disabled = false;
-        btn.innerHTML = original;
-    }
+    await putEventAction(
+        eventId,
+        {
+            action: "settle_group",
+            replace: true,
+            lines: [{ itemId, returned }],
+        },
+        btn,
+        "Hiba a módosítás során.",
+    );
 }
 
 function reopenEvent(ev) {

@@ -348,7 +348,7 @@ if (modalForm) {
                 }
                 await executeSQL(
                     `INSERT INTO szertar (nev, kod, sorszam, helyszin, allapot, elvitel, elvitte, datum, datum_ig, leiras, kategoria, item_type, quantity)
-                     VALUES ($1, $2, (SELECT COALESCE(MAX(sorszam), 0) + 1 FROM szertar), $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+                     VALUES ($1, $2, nextval('szertar_sorszam_seq'), $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
                     [
                         name,
                         code,
@@ -705,7 +705,7 @@ function openAddItemModal() {
             <button
                 type="button"
                 class="btn-secondary"
-                onclick="closeModal(); switchView('view-bulk-add'); setTimeout(() => setActiveBulkAddTab('equipment'), 50)"
+                data-bulk-add-open="equipment"
             >
                 Tömeges felvitel megnyitása
             </button>
@@ -724,7 +724,6 @@ function openAddItemModal() {
     setTimeout(() => document.getElementById("itemName")?.focus(), 100);
 }
 window.openAddItemModal = openAddItemModal;
-window.closeModal = closeModal;
 
 function openEditModal(item) {
     resetModalButtons();

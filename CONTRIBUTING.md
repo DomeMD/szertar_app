@@ -11,6 +11,8 @@ Köszönöm, hogy javítanál vagy bővítenéd a projektet! Az alábbi néhány
 ## Fejlesztés
 
 - Nincs build lépés és nincs csomagkezelő: a frontend natív ES modulokból áll, az API pedig Vercel serverless függvények (`api/` mappa).
+- Az API közös segédei az `api/_lib/` mappában vannak. A Vercel a `_` előtagú fájlokat nem teszi függvénnyé, így nem számítanak a Hobby csomag 12 függvényes korlátjába. Új végpontot a meglévő `[...segments].js` fájlba érdemes felvenni.
+- Az egységtesztek Bun-nal futnak: `bun test tests/`.
 - Helyi futtatás: `vercel dev` (lásd a [README](README.md) „Helyi fejlesztés” szakaszát). Csak a felülethez elég egy statikus szerver is.
 - A felületi szövegek és a kódkommentek **magyarul** vannak – tartsd ezt.
 - Ne vezess be keretrendszert vagy build lépést egy-egy javítás kedvéért.
