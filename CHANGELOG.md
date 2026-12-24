@@ -20,7 +20,7 @@ Minden jelentős változás ebben a fájlban szerepel. A formátum a [Keep a Cha
 
 - Darabszámos tétel sorszám generálása: `MAX(sorszam)+1` helyett `nextval('szertar_sorszam_seq')` sequence, elkerüli a primary key race condition-t tömeges mentésnél.
 - Adatfelvitel hibaüzenetből kinyert sorszám: regex most támogatja mindkét ékezetes változatot (`sornál` / `sornél`).
-- Fogyóeszköz alkategória validáció: ismeretlen alkategória most hibát jelez a táblázatban, nem engedi a mentést.
+- Fogyóeszköz alkategória és kötelező mezők validációja: ismeretlen alkategória, valamint hiányzó kategória vagy helyszín most hibát jelez a táblázatban, nem engedi a mentést.
 
 ### Javítva
 

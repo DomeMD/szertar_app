@@ -119,14 +119,6 @@ function subCategoryOptionsHtml(category, selected) {
     return optionsHtml(subcategoriesOf(category), selected, "-- Nincs --");
 }
 
-function fillDatalist(id, options) {
-    const list = document.getElementById(id);
-    if (!list) return;
-    list.innerHTML = options
-        .map((o) => `<option value="${esc(o.value)}">${esc(o.label)}</option>`)
-        .join("");
-}
-
 function newEquipmentRow() {
     return {
         name: "",
@@ -154,6 +146,8 @@ function newConsumableRow() {
 
 function equipmentRowHtml(r, index) {
     const isGroup = r.type === "group";
+    const catOptions = optionsHtml(INV_CATS, r.category);
+    const locOptions = optionsHtml(INV_LOCS, r.location);
     return `
         <tr data-row="${index}">
             <td><input type="text" data-field="name" value="${esc(r.name)}" placeholder="Név" /></td>
@@ -165,8 +159,8 @@ function equipmentRowHtml(r, index) {
                 </select>
             </td>
             <td><input type="number" data-field="quantity" min="1" step="1" value="${esc(isGroup ? r.quantity : "1")}"${isGroup ? "" : " disabled"} /></td>
-            <td><input type="text" data-field="category" list="bulkAddEquipmentCategoryList" value="${esc(r.category)}" placeholder="Kategória" /></td>
-            <td><input type="text" data-field="location" list="bulkAddEquipmentLocationList" value="${esc(r.location)}" placeholder="Helyszín" /></td>
+            <td><select data-field="category">${catOptions}</select></td>
+            <td><select data-field="location">${locOptions}</select></td>
             <td><input type="text" data-field="description" value="${esc(r.description)}" placeholder="Leírás" /></td>
             <td><button type="button" class="btn-secondary btn-xs" data-action="remove">Törlés</button></td>
         </tr>
@@ -177,6 +171,7 @@ function consumableRowHtml(r, index) {
     const catOptions = optionsHtml(CONS_CATS, r.category, "-- Nincs --");
     const subOptions = subCategoryOptionsHtml(r.category, r.subcategory);
     const unitOptions = optionsHtml(UNIT_OPTS, r.unit, "-- Válassz --");
+    const locOptions = optionsHtml(CONS_LOC_OPTS, r.location, "-- Nincs --");
     return `
         <tr data-row="${index}">
             <td><input type="text" data-field="name" value="${esc(r.name)}" placeholder="Név" /></td>
@@ -185,7 +180,7 @@ function consumableRowHtml(r, index) {
             <td><input type="number" data-field="packaging" min="0" step="0.01" value="${esc(r.packaging)}" placeholder="1" /></td>
             <td><select data-field="category">${catOptions}</select></td>
             <td><select data-field="subcategory">${subOptions}</select></td>
-            <td><input type="text" data-field="location" list="bulkAddConsumableLocationList" value="${esc(r.location)}" placeholder="Helyszín" /></td>
+            <td><select data-field="location">${locOptions}</select></td>
             <td><input type="text" data-field="description" value="${esc(r.description)}" placeholder="Leírás" /></td>
             <td><button type="button" class="btn-secondary btn-xs" data-action="remove">Törlés</button></td>
         </tr>
@@ -232,6 +227,8 @@ function consumableErrors(r) {
         errs.push("a mennyiség 0 vagy több szám legyen");
     }
     if (!r.unit) errs.push("válassz mértékegységet");
+    if (!r.category) errs.push("válassz kategóriát");
+    if (!r.location) errs.push("válassz helyszínt");
     if (String(r.packaging ?? "").trim() !== "") {
         const p = Number(toNumberText(r.packaging));
         if (Number.isNaN(p) || p <= 0) {
@@ -649,11 +646,14 @@ function addManualRow(kind) {
 
 function clearAllRows(kind) {
     if (state[kind].length === 0) return;
-    if (!confirm("Biztosan törölni szeretnéd az összes sort?")) return;
-    state[kind] = [];
-    renderTable(kind);
-    updateUI(kind);
-    saveDraft();
+    openConfirmModal(
+        "Mindent törölni?",
+        `Biztosan törölni szeretnéd az összes <strong>${kind === "equipment" ? "eszközt" : "fogyóeszközt"}</strong> a listából?`,
+        "bulk_add_clear_all",
+        { kind },
+        "var(--danger-color)",
+        "Törlés",
+    );
 }
 
 function initBulkAdd() {
@@ -684,10 +684,6 @@ function initBulkAdd() {
         save: document.getElementById("bulkAddConsumableSave"),
     };
     if (!el.equipment.body || !el.consumable.body) return;
-
-    fillDatalist("bulkAddEquipmentCategoryList", INV_CATS);
-    fillDatalist("bulkAddEquipmentLocationList", INV_LOCS);
-    fillDatalist("bulkAddConsumableLocationList", CONS_LOC_OPTS);
 
     el.tabs?.querySelectorAll(".tab-btn").forEach((btn) => {
         btn.addEventListener("click", () => setActiveKind(btn.dataset.kind));
@@ -720,6 +716,7 @@ function initBulkAdd() {
 
     // Expose globally for inline onclick handlers in modals
     window.setActiveBulkAddTab = setActiveKind;
+    window.clearBulkAddRows = clearAllRows;
 }
 
 export { initBulkAdd, setActiveKind };

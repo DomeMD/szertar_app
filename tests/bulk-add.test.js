@@ -191,31 +191,41 @@ describe("equipmentErrors()", () => {
 
 describe("consumableErrors()", () => {
     it("validates correct row", () => {
-        const row = { name: "Só", quantity: "1", unit: "kg", packaging: "1", category: "elelmiszer", subcategory: "konzerv" };
+        const row = { name: "Só", quantity: "1", unit: "g", packaging: "1", category: "elelmiszer", subcategory: "konzerv", location: "1. arkad" };
         expect(consumableErrors(row)).toEqual([]);
     });
     it("requires name", () => {
-        const row = { name: "", quantity: "1", unit: "kg" };
+        const row = { name: "", quantity: "1", unit: "g", category: "elelmiszer", location: "1. arkad" };
         expect(consumableErrors(row)).toContain("hiányzó név");
     });
     it("requires unit", () => {
-        const row = { name: "Só", quantity: "1", unit: "" };
+        const row = { name: "Só", quantity: "1", unit: "", category: "elelmiszer", location: "1. arkad" };
         expect(consumableErrors(row)).toContain("válassz mértékegységet");
     });
+    it("requires category and location", () => {
+        const row = { name: "Só", quantity: "1", unit: "g", category: "", location: "" };
+        const errs = consumableErrors(row);
+        expect(errs).toContain("válassz kategóriát");
+        expect(errs).toContain("válassz helyszínt");
+    });
     it("accepts zero quantity", () => {
-        const row = { name: "Só", quantity: "0", unit: "kg" };
+        const row = { name: "Só", quantity: "0", unit: "g", category: "elelmiszer", location: "1. arkad" };
         expect(consumableErrors(row)).toEqual([]);
     });
     it("rejects negative quantity", () => {
-        const row = { name: "Só", quantity: "-1", unit: "kg" };
+        const row = { name: "Só", quantity: "-1", unit: "g", category: "elelmiszer", location: "1. arkad" };
         expect(consumableErrors(row)).toContain("a mennyiség 0 vagy több szám legyen");
     });
     it("rejects invalid packaging", () => {
-        const row = { name: "Só", quantity: "1", unit: "kg", packaging: "0" };
+        const row = { name: "Só", quantity: "1", unit: "g", packaging: "0", category: "elelmiszer", location: "1. arkad" };
         expect(consumableErrors(row)).toContain("a kiszerelés pozitív szám legyen");
     });
     it("rejects mismatched subcategory", () => {
         const row = { name: "Só", quantity: "1", unit: "kg", category: "elelmiszer", subcategory: "tisztito" };
+        expect(consumableErrors(row)).toContain("az alkategória nem tartozik a kategóriához");
+    });
+    it("rejects unknown subcategory (__INVALID__)", () => {
+        const row = { name: "Só", quantity: "1", unit: "kg", category: "elelmiszer", subcategory: "__INVALID__" };
         expect(consumableErrors(row)).toContain("az alkategória nem tartozik a kategóriához");
     });
 });

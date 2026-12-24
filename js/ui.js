@@ -533,6 +533,12 @@ if (modalForm) {
                     const data = await res.json().catch(() => ({}));
                     throw new Error(data.error || "Hiba az újranyitás során.");
                 }
+            } else if (currentModalAction === "bulk_add_clear_all") {
+                if (window.clearBulkAddRows && currentModalItem?.kind) {
+                    window.clearBulkAddRows(currentModalItem.kind);
+                }
+                closeModal();
+                return;
             } else if (currentModalAction === "alert") {
                 closeModal();
                 return;
@@ -718,6 +724,7 @@ function openAddItemModal() {
     setTimeout(() => document.getElementById("itemName")?.focus(), 100);
 }
 window.openAddItemModal = openAddItemModal;
+window.closeModal = closeModal;
 
 function openEditModal(item) {
     resetModalButtons();

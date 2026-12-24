@@ -124,3 +124,10 @@ CREATE INDEX IF NOT EXISTS idx_szertar_event ON szertar (event_id);
 ALTER TABLE user_roles
 ADD COLUMN IF NOT EXISTS team VARCHAR(50);
 CREATE INDEX IF NOT EXISTS idx_user_roles_team ON user_roles (team);
+-- Szekvencia a tömeges eszközfelvitelhez (párhuzamos beszúrásnál ne ütközzön a sorszám)
+CREATE SEQUENCE IF NOT EXISTS szertar_sorszam_seq;
+SELECT setval(
+        'szertar_sorszam_seq',
+        COALESCE((SELECT MAX(sorszam) FROM szertar), 0) + 1,
+        false
+    );
