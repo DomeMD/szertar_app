@@ -487,6 +487,18 @@ function addManualRow(kind) {
     saveDraft();
 }
 
+function doClearAllRows(kind) {
+    if (!state[kind] || state[kind].length === 0) return;
+    state[kind] = [];
+    if (kind === "equipment") {
+        renderEquipmentTable();
+    } else {
+        renderConsumableTable();
+    }
+    updateUI(kind);
+    saveDraft();
+}
+
 function clearAllRows(kind) {
     if (state[kind].length === 0) return;
     openConfirmModal(
@@ -558,7 +570,7 @@ function initBulkAdd() {
     updateUI("consumable");
 
     // A megerősítő modálból hívható (js/ui.js).
-    window.clearBulkAddRows = clearAllRows;
+    window.clearBulkAddRows = doClearAllRows;
 }
 
 export { initBulkAdd, setActiveKind };

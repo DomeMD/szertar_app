@@ -43,6 +43,7 @@ Minden jelentős változás ebben a fájlban szerepel. A formátum a [Keep a Cha
 - Adatfelvitel: a mentés hibaüzenete a saját figyelmeztető ablakban jelenik meg, nem böngésző-riasztásban.
 - Adatfelvitel: a mentés egyetlen tranzakcióban fut, így vagy minden sor bekerül, vagy egy sem. Hiba esetén az üzenet megmondja, melyik sor hibázott.
 - Adatfelvitel: a modálok „Tömeges felvitel megnyitása” gombja hiba nélkül átvált a Tömeges felvitel nézetre, és a „Törlés” gomb megerősítése is működik.
+- Adatfelvitel: a „Törlés” gomb megerősítése után a sorok tényleg eltűnnek a táblázatból, és a piszkozat is frissül. Korábban a megerősítés újra megnyitotta a kérdő ablakot, és a sorok a helyükön maradtak.
 
 ## [1.4.0] - 2026-12-17
 
