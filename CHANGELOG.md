@@ -8,6 +8,8 @@ Minden jelentős változás ebben a fájlban szerepel. A formátum a [Keep a Cha
 
 ## [Nem kiadott]
 
+## [1.5.0] - 2026-12-24
+
 ### Hozzáadva
 
 - Adatfelvitel: új nézet menedzsernek és adminnak, ahol egyszerre sok eszköz vagy fogyóeszköz vehető fel. A sorok táblázatból (Excel, Google Sheets) illeszthetők be vagy egyenként is felvihetők, a táblázatban szerkeszthetők és ellenőrizhetők, majd egy kéréssel menthetők (egyszerre legfeljebb 200 sor).
